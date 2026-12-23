@@ -1,0 +1,602 @@
+package dev.luke.assistant
+
+import com.intellij.openapi.Disposable
+import com.intellij.openapi.actionSystem.*
+import com.intellij.openapi.application.EDT
+import com.intellij.icons.AllIcons
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.util.ui.UIUtil
+import java.awt.event.*
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.components.service
+import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.fileChooser.FileChooser
+import com.intellij.openapi.fileChooser.FileChooserDescriptorFactory
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.FileEditorManagerEvent
+import com.intellij.openapi.fileEditor.FileEditorManagerListener
+import com.intellij.openapi.ui.ComboBox
+import com.intellij.ui.AnimatedIcon
+import com.intellij.ui.JBColor
+import com.intellij.util.ui.JBFont
+import kotlinx.coroutines.flow.MutableStateFlow
+import com.intellij.openapi.options.ShowSettingsUtil
+import com.intellij.openapi.project.Project
+import com.intellij.openapi.vfs.VirtualFile
+import com.intellij.openapi.wm.*
+import com.intellij.ui.components.*
+import com.intellij.ui.content.ContentFactory
+import com.intellij.util.ui.JBUI
+import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import java.awt.*
+import javax.swing.*
+
+class ChatFactory : ToolWindowFactory {
+    override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
+        val panel = ChatPanel(project)
+        val tab = ContentFactory.getInstance().createContent(panel, "", false)
+        tab.setDisposer(panel)
+        toolWindow.contentManager.addContent(tab)
+    }
+}
+
+class AskSelection : AnAction() {
+    override fun actionPerformed(e: AnActionEvent) {
+        val project = e.project ?: return
+        val editor = e.getData(CommonDataKeys.EDITOR) ?: return
+        val tool = ToolWindowManager.getInstance(project).getToolWindow("Assistant") ?: return
+        tool.activate {
+            (tool.contentManager.getContent(0)?.component as? ChatPanel)?.attach(editor)
+        }
+    }
+}
+
+class EditFiles : AnAction() {
+    override fun getActionUpdateThread() = ActionUpdateThread.BGT
+    override fun update(e: AnActionEvent) {
+        val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)
+        e.presentation.isEnabledAndVisible = e.project != null && !files.isNullOrEmpty() && files.all { !it.isDirectory }
+    }
+    override fun actionPerformed(e: AnActionEvent) {
+        val project = e.project ?: return
+        val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)?.toList() ?: return
+        val tool = ToolWindowManager.getInstance(project).getToolWindow("Assistant") ?: return
+        tool.activate {
+            (tool.contentManager.getContent(0)?.component as? ChatPanel)?.selectEditable(files)
+        }
+    }
+}
+
+
+class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disposable {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.EDT)
+    private val history = History(project)
+    private val lock = Mutex()
+    private val sessions = mutableListOf<Conversation>()
+    private var session = Conversation()
+    private var task: Job? = null
+    private var ready = false
+    private val attachments = mutableListOf<Attachment>()
+    private var focused: VirtualFile? = null
+    private var focusCheck: Job? = null
+    private var pendingFiles = emptyList<VirtualFile>()
+    private var pendingEditor: Editor? = null
+    private val reviews = mutableMapOf<String, ReviewFile>()
+    val proposal get() = reviews[session.id]?.proposal
+    private val timeline = Stack().apply { border = JBUI.Borders.empty(6, 5, 12, 5) }
+    private val transcript = TranscriptScroll(timeline)
+    private var lastTurnStart = 0
+    private val chips = Stack()
+    private val input = JBTextArea(2, 1).apply {
+        lineWrap = true
+        wrapStyleWord = true
+        border = JBUI.Borders.empty(7, 8)
+        accessibleContext.accessibleName = "输入问题或修改需求"
+    }
+    private val inputScroll = JBScrollPane(input).apply {
+        border = JBUI.Borders.empty()
+        isOpaque = false
+        viewport.isOpaque = false
+        input.isOpaque = false
+    }
+    private val status = JLabel().apply { foreground = UIUtil.getContextHelpForeground() }
+    private val mode = ComboBox(arrayOf("问答","编辑")).apply {
+        accessibleContext.accessibleName = "工作模式"
+        preferredSize = JBUI.size(68,28)
+    }
+    private val models = ModelPicker(false).apply { refresh.isVisible = false }
+    private val filesPanel = Stack()
+    private val title = JLabel()
+    private val setup = QuickSetup(scope) { updateModel(); notice(it) }
+    private val center = JPanel(BorderLayout())
+    private val send = object : JButton("发送") {
+        override fun isDefaultButton() = isEnabled && text == "发送" && input.document.length > 0
+    }.apply {
+        margin = JBUI.insets(2, 4)
+        preferredSize = JBUI.size(51,28)
+        toolTipText = "Enter 发送，Shift + Enter 换行"
+        addActionListener { if (task != null) task?.cancel() else start() }
+    }
+    private val add = iconButton("新建会话", AllIcons.General.Add) {
+        if (session.items.isNotEmpty()) {
+            val new = Conversation()
+            sessions.add(0, new)
+            switch(new)
+        }
+    }
+    private val past = iconButton("会话历史", AllIcons.General.History) {
+        val pop = JPopupMenu()
+        for (item in sessions) pop.add(JMenuItem(" " + item.toString()).apply { addActionListener { switch(item) } })
+        pop.show(title, 0, title.height)
+    }
+    private val configure = iconButton("设置", AllIcons.General.GearPlain) {
+        ShowSettingsUtil.getInstance().showSettingsDialog(project, SettingsPage::class.java)
+        updateModel()
+    }
+    private val more = iconButton("更多", AllIcons.Actions.MoreHorizontal) {
+        val popup = JPopupMenu()
+        popup.add("刷新模型列表").addActionListener { models.refresh.doClick() }
+        popup.add("补全状态").addActionListener { notice(project.service<InlineState>().last) }
+        popup.add("删除会话…").addActionListener { deleteSession() }
+        popup.show(title,0,title.height)
+    }
+    private val attach = iconButton("添加上下文", AllIcons.Actions.Attach) { chooseFiles() }
+    private val mention = JButton("@").apply {
+        isContentAreaFilled = false
+        preferredSize = JBUI.size(24,26)
+        border = JBUI.Borders.empty(3,3)
+        toolTipText = "搜索文件和代码符号"
+        accessibleContext.accessibleName = toolTipText
+        addActionListener { search() }
+    }
+    private val footer = JPanel(BorderLayout(0, 5))
+    private val chipScroll = JBScrollPane(chips).apply {
+        border = JBUI.Borders.empty()
+        isVisible = false
+        isOpaque = false
+        viewport.isOpaque = false
+        horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+    }
+    private var composing = false
+
+    init {
+        border = JBUI.Borders.empty(3, 9, 8, 9)
+        title.font = title.font.deriveFont(Font.BOLD)
+        add(JPanel(BorderLayout()).apply {
+            border = JBUI.Borders.empty(1,5,3,0)
+            add(title)
+            add(strip(add, past, configure, more), BorderLayout.EAST)
+        }, BorderLayout.NORTH)
+        add(center)
+        val composer = RoundedPanel(12) { UIUtil.getTextFieldBackground() }.apply {
+            border = JBUI.Borders.empty(6)
+            stroke = UIUtil.getBoundsColor()
+            input.addFocusListener(object : FocusAdapter() {
+                override fun focusGained(e: FocusEvent) { stroke = JBUI.CurrentTheme.Link.Foreground.ENABLED; repaint() }
+                override fun focusLost(e: FocusEvent) { stroke = UIUtil.getBoundsColor(); repaint() }
+            })
+            add(chipScroll, BorderLayout.NORTH)
+            add(inputScroll)
+            add(JPanel(BorderLayout(4,0)).apply {
+                isOpaque = false
+                add(JPanel(BorderLayout(2,0)).apply {
+                    isOpaque = false
+                    add(strip(attach, mention), BorderLayout.WEST)
+                    add(mode)
+                }, BorderLayout.WEST)
+                add(models.apply { isOpaque = false })
+                add(send, BorderLayout.EAST)
+            }, BorderLayout.SOUTH)
+        }
+        footer.add(filesPanel, BorderLayout.NORTH)
+        footer.add(composer)
+        footer.add(status, BorderLayout.SOUTH)
+        add(footer, BorderLayout.SOUTH)
+        input.document.onChange {
+            SwingUtilities.invokeLater {
+                send.repaint()
+                val lineHeight = input.getFontMetrics(input.font).height
+                val padding = input.insets.top + input.insets.bottom
+                val h = (input.preferredSize.height - padding).coerceIn(2 * lineHeight, 8 * lineHeight)
+                inputScroll.preferredSize = Dimension(1, h + padding)
+                inputScroll.revalidate()
+            }
+        }
+        input.addInputMethodListener(object : InputMethodListener {
+            override fun caretPositionChanged(event: InputMethodEvent) {}
+            override fun inputMethodTextChanged(event: InputMethodEvent) {
+                composing = (event.text?.endIndex ?: 0) > event.committedCharacterCount
+            }
+        })
+        fun key(k: KeyStroke, id: String, action: () -> Unit) {
+            input.inputMap.put(k, id)
+            input.actionMap.put(id, object : AbstractAction() {
+                override fun actionPerformed(e: ActionEvent?) { if (!composing) action() }
+            })
+        }
+        for (mask in listOf(0,KeyEvent.CTRL_DOWN_MASK,KeyEvent.META_DOWN_MASK))
+            key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, mask),"send") { if (task == null) start() }
+        key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER,KeyEvent.SHIFT_DOWN_MASK),"newline") { input.replaceSelection("\n") }
+        key(KeyStroke.getKeyStroke('@'),"mention") {
+            if (input.caretPosition == 0 || input.text[input.caretPosition - 1].isWhitespace()) search()
+            else input.replaceSelection("@")
+        }
+        mode.addActionListener {
+            session.editing = mode.selectedIndex == 1
+            updateHint()
+            if (session.items.isEmpty()) render()
+            if (ready) persist()
+        }
+        models.refresh.addActionListener { models.load(scope, settings().target(true), force = true) }
+        models.status = { if (task == null) notice(it) }
+        models.onPick = { id ->
+            val c = settings()
+            service<Settings>().loadState(c.copy(chat = c.chat.copy(model = id)))
+            notice("对话模型 · " + id)
+        }
+        if (!project.isDefault) {
+            project.messageBus.connect(this).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER,
+                object : FileEditorManagerListener {
+                    override fun selectionChanged(event: FileEditorManagerEvent) = updateCurrent()
+                })
+        }
+        busy(true)
+        scope.launch {
+            val error = try { sessions += history.load(); false }
+                catch (ex: CancellationException) { throw ex } catch (_: Exception) { true }
+            if (sessions.isEmpty()) sessions.add(Conversation())
+            ready = true
+            switch(sessions.first())
+            updateModel()
+            pendingEditor?.let { attach(it) }; pendingEditor = null
+            selectEditable(pendingFiles); pendingFiles = emptyList()
+            if (error) notice("未能读取本地历史。")
+        }
+    }
+    private fun updateHint() {
+        input.emptyText.text = if (session.editing) "描述要修改的功能，自动查找相关文件…" else "询问项目，或用 @ 引用文件…"
+    }
+    private fun updateModel() {
+        val c = settings()
+        center.removeAll()
+        center.add(if (c.configured) transcript else JBScrollPane(setup))
+        footer.isVisible = c.configured
+        title.text = " " + if (c.configured) session.toString() else "连接模型服务"
+        models.reset(c.chat.model)
+        if (c.configured) { setup.clear(); models.load(scope, c.target(true)) }
+        updateCurrent()
+        center.revalidate(); center.repaint()
+    }
+    private fun notice(message: String) {
+        status.text = " " + message
+        status.toolTipText = status.text
+        status.preferredSize = Dimension(1, status.preferredSize.height)
+        if (!settings().configured) title.text = " " + message
+    }
+    private fun busy(working: Boolean) {
+        listOf(add,past,more,configure,mode,attach,mention).forEach { it.isEnabled = !working }
+        send.text = if (working && ready) "停止" else "发送"
+        send.isEnabled = ready
+    }
+    private fun persist() {
+        scope.launch {
+            try { lock.withLock { history.save(sessions) } }
+            catch (ex: CancellationException) { throw ex }
+            catch (_: Exception) { notice("无法保存历史。") }
+        }
+    }
+    private fun clearReview() {
+        val tab = reviews.remove(session.id) ?: return
+        tab.proposal.invalidate()
+        FileEditorManager.getInstance(project).closeFile(tab)
+    }
+    private fun deleteSession() {
+        if (session.items.isNotEmpty() && JOptionPane.showConfirmDialog(this,"删除此会话和本地记录？",
+                "Assistant",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
+        clearReview()
+        sessions.remove(session)
+        if (sessions.isEmpty()) sessions.add(Conversation())
+        switch(sessions.first()); persist()
+    }
+    private fun switch(item: Conversation) {
+        transcript.stopFollowing()
+        session = item
+        input.text = ""
+        mode.selectedIndex = if (item.editing) 1 else 0
+        attachments.clear(); refreshChips(); updateHint(); render(); refreshReview(); busy(false)
+        notice(if (settings().configured) "按需检索项目 · @ 添加上下文" else "连接模型服务")
+    }
+
+    private fun chooseFiles() {
+        val menu = JPopupMenu()
+        menu.add("当前文件或选区").addActionListener {
+            FileEditorManager.getInstance(project).selectedTextEditor?.let { attach(it) } ?: notice("请先打开文件。")
+        }
+        menu.add("添加项目文件…").addActionListener {
+            val root = project.basePath?.let { LocalFileSystem.getInstance().findFileByPath(it) }
+            val descriptor = FileChooserDescriptorFactory.multiFiles().withTitle("添加上下文")
+            if (root != null) descriptor.withRoots(root)
+            FileChooser.chooseFiles(descriptor, project, root).forEach { addRef(Attachment(it)) }
+        }
+        menu.show(attach,0,-menu.preferredSize.height)
+    }
+    private fun search() {
+        if (task != null) return
+        chooseContext(project,input) { hit ->
+            if (hit.excerpt.isEmpty()) addRef(Attachment(hit.file))
+            else {
+                val doc = FileDocumentManager.getInstance().getDocument(hit.file) ?: return@chooseContext
+                val start = doc.getLineStartOffset((hit.line - 4).coerceIn(0, doc.lineCount - 1))
+                val end = doc.getLineEndOffset((hit.line + 50).coerceAtMost(doc.lineCount - 1))
+                addRef(Attachment(hit.file, start until end, doc.modificationStamp))
+            }
+        }
+    }
+    fun attach(editor: Editor) {
+        if (!ready) { pendingEditor = editor; return }
+        if (editor.isDisposed) return
+        val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return notice("文件尚未保存。")
+        val m = editor.selectionModel
+        val selection = if (m.hasSelection()) m.selectionStart until m.selectionEnd else null
+        addRef(Attachment(file, selection, if (selection != null) editor.document.modificationStamp else null))
+    }
+    fun selectEditable(chosen: List<VirtualFile>) {
+        if (chosen.isEmpty() || task != null) return
+        if (!ready) { pendingFiles = chosen; return }
+        mode.selectedIndex = 1
+        chosen.forEach { addRef(Attachment(it)) }
+    }
+    private fun addRef(a: Attachment) {
+        if (task != null) return
+        if (a.file.isDirectory || !a.file.isInLocalFileSystem || a.file.fileType.isBinary) return notice("请添加本地文本文件。")
+        attachments.removeAll { it.file == a.file }
+        if (attachments.size >= 12) return notice("一次最多添加 12 个文件。")
+        attachments += a
+        refreshChips(); input.requestFocusInWindow()
+    }
+    private fun editorFile() = if (project.isDefault) null else
+        FileEditorManager.getInstance(project).selectedTextEditor?.document?.let { FileDocumentManager.getInstance().getFile(it) }
+
+    private fun updateCurrent() {
+        focusCheck?.cancel()
+        focused = null
+        refreshChips()
+        if (!ready || !settings().configured || project.basePath == null) return
+        val file = editorFile() ?: return
+        focusCheck = scope.launch {
+            val allowed = withContext(Dispatchers.IO) { ProjectFiles(project, project.policy()).canAttach(file) }
+            if (allowed && editorFile() == file) {
+                focused = file
+                refreshChips()
+            }
+        }
+    }
+
+    private fun refreshChips() {
+        chips.removeAll()
+        val current = focused?.takeIf { it.isValid }
+        val explicit = attachments.firstOrNull { it.file == current }
+        fun chip(a: Attachment, automatic: Boolean) {
+            chips.row(RoundedPanel(7) { if (automatic) tint else UIUtil.getPanelBackground() }.apply {
+                border = JBUI.Borders.empty(0, 8, 0, 4)
+                add(JLabel(" " + a.label, a.file.fileType.icon, SwingConstants.LEADING).apply {
+                    toolTipText = a.file.path
+                    putClientProperty("html.disable", true)
+                })
+                val end = JPanel(BorderLayout(4,0)).apply { isOpaque = false }
+                if (a.file == current) end.add(JLabel("当前文件").apply {
+                    foreground = JBColor(0x285CAC, 0xA9C9FF)
+                    font = JBFont.small()
+                    toolTipText = "随编辑器切换，发送时按需提供代码片段"
+                })
+                if (!automatic) end.add(iconButton("移除 " + a.label, AllIcons.Actions.Close) {
+                    if (task == null) { attachments.remove(a); refreshChips() }
+                }, BorderLayout.EAST)
+                add(end, BorderLayout.EAST)
+                preferredSize = JBUI.size(1, 26)
+            }, 2)
+        }
+        if (current != null) chip(explicit ?: Attachment(current), explicit == null)
+        attachments.filter { it.file != current }.forEach { chip(it, false) }
+        chipScroll.preferredSize = JBUI.size(1, minOf(3, chips.componentCount) * 28)
+        chipScroll.isVisible = chips.componentCount > 0
+        chips.revalidate(); chips.repaint()
+    }
+    private fun jump(path: String, line: Int) {
+        scope.launch {
+            val file = withContext(Dispatchers.IO) {
+                ProjectSearch(ProjectFiles(project,project.policy())).resolve(path)
+            } ?: return@launch notice("文件已移动或被排除。")
+            OpenFileDescriptor(project,file,(line-1).coerceAtLeast(0),0).navigate(true)
+        }
+    }
+    private fun heading(text: String) = JLabel(text).apply { font = font.deriveFont(Font.BOLD) }
+    private fun detail(item: Exchange): String {
+        if (item.rounds <= 1 && item.reads == 0) return ""
+        val source = if (item.reads > 0) "已读取 ${item.reads} 个文件" else "已检索项目"
+        return "$source · ${item.rounds} 轮请求"
+    }
+
+    private fun answerActions(item: Exchange) {
+        timeline.row(strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyText(item.answer) },
+            iconButton("重试", AllIcons.Actions.Refresh) { start(item) }), 5)
+    }
+
+    private fun render() {
+        timeline.removeAll()
+        title.text = " " + session.toString()
+        if (session.items.isEmpty()) {
+            val edit = session.editing
+            timeline.row(heading(if (edit) "想改哪里？" else "想了解项目的哪一部分？").apply {
+                font = font.deriveFont(font.size2D + 3f)
+            }, 27)
+            timeline.row(messagePane().apply {
+                text = if (edit) "直接描述需求。我会查找相关实现和测试，等你审阅后再修改。"
+                    else "需要时我会搜索项目，引用相关文件和行号。问答模式不会修改代码。"
+                foreground = UIUtil.getContextHelpForeground()
+            }, 9)
+            val examples = if (edit) listOf("为这个模块补充单元测试","检查边界条件并修复问题")
+                else listOf("梳理项目结构和主要入口","解释当前文件的调用关系")
+            for (example in examples) timeline.row(JButton(example, AllIcons.General.ArrowUp).apply {
+                isContentAreaFilled = false
+                horizontalAlignment = SwingConstants.LEFT
+                border = JBUI.Borders.empty(5, 0)
+                foreground = JBUI.CurrentTheme.Link.Foreground.ENABLED
+                addActionListener { input.text = example; input.requestFocusInWindow() }
+            }, 6)
+        } else session.items.forEach { item ->
+            lastTurnStart = timeline.componentCount
+            timeline.question(item.prompt, item.edit)
+            timeline.assistant(item.model, item.complete)
+            val summary = detail(item)
+            if (summary.isNotEmpty()) {
+                timeline.row(JLabel(summary).apply { foreground = UIUtil.getContextHelpForeground() }, 5)
+            }
+            val reply = ReplyView(project, item.files, ::jump)
+            reply.show(parseReply(item.answer))
+            timeline.row(reply.panel)
+            answerActions(item)
+        }
+        timeline.revalidate(); timeline.repaint()
+    }
+    private fun refreshReview() {
+        filesPanel.removeAll()
+        val tab = reviews[session.id]
+        if (tab != null) {
+            val p = tab.proposal
+            fun decide(accept: Boolean, file: FileChange? = null) {
+                try {
+                    if (!p.decide(project, accept, file)) notice(p.error.ifBlank { "文件已变化或不可写，请重新生成。" })
+                    else notice("已采纳 " + p.accepted + " · 已拒绝 " + p.rejected)
+                } catch (ex: Exception) { notice(problem(ex)) }
+            }
+            val pending = p.files.filter { it.pending.isNotEmpty() }
+            if (pending.isNotEmpty()) {
+                val rows = Stack()
+                val counts = pending.map { it.delta() }
+                filesPanel.row(heading("待审 " + pending.size + " 个文件    +" + counts.sumOf { it.first } + "  −" + counts.sumOf { it.second }))
+                for (f in pending) {
+                    rows.row(JPanel(BorderLayout()).apply {
+                        add(JButton(f.toString()).apply {
+                            horizontalAlignment = SwingConstants.LEFT
+                            isContentAreaFilled = false
+                            border = JBUI.Borders.empty(3,1)
+                            toolTipText = "查看差异 · " + f.label
+                            addActionListener {
+                                val editors = FileEditorManager.getInstance(project).openFile(tab,true)
+                                editors.filterIsInstance<ReviewEditor>().firstOrNull()?.view?.select(f)
+                            }
+                        })
+                        add(strip(iconButton("采纳文件",AllIcons.Actions.Checked) { decide(true,f) },
+                            iconButton("拒绝文件",AllIcons.Actions.Close) { decide(false,f) }),BorderLayout.EAST)
+                    })
+                }
+                filesPanel.row(JBScrollPane(rows).apply {
+                    border = JBUI.Borders.empty()
+                    preferredSize = JBUI.size(1,minOf(4, pending.size)*32 + 2)
+                    horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+                },4)
+                filesPanel.row(strip(JButton("全部拒绝").apply { addActionListener { decide(false) } },
+                    JButton("全部采纳").apply { addActionListener { decide(true) } }),3)
+            } else filesPanel.row(heading("已处理   采纳 " + p.accepted + " 段   拒绝 " + p.rejected + " 段"))
+        }
+        filesPanel.isVisible = tab != null
+        filesPanel.revalidate(); filesPanel.repaint()
+    }
+
+    private fun start(retry: Exchange? = null) {
+        if (!ready || task != null || !settings().configured) return
+        val question = retry?.prompt ?: input.text.trim()
+        if (question.isBlank()) return notice("请先输入问题或需求。")
+        if ((proposal?.count ?: 0) > 0 && JOptionPane.showConfirmDialog(this,
+            "新请求将丢弃本轮尚未处理的建议，已采纳内容保留。","Assistant",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
+        clearReview(); refreshReview()
+        val edit = retry?.edit ?: session.editing
+        val endpoint = settings().target(true)
+        val current = editorFile()
+        val refs = attachments.toList()
+        val index = session.items.indexOfFirst { it === retry }
+        val replaceLast = index >= 0 && index == session.items.lastIndex
+        val prior = if (index < 0) session.items.toList() else session.items.take(index)
+        if (retry == null) input.text = ""
+        val answer = ReplyView(project, emptyList(), ::jump)
+        val streamed = MutableStateFlow<TaskResult?>(null)
+        val progress = JLabel("分析需求…", AnimatedIcon.Default.INSTANCE, SwingConstants.LEFT).apply {
+            foreground = UIUtil.getContextHelpForeground()
+            font = JBFont.small()
+        }
+        if (session.items.isEmpty()) timeline.removeAll()
+        if (replaceLast) {
+            while (timeline.componentCount > lastTurnStart) timeline.remove(timeline.componentCount - 1)
+        }
+        lastTurnStart = timeline.componentCount
+        timeline.question(question, edit)
+        val author = timeline.assistant(endpoint.model)
+        val statusRow = timeline.row(progress, 5)
+        timeline.row(answer.panel)
+        timeline.revalidate()
+        transcript.followAnswer()
+        busy(true)
+        task = scope.launch(start = CoroutineStart.LAZY) {
+            val active = currentCoroutineContext().job
+            val renderJob = launch {
+                streamed.collect { partial ->
+                    if (partial == null) return@collect
+                    val blocks = withContext(Dispatchers.Default) { parseReply(partial.text, streaming = true) }
+                    progress.text = "正在回答…"
+                    answer.show(blocks, partial.files)
+                    delay(if (transcript.following) 60 else 180)
+                }
+            }
+            var result: TaskResult? = null
+            try {
+                result = AssistantTask(project,endpoint,edit).run(question,prior,refs,current,
+                    { text -> SwingUtilities.invokeLater { if (task === active) { progress.text = " " + text; notice(text) } } },
+                    { partial -> streamed.value = partial })
+                result.proposal?.let { p ->
+                    val id = session.id
+                    reviews[id] = ReviewFile(p)
+                    p.listen { if (id == session.id) refreshReview() }
+                }
+                notice(if (!result.complete) "未完成，请查看回答。" else if (proposal != null) "请点击文件审阅差异" else "已完成")
+            } catch (ex: CancellationException) { notice("已停止。"); throw ex }
+            catch (ex: Exception) { notice(problem(ex)); result = TaskResult(problem(ex), emptyList(),null,false) }
+            finally {
+                renderJob.cancel()
+                val x = result ?: streamed.value ?: TaskResult("已停止。", emptyList(), null, false)
+                val record = Exchange(question, x.text, endpoint.base,endpoint.model,x.files,edit,x.complete,x.rounds,x.reads)
+                if (replaceLast) session.items[index] = record else session.items += record
+                try {
+                    val blocks = withContext(NonCancellable) {
+                        withContext(Dispatchers.Default) { parseReply(x.text) }
+                    }
+                    if (!project.isDisposed && scope.isActive) {
+                        title.text = " " + session.toString()
+                        if (!record.complete) author.text += " · 未完成"
+                        progress.icon = null
+                        progress.text = detail(record)
+                        statusRow.isVisible = progress.text.isNotEmpty()
+                        answer.show(blocks, record.files)
+                        answerActions(record)
+                        timeline.revalidate()
+                        persist()
+                        refreshReview()
+                    }
+                } finally {
+                    task = null
+                    busy(false)
+                }
+            }
+        }
+        task?.start()
+    }
+    override fun dispose() {
+        scope.cancel()
+        setup.clear()
+        reviews.values.forEach { it.proposal.invalidate() }
+        reviews.clear()
+    }
+}

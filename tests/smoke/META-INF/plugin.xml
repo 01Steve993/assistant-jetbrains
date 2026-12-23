@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>dev.luke.assistant.sandbox</id>
+  <name>Assistant sandbox runner</name>
+  <vendor>Local tests</vendor>
+  <version>1</version>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>dev.luke.assistant</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="assistantSmoke" implementation="sandbox.Smoke"/>
+  </extensions>
+</idea-plugin>
