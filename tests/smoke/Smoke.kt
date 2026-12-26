@@ -1,6 +1,7 @@
 package sandbox
 
 import com.intellij.codeInsight.inline.completion.InlineCompletionProvider
+import com.intellij.openapi.actionSystem.ActionManager
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ApplicationStarter
 import com.intellij.openapi.application.ApplicationInfo
@@ -63,8 +64,12 @@ class Smoke : ApplicationStarter {
                 if (!isHeadless) verifySetup(report)
                 Disposer.dispose(panel)
                 check(ChatFactory().javaClass.name.isNotBlank())
-                check(AskSelection().javaClass.name.isNotBlank())
-                report.appendText("PASS sidebar and editor action\n")
+                val actions = ActionManager.getInstance()
+                val ask = actions.getAction("dev.luke.assistant.ask")
+                check(ask is AskSelection && ask.templatePresentation.text == "在 CodeTwill 中提问")
+                val edit = actions.getAction("dev.luke.assistant.edit")
+                check(edit is EditFiles && edit.templatePresentation.text == "添加到 CodeTwill 编辑上下文")
+                report.appendText("PASS sidebar and registered CodeTwill editor and project actions\n")
             }
             if (System.getProperty("sandbox.project") != null) kotlinx.coroutines.runBlocking { editorTest(report) }
             report.appendText("OK\n")
