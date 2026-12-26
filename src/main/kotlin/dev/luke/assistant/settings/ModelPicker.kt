@@ -13,6 +13,39 @@ fun javax.swing.text.Document.onChange(block: () -> Unit) = addDocumentListener(
     override fun textChanged(event: javax.swing.event.DocumentEvent) = block()
 })
 
+class EffortPicker(onPick: (Effort) -> Unit) : ComboBox<Effort>() {
+    private var resetting = false
+
+    init {
+        getAccessibleContext().accessibleName = "思考深度"
+        preferredSize = JBUI.size(72, 28)
+        renderer = object : DefaultListCellRenderer() {
+            override fun getListCellRendererComponent(l: JList<*>, v: Any?, i: Int, selected: Boolean, focus: Boolean): Component {
+                super.getListCellRendererComponent(l, v, i, selected, focus)
+                val level = v as? Effort ?: return this
+                text = level.label
+                border = JBUI.Borders.empty(2, 4)
+                return this
+            }
+        }
+        addActionListener {
+            val level = selectedItem as? Effort ?: return@addActionListener
+            if (!resetting) onPick(level)
+        }
+    }
+
+    fun reset(e: Endpoint) {
+        val levels = e.efforts
+        resetting = true
+        model = DefaultComboBoxModel(levels.toTypedArray())
+        selectedItem = e.effort
+        isEnabled = levels.size > 1
+        toolTipText = if (isEnabled) "思考深度 · 仅影响下一次问答或编辑，较高档位可能增加等待时间和费用"
+            else "当前模型未提供已知的思考档位，使用模型默认值"
+        resetting = false
+    }
+}
+
 class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
     private val combo = ComboBox<ModelInfo>()
     val refresh = JButton(AllIcons.Actions.Refresh).apply {

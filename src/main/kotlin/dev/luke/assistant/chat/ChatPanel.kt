@@ -16,7 +16,6 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
-import com.intellij.openapi.ui.ComboBox
 import com.intellij.ui.AnimatedIcon
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.JBFont
@@ -79,6 +78,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private var session = Conversation()
     private var task: Job? = null
     private var ready = false
+    private data class Draft(val text: String, val attachments: List<Attachment>)
+    private val drafts = mutableMapOf<String, Draft>()
     private val attachments = mutableListOf<Attachment>()
     private var focused: VirtualFile? = null
     private var focusCheck: Job? = null
@@ -103,45 +104,49 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         input.isOpaque = false
     }
     private val status = JLabel().apply { foreground = UIUtil.getContextHelpForeground() }
-    private val mode = ComboBox(arrayOf("问答","编辑")).apply {
-        accessibleContext.accessibleName = "工作模式"
-        preferredSize = JBUI.size(68,28)
-    }
+    private val modes = ModeTabs(::selectMode)
     private val models = ModelPicker(false).apply { refresh.isVisible = false }
+    private val effort = EffortPicker { level ->
+        service<Settings>().loadState(settings().withEffort(level))
+        notice("思考深度 · " + level.label + if (task == null) "" else "（下次发送生效）")
+    }
     private val filesPanel = Stack()
-    private val title = JLabel()
+    private val title = JLabel().apply {
+        putClientProperty("html.disable", true)
+        accessibleContext.accessibleName = "会话标题"
+        font = font.deriveFont(Font.BOLD, font.size2D + JBUI.scale(3))
+    }
     private val setup = QuickSetup(scope) { updateModel(); notice(it) }
     private val center = JPanel(BorderLayout())
-    private val send = object : JButton("发送") {
-        override fun isDefaultButton() = isEnabled && text == "发送" && input.document.length > 0
+    private val send = object : JButton() {
+        override fun isDefaultButton() = isEnabled && task == null && input.document.length > 0
     }.apply {
-        margin = JBUI.insets(2, 4)
-        preferredSize = JBUI.size(51,28)
-        toolTipText = "Enter 发送，Shift + Enter 换行"
+        margin = JBUI.emptyInsets()
+        preferredSize = JBUI.size(30,28)
         addActionListener { if (task != null) task?.cancel() else start() }
     }
     private val add = iconButton("新建会话", AllIcons.General.Add) {
-        if (session.items.isNotEmpty()) {
-            val new = Conversation()
-            sessions.add(0, new)
-            switch(new)
-        }
+        if (session.items.isNotEmpty()) switch(Conversation(editing = session.editing))
     }
-    private val past = iconButton("会话历史", AllIcons.General.History) {
+    private val past = iconButton("会话历史", AllIcons.General.History) { showHistory() }
+    private fun showHistory() {
         val pop = JPopupMenu()
-        for (item in sessions) pop.add(JMenuItem(" " + item.toString()).apply { addActionListener { switch(item) } })
-        pop.show(title, 0, title.height)
+        for (item in sessions.filter { it.editing == session.editing }) pop.add(JRadioButtonMenuItem(" $item", item === session).apply {
+            addActionListener { switch(item) }
+        })
+        pop.show(past, 0, past.height)
     }
     private val configure = iconButton("设置", AllIcons.General.GearPlain) {
         ShowSettingsUtil.getInstance().showSettingsDialog(project, SettingsPage::class.java)
         updateModel()
     }
-    private val more = iconButton("更多", AllIcons.Actions.MoreHorizontal) {
+    private val more = iconButton("更多", AllIcons.Actions.MoreHorizontal) { showMore() }
+    private fun showMore() {
         val popup = JPopupMenu()
         popup.add("刷新模型列表").addActionListener { models.refresh.doClick() }
         popup.add("补全状态").addActionListener { notice(project.service<InlineState>().last) }
         popup.add("删除会话…").addActionListener { deleteSession() }
-        popup.show(title,0,title.height)
+        popup.show(more,0,more.height)
     }
     private val attach = iconButton("添加上下文", AllIcons.Actions.Attach) { chooseFiles() }
     private val mention = JButton("@").apply {
@@ -164,11 +169,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
 
     init {
         border = JBUI.Borders.empty(3, 9, 8, 9)
-        title.font = title.font.deriveFont(Font.BOLD)
-        add(JPanel(BorderLayout()).apply {
-            border = JBUI.Borders.empty(1,5,3,0)
-            add(title)
+        add(JPanel(BorderLayout(0, JBUI.scale(12))).apply {
+            border = JBUI.Borders.empty(1, 5, 6, 0)
+            add(modes, BorderLayout.WEST)
             add(strip(add, past, configure, more), BorderLayout.EAST)
+            add(title, BorderLayout.SOUTH)
         }, BorderLayout.NORTH)
         add(center)
         val composer = RoundedPanel(12) { UIUtil.getTextFieldBackground() }.apply {
@@ -179,16 +184,19 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 override fun focusLost(e: FocusEvent) { stroke = UIUtil.getBoundsColor(); repaint() }
             })
             add(chipScroll, BorderLayout.NORTH)
-            add(inputScroll)
-            add(JPanel(BorderLayout(4,0)).apply {
+            add(JPanel(BorderLayout()).apply {
                 isOpaque = false
-                add(JPanel(BorderLayout(2,0)).apply {
-                    isOpaque = false
-                    add(strip(attach, mention), BorderLayout.WEST)
-                    add(mode)
-                }, BorderLayout.WEST)
+                add(inputScroll)
+                add(strip(attach, mention), BorderLayout.EAST)
+            })
+            add(JPanel(BorderLayout(3,0)).apply {
+                isOpaque = false
                 add(models.apply { isOpaque = false })
-                add(send, BorderLayout.EAST)
+                add(JPanel(BorderLayout(3,0)).apply {
+                    isOpaque = false
+                    add(effort)
+                    add(send, BorderLayout.EAST)
+                }, BorderLayout.EAST)
             }, BorderLayout.SOUTH)
         }
         footer.add(filesPanel, BorderLayout.NORTH)
@@ -224,12 +232,6 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             if (input.caretPosition == 0 || input.text[input.caretPosition - 1].isWhitespace()) search()
             else input.replaceSelection("@")
         }
-        mode.addActionListener {
-            session.editing = mode.selectedIndex == 1
-            updateHint()
-            if (session.items.isEmpty()) render()
-            if (ready) persist()
-        }
         models.refresh.addActionListener { models.load(scope, settings().target(true), force = true) }
         models.status = { if (task == null) notice(it) }
         models.onPick = { id ->
@@ -247,13 +249,19 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         scope.launch {
             val error = try { sessions += history.load(); false }
                 catch (ex: CancellationException) { throw ex } catch (_: Exception) { true }
-            if (sessions.isEmpty()) sessions.add(Conversation())
             ready = true
-            switch(sessions.first())
+            switch(sessions.firstOrNull() ?: session)
             updateModel()
             pendingEditor?.let { attach(it) }; pendingEditor = null
             selectEditable(pendingFiles); pendingFiles = emptyList()
             if (error) notice("未能读取本地历史。")
+            var previous = settings()
+            service<Settings>().updates.collect { current ->
+                if (previous.configured != current.configured || previous.chat.backend != current.chat.backend ||
+                    previous.chat.address != current.chat.address || models.id != current.chat.model) updateModel()
+                else if (previous.target(true) != current.target(true)) effort.reset(current.target(true))
+                previous = current
+            }
         }
     }
     private fun updateHint() {
@@ -264,8 +272,10 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         center.removeAll()
         center.add(if (c.configured) transcript else JBScrollPane(setup))
         footer.isVisible = c.configured
-        title.text = " " + if (c.configured) session.toString() else "连接模型服务"
+        modes.isVisible = c.configured
+        showTitle()
         models.reset(c.chat.model)
+        effort.reset(c.target(true))
         if (c.configured) { setup.clear(); models.load(scope, c.target(true)) }
         updateCurrent()
         center.revalidate(); center.repaint()
@@ -277,8 +287,12 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         if (!settings().configured) title.text = " " + message
     }
     private fun busy(working: Boolean) {
-        listOf(add,past,more,configure,mode,attach,mention).forEach { it.isEnabled = !working }
-        send.text = if (working && ready) "停止" else "发送"
+        listOf(add,past,more,configure,attach,mention).forEach { it.isEnabled = !working }
+        modes.components.forEach { it.isEnabled = !working }
+        val stop = working && ready
+        send.text = if (stop) "■" else "↑"
+        send.accessibleContext.accessibleName = if (stop) "停止" else "发送"
+        send.toolTipText = if (stop) "停止生成" else "Enter 发送，Shift + Enter 换行"
         send.isEnabled = ready
     }
     private fun persist() {
@@ -298,15 +312,33 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 "Assistant",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
         clearReview()
         sessions.remove(session)
-        if (sessions.isEmpty()) sessions.add(Conversation())
-        switch(sessions.first()); persist()
+        switch(latest(session.editing)); persist()
+    }
+    private fun latest(edit: Boolean) = sessions.firstOrNull { it.editing == edit } ?: Conversation(editing = edit)
+    private fun selectMode(edit: Boolean) {
+        if (!ready || task != null || session.editing == edit) return
+        switch(latest(edit))
+    }
+    private fun showTitle() {
+        title.text = if (settings().configured) session.title.orEmpty() else "连接模型服务"
+        title.toolTipText = title.text
+        title.isVisible = title.text.isNotBlank()
     }
     private fun switch(item: Conversation) {
+        if (session in sessions) {
+            if (item === session) return
+            if (input.text.isNotEmpty() || attachments.isNotEmpty()) drafts[session.id] = Draft(input.text, attachments.toList())
+        }
         transcript.stopFollowing()
+        sessions.remove(item)
+        sessions.add(0, item)
         session = item
-        input.text = ""
-        mode.selectedIndex = if (item.editing) 1 else 0
-        attachments.clear(); refreshChips(); updateHint(); render(); refreshReview(); busy(false)
+        val draft = drafts.remove(item.id)
+        input.text = draft?.text.orEmpty()
+        modes.select(item.editing)
+        attachments.clear()
+        attachments.addAll(draft?.attachments.orEmpty())
+        refreshChips(); updateHint(); render(); refreshReview(); busy(false)
         notice(if (settings().configured) "按需检索项目 · @ 添加上下文" else "连接模型服务")
     }
 
@@ -346,7 +378,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     fun selectEditable(chosen: List<VirtualFile>) {
         if (chosen.isEmpty() || task != null) return
         if (!ready) { pendingFiles = chosen; return }
-        mode.selectedIndex = 1
+        selectMode(true)
         chosen.forEach { addRef(Attachment(it)) }
     }
     private fun addRef(a: Attachment) {
@@ -427,7 +459,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
 
     private fun render() {
         timeline.removeAll()
-        title.text = " " + session.toString()
+        showTitle()
         if (session.items.isEmpty()) {
             val edit = session.editing
             timeline.row(heading(if (edit) "想改哪里？" else "想了解项目的哪一部分？").apply {
@@ -528,7 +560,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             foreground = UIUtil.getContextHelpForeground()
             font = JBFont.small()
         }
-        if (session.items.isEmpty()) timeline.removeAll()
+        val first = session.items.isEmpty()
+        if (first) timeline.removeAll()
         if (replaceLast) {
             while (timeline.componentCount > lastTurnStart) timeline.remove(timeline.componentCount - 1)
         }
@@ -546,6 +579,10 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 streamed.collect { partial ->
                     if (partial == null) return@collect
                     val blocks = withContext(Dispatchers.Default) { parseReply(partial.text, streaming = true) }
+                    if (first && partial.title != null && partial.title != session.title) {
+                        session.title = partial.title
+                        showTitle()
+                    }
                     progress.text = "正在回答…"
                     answer.show(blocks, partial.files)
                     delay(if (transcript.following) 60 else 180)
@@ -553,7 +590,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             }
             var result: TaskResult? = null
             try {
-                result = AssistantTask(project,endpoint,edit).run(question,prior,refs,current,
+                result = AssistantTask(project,endpoint,edit,first).run(question,prior,refs,current,
                     { text -> SwingUtilities.invokeLater { if (task === active) { progress.text = " " + text; notice(text) } } },
                     { partial -> streamed.value = partial })
                 result.proposal?.let { p ->
@@ -567,6 +604,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             finally {
                 renderJob.cancel()
                 val x = result ?: streamed.value ?: TaskResult("已停止。", emptyList(), null, false)
+                if (first) session.title = x.title ?: session.title ?: localTitle(question, x.files.firstOrNull())
                 val record = Exchange(question, x.text, endpoint.base,endpoint.model,x.files,edit,x.complete,x.rounds,x.reads)
                 if (replaceLast) session.items[index] = record else session.items += record
                 try {
@@ -574,7 +612,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                         withContext(Dispatchers.Default) { parseReply(x.text) }
                     }
                     if (!project.isDisposed && scope.isActive) {
-                        title.text = " " + session.toString()
+                        showTitle()
                         if (!record.complete) author.text += " · 未完成"
                         progress.icon = null
                         progress.text = detail(record)

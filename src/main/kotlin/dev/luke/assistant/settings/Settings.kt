@@ -12,6 +12,8 @@ import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.FormBuilder
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import java.awt.BorderLayout
 import java.awt.FlowLayout
 import javax.swing.*
@@ -21,17 +23,31 @@ data class Profile(var backend: Backend = Backend.DEEPSEEK, var address: String 
     fun endpoint(role: String) = Endpoint(backend, address.trim(), model.trim(), role)
 }
 data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), var share: Boolean = true,
-                  var enabled: Boolean = true, var configured: Boolean = false) {
-    fun target(chatting: Boolean): Endpoint = if (chatting) chat.endpoint("chat")
-        else fill.endpoint(if (share && fill.endpoint("").base == chat.endpoint("").base) "chat" else "fill")
+                  var enabled: Boolean = true, var configured: Boolean = false,
+                  var efforts: Map<String, Effort> = emptyMap()) {
+    private val Endpoint.preferenceKey get() = "$base|$model"
+
+    fun target(chatting: Boolean): Endpoint {
+        val e = chat.endpoint("chat")
+        if (!chatting) return fill.endpoint(if (share && fill.endpoint("").base == e.base) "chat" else "fill")
+        val saved = efforts[e.preferenceKey] ?: return e
+        return if (saved in e.efforts) e.copy(effort = saved) else e
+    }
+
+    fun withEffort(effort: Effort): Config {
+        val e = chat.endpoint("chat")
+        require(effort in e.efforts)
+        return copy(efforts = if (effort == e.effort) efforts - e.preferenceKey else efforts + (e.preferenceKey to effort))
+    }
 }
 
 @Service(Service.Level.APP)
 @State(name = "Assistant", storages = [Storage("Assistant.xml", roamingType = RoamingType.DISABLED)])
 class Settings : PersistentStateComponent<Config> {
-    @Volatile private var config = Config()
-    override fun getState() = config
-    override fun loadState(state: Config) { config = state }
+    private val config = MutableStateFlow(Config())
+    internal val updates: StateFlow<Config> get() = config
+    override fun getState() = config.value
+    override fun loadState(state: Config) { config.value = state }
 }
 
 data class Policy(var enabled: Boolean = true, var smart: Boolean = true, var exclusions: String = "")
@@ -130,7 +146,8 @@ class SettingsPage : Configurable {
             .addComponentFillVertically(JPanel(), 0).panel
     }
 
-    private fun config() = Config(chat.profile(), fill.profile(), share.isSelected, enable.isSelected, true)
+    private fun config() = settings().copy(chat = chat.profile(), fill = fill.profile(), share = share.isSelected,
+        enabled = enable.isSelected, configured = true)
     private fun updateKeys() {
         val own = config().target(false).credentialId != "chat"
         fill.secret.isEnabled = own; fill.clear.isEnabled = own

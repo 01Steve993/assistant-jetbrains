@@ -47,7 +47,7 @@ suspend fun editorTest(report: File) {
         }
     }
     report.appendText("PASS indexed declaration from unopened file\n")
-    val profile = Profile(Backend.COMPATIBLE, System.getProperty("sandbox.endpoint"), "test")
+    val profile = Profile(Backend.COMPATIBLE, System.getProperty("sandbox.endpoint"), "gpt-6.3-astra")
     val provider = InlineProvider()
     val request = withContext(Dispatchers.EDT) {
         val mgr = FileEditorManager.getInstance(project)

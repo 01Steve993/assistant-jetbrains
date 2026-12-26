@@ -13,8 +13,28 @@ import java.util.UUID
 data class Exchange(val prompt: String, val answer: String, val service: String, val model: String,
                     val files: List<String>, val edit: Boolean, val complete: Boolean,
                     val rounds: Int = 0, val reads: Int = 0)
-data class Conversation(val id: String = UUID.randomUUID().toString(), val items: MutableList<Exchange> = mutableListOf(), var editing: Boolean = false) {
-    override fun toString() = items.firstOrNull()?.prompt?.lineSequence()?.first()?.take(22) ?: "新会话"
+data class Conversation(val id: String = UUID.randomUUID().toString(), val items: MutableList<Exchange> = mutableListOf(),
+                        val editing: Boolean = false, var title: String? = null) {
+    override fun toString() = title ?: "新会话"
+
+    // Older sessions could alternate between questions and edits.
+    fun byMode(): List<Conversation> = items.groupBy { it.edit }.map { (edit, turns) ->
+        val first = turns.first()
+        val original = first === items.first()
+        copy(id = if (original) id else "$id-split", items = turns.toMutableList(), editing = edit,
+            title = title?.takeIf { original } ?: localTitle(first.prompt, first.files.firstOrNull()))
+    }.sortedByDescending { it.editing == editing }
+}
+
+fun shortTitle(value: String): String? = value.trim().trim('“', '”', '"', '#', '*', '`', ' ', '。')
+    .replace("`", "").takeIf { it.length in 2..48 && it.none(Char::isISOControl) && '<' !in it }
+
+fun localTitle(prompt: String, file: String?): String {
+    val topic = prompt.trim().lineSequence().first()
+        .replace(Regex("^(你好[，, ]*)?(麻烦|请|能否|帮我|请帮我|我想要?|可以帮我)+"), "")
+        .substringBefore('，').substringBefore('。').trim().trimEnd('？', '?')
+    val subject = if (file == null) topic else topic.replace("当前文件", file.substringAfterLast('/'))
+    return shortTitle(subject.take(36)) ?: "项目讨论"
 }
 
 class History(project: Project) {
@@ -22,7 +42,7 @@ class History(project: Project) {
     private val gson = Gson()
     suspend fun load(): List<Conversation> = withContext(Dispatchers.IO) {
         if (!Files.isRegularFile(path)) return@withContext emptyList()
-        gson.fromJson(Files.readString(path), Array<Conversation>::class.java).toList()
+        gson.fromJson(Files.readString(path), Array<Conversation>::class.java).flatMap { it.byMode() }
     }
     suspend fun save(sessions: List<Conversation>) {
         val copy = sessions.filter { it.items.isNotEmpty() }.map { it.copy(items = it.items.toMutableList()) }

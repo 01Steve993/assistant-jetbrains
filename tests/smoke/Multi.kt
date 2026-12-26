@@ -39,11 +39,11 @@ suspend fun multiTest(project: Project, editor: Editor, root: Path, report: File
         val originals = docs.map { it.text }
         val chat = ChatPanel(project)
         val controls = descendants(chat)
-        val send = controls.filterIsInstance<JButton>().first { it.text == "发送" }
-        suspend fun waitChat() = withTimeout(10000) { while (!send.isEnabled || send.text != "发送") delay(40) }
+        val send = controls.filterIsInstance<JButton>().first { it.accessibleContext.accessibleName == "发送" }
+        suspend fun waitChat() = withTimeout(10000) { while (!send.isEnabled || send.accessibleContext.accessibleName != "发送") delay(40) }
         waitChat()
         controls.filterIsInstance<JButton>().first { it.toolTipText == "新建会话" }.doClick()
-        controls.filterIsInstance<JComboBox<*>>().first { it.accessibleContext.accessibleName == "工作模式" }.selectedIndex = 1
+        controls.filterIsInstance<JToggleButton>().first { it.text == "编辑" }.doClick()
         controls.filterIsInstance<JBTextArea>().first().text = "调整两个模块的默认值，保留原有注释和手动修改。"
         send.doClick()
         waitChat()

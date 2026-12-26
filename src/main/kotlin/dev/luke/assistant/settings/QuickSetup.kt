@@ -37,7 +37,11 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
                     ensureActive()
                     chat.setChoices(choices, p.backend.defaultModel)
                     fill.setChoices(choices, p.backend.defaultModel)
-                    result.text = if (choices.isEmpty()) "当前服务没有可用模型" else "已获取 " + choices.size + " 个模型"
+                    result.text = when {
+                        choices.isEmpty() -> "当前服务没有可用模型"
+                        fill.id.isEmpty() -> "仅启用对话和编辑，可在设置中另配补全"
+                        else -> "已获取 " + choices.size + " 个模型"
+                    }
                     if (chat.id.isEmpty()) return@launch
                     confirm.isEnabled = true
                     confirm.requestFocusInWindow()

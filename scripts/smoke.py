@@ -17,7 +17,7 @@ class Model(BaseHTTPRequestHandler):
         assert self.path == "/v1/models"
         self.send_response(200)
         self.end_headers()
-        self.wfile.write(b'{"data":[{"id":"test","name":"Model for testing long names"},{"id":"another"}]}')
+        self.wfile.write(b'{"data":[{"id":"gpt-6.3-astra","name":"GPT-6.3 Astra"},{"id":"another"}]}')
 
     def do_POST(self):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
@@ -25,7 +25,13 @@ class Model(BaseHTTPRequestHandler):
             messages = body["messages"]
             prompt = messages[-1]["content"]
             edit = "EDIT MODE." in messages[0]["content"]
+            naming = "New conversation." in messages[0]["content"]
             assert "PRIVATE_FIXTURE" not in prompt and ".env" not in prompt
+            assert "max_completion_tokens" in body and "max_tokens" not in body and "thinking" not in body
+            if "逐行解释当前文件" in prompt:
+                assert body["reasoning_effort"] == "high" and naming
+            if "Where is the repository" in prompt or "Edit this file" in prompt or "New test" in prompt:
+                assert body["reasoning_effort"] == "low"
             if "逐行解释当前文件" in prompt or "滚动回归" in prompt:
                 assert not edit and "当前文件 @current" in prompt and "F1 app/profile.py L1-" in prompt
                 def send_piece(piece, finish=None):
@@ -42,9 +48,11 @@ class Model(BaseHTTPRequestHandler):
                     send_piece("已经结束。", "stop")
                     self.wfile.write(b"data: [DONE]\n\n")
                     return
-                send_piece("## `profile.py` 的执行流程\n\n> **说明**：这里按编辑器里的实际行号讲解。\n\n---\n\n### 一、加载用户信息\n\n```python\nfrom data.users import UserRepository\nrepo = UserRepository()")
+                send_piece("# 逐行解释 profile.py 的用户资料")
+                send_piece("加载流程\n\n## `profile.py` 的执行流程\n\n> **说明**：这里按编辑器里的实际行号讲解。\n\n---\n\n### 一、加载用户信息\n\n```python\nfrom data.users import UserRepository\nrepo = UserRepository()")
                 time.sleep(1.6)
-                send_piece("\n```\n\n| 行 | 说明 |\n|---|---|\n| `import` | 引入用户仓库类 |\n\n1. **`UserRepository`** 负责读取用户信息，返回当前用户的数据。\n2. 调用 `load_user` 时，用编号筛选结果。\n\n实现细节见 `app/profile.py:1`。","stop")
+                send_piece("\n```\n\n`pred.numpy()` 是把 PyTorch 张量（Tensor）转换成 NumPy 数组（ndarray）的方法，让张量可以在 NumPy 环境中参与运算。")
+                send_piece("\n\n| 行 | 说明 |\n|---|---|\n| `import` | 引入用户仓库类 |\n\n1. **`UserRepository`** 负责读取用户信息，返回当前用户的数据。\n2. 调用 `load_user` 时，用编号筛选结果。\n\n实现细节见 `app/profile.py:1`。","stop")
                 self.wfile.write(b"data: [DONE]\n\n")
                 return
             if "Six turns" in prompt:
@@ -66,13 +74,14 @@ class Model(BaseHTTPRequestHandler):
             elif "Where is the repository" in prompt:
                 assert not edit and "当前文件 @current" in prompt and "repo." in prompt
                 if "Tool find_symbol" not in prompt:
-                    data = {"tools":[{"tool":"find_symbol","query":"UserRepository"},
+                    assert naming
+                    data = {"title":"用户仓库的定义与调用","tools":[{"tool":"find_symbol","query":"UserRepository"},
                                      {"tool":"find_references","query":"Repo"}]}
                 else:
-                    assert "data/users.py" in prompt and "app/profile.py" in prompt
+                    assert not naming and "data/users.py" in prompt and "app/profile.py" in prompt
                     data = "See `data/users.py:1` and `app/profile.py:1`"
             elif "New test" in prompt:
-                assert "repo." in prompt and edit and prompt.count("F1 app/profile.py") == 1
+                assert not naming and "repo." in prompt and edit and prompt.count("F1 app/profile.py") == 1
                 if "Tool read_file" in prompt:
                     assert "F2 data/users.py" in prompt
                     data = {"edits":[{"op":"modify","id":"F2","before":"return str(user_id)","after":"return repr(user_id)"},
@@ -82,8 +91,11 @@ class Model(BaseHTTPRequestHandler):
             elif edit:
                 assert "repo." in prompt
                 data = {"edits":[{"op":"modify","id":"F1","before":"repo.","after":"repo.load()"}]}
+                if "Edit this file" in prompt:
+                    assert naming and len(messages) == 2
+                    data["title"] = "补全仓库加载方法"
             else:
-                assert "repo." in prompt
+                assert "repo." in prompt and not naming
                 data = "tested reply"
             raw = data if isinstance(data,str) else json.dumps(data)
             chunks = [raw[:6],raw[6:]]
@@ -102,6 +114,7 @@ class Model(BaseHTTPRequestHandler):
             answer = (delta(chunks[0], None) + delta(chunks[1], finish) + "data: [DONE]\n\n").encode()
         else:
             assert self.path == "/v1/completions"
+            assert "reasoning_effort" not in body and "thinking" not in body
             assert "repo." in body["prompt"] and "suffix" in body
             assert "loadUser(" in body["prompt"] or "load_user(" in body["prompt"]
             answer = b'data: {"choices":[{"text":"load()","finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'

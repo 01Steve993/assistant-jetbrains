@@ -10,8 +10,42 @@ enum class Backend(val label: String, val base: String, val defaultModel: String
     override fun toString() = label
 }
 
-data class Endpoint(val backend: Backend, val address: String, val model: String, val credentialId: String) {
+enum class Effort(val label: String) {
+    DEFAULT("默认"), NONE("关"), MINIMAL("极低"), LOW("低"), MEDIUM("中"), HIGH("高"), XHIGH("超高"), MAX("最大");
+
+    companion object {
+        private val snapshot = Regex("-[0-9]{4}-[0-9]{2}-[0-9]{2}$")
+        private val standard = listOf(DEFAULT, LOW, MEDIUM, HIGH)
+        private val optional = listOf(DEFAULT, NONE, LOW, MEDIUM, HIGH)
+        private val deepSeek = listOf(NONE, LOW, HIGH, MAX)
+
+        // Chat Completions accepts fewer levels than Responses on some models.
+        fun choices(backend: Backend, model: String): List<Effort> {
+            if (backend == Backend.DEEPSEEK) return deepSeek
+            if (backend != Backend.COMPATIBLE) return listOf(DEFAULT)
+            return when (model.substringAfterLast('/').lowercase().replace(snapshot, "")) {
+                "gpt-6.3-astra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.1-sol", "gpt-6-astra" -> standard + XHIGH
+                "gpt-6-sol", "gpt-6-luna", "gpt-6.1-terra", "gpt-5.6", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna",
+                "gpt-5.5", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.2" -> optional + XHIGH
+                "gpt-5.1" -> optional
+                "gpt-5", "gpt-5-mini", "gpt-5-nano" -> listOf(DEFAULT, MINIMAL, LOW, MEDIUM, HIGH)
+                "o1", "o3", "o3-mini", "o4-mini" -> standard
+                "deepseek-flash", "deepseek-v4-pro" -> listOf(DEFAULT) + deepSeek
+                else -> listOf(DEFAULT)
+            }
+        }
+    }
+}
+
+data class Endpoint(val backend: Backend, val address: String, val model: String, val credentialId: String,
+                    val effort: Effort = if (backend == Backend.DEEPSEEK) Effort.NONE else Effort.DEFAULT) {
     val base = if (backend == Backend.DEEPSEEK) backend.base else address.trim().trimEnd('/')
+    val officialOpenAI get() = backend == Backend.COMPATIBLE && base == Backend.COMPATIBLE.base
+    val efforts get() = Effort.choices(backend, model)
+    val gptChat get() = officialOpenAI || (backend == Backend.COMPATIBLE && efforts.size > 1 &&
+        !model.substringAfterLast('/').startsWith("deepseek-", ignoreCase = true))
+    val thinking get() = effort != Effort.NONE && effort != Effort.DEFAULT
+    val reasoningBudget get() = thinking || (effort == Effort.DEFAULT && efforts.size > 1)
     private fun validatedBase(): String {
         val origin = runCatching { URI(base) }.getOrNull()
         require(origin?.host != null && origin.userInfo == null && origin.query == null && origin.fragment == null) {

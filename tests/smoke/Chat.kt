@@ -9,6 +9,9 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.ui.components.JBTextArea
 import dev.luke.assistant.ChatPanel
+import dev.luke.assistant.Effort
+import dev.luke.assistant.EffortPicker
+import dev.luke.assistant.settings
 import dev.luke.assistant.History
 import kotlinx.coroutines.*
 import java.awt.Component
@@ -28,8 +31,10 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
     }
     val input = walk(panel).filterIsInstance<JBTextArea>().first()
     fun shown() = walk(panel).filterIsInstance<JTextPane>().joinToString { it.text }
+    fun title() = walk(panel).filterIsInstance<JLabel>().first { it.accessibleContext.accessibleName == "会话标题" }.text
+    fun mode(name: String) = walk(panel).filterIsInstance<JToggleButton>().first { it.text == name }.doClick()
     suspend fun ready() = withTimeout(12000) {
-        while (walk(panel).filterIsInstance<JButton>().none { it.text == "发送" && it.isEnabled }) delay(50)
+        while (walk(panel).filterIsInstance<JButton>().none { it.accessibleContext.accessibleName == "发送" && it.isEnabled }) delay(50)
     }
     suspend fun request(text: String) {
         input.text = text
@@ -55,14 +60,23 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
         manager.openTextEditor(OpenFileDescriptor(project, original),true)
         withTimeout(4000) { while (!currentFile("profile.py")) delay(50) }
         report.appendText("PASS current file follows tabs and ignores private files\n")
+        val effort = walk(panel).filterIsInstance<EffortPicker>().single()
+        check(effort.isEnabled && effort.itemCount == 5 && effort.selectedItem == Effort.DEFAULT)
+        val fill = settings().target(false)
+        effort.selectedItem = Effort.HIGH
+        check(settings().target(true).effort == Effort.HIGH)
         input.text = "逐行解释当前文件，包括语法和调用关系。"
         button("发送").doClick()
+        effort.selectedItem = Effort.LOW
+        check(settings().target(true).effort == Effort.LOW && settings().target(false) == fill)
         withTimeout(5000) { while ("repo = UserRepository()" !in shown()) delay(40) }
         check(button("停止").isEnabled)
         check(listOf("```", "> **", "###", "---", "**说明").none { it in shown() }) { shown() }
         val codeButton = walk(panel).filterIsInstance<JButton>().first { it.toolTipText == "复制代码" }
         ready()
         check(codeButton in walk(panel)) { "Stream completion replaced the code panel" }
+        check(title() == "逐行解释 profile.py 的用户资料加载流程" && title() !in shown())
+        report.appendText("PASS first streamed Markdown heading becomes the conversation title only\n")
         check("调用" in shown() && "`" !in shown() && "app/profile.py:1" in shown())
         report.appendText("PASS live Markdown before end of stream, unclosed code, quote, rule and nested inline code\n")
         check("引入用户仓库类" in shown() && "|---" !in shown())
@@ -106,23 +120,39 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
         request("Where is the repository")
         check("data/users.py:1" in shown() && panel.proposal == null) { shown() }
         report.appendText("PASS read-only project question, declaration, references, click targets\n")
+        report.appendText("PASS reasoning level captured at send, next request uses new level across search rounds\n")
         panel.attach(editor)
         request("Check the attached source")
         check("tested reply" in shown()) { shown() }
         walk(panel).filterIsInstance<JButton>().last { it.toolTipText == "重试" }.doClick()
         ready()
         check(shown().split("Check the attached source").size == 2)
+        check(title() == "用户仓库的定义与调用")
         report.appendText("PASS chat with file, streamed response and retry\n")
         val text = editor.document.text
-        walk(panel).filterIsInstance<JComboBox<*>>().first { it.accessibleContext.accessibleName == "工作模式" }.selectedIndex = 1
+        input.text = "问答草稿"
+        mode("编辑")
+        check(input.text.isEmpty() && "tested reply" !in shown() && title().isEmpty())
         request("Edit this file")
         check(panel.proposal != null && editor.document.text == text) { shown() }
+        check(title() == "补全仓库加载方法")
+        val pending = panel.proposal
+        input.text = "编辑草稿"
+        mode("问答")
+        check(input.text == "问答草稿" && "tested reply" in shown() && "Edit this file" !in shown())
+        check(panel.proposal == null && title() == "用户仓库的定义与调用")
+        mode("编辑")
+        check(input.text == "编辑草稿" && panel.proposal === pending && "tested reply" !in shown())
+        report.appendText("PASS separate mode transcripts, drafts, first-turn titles and pending review restored\n")
         check(panel.proposal!!.decide(project,false))
         report.appendText("PASS edit proposal enabled review without modifying file\n")
         withTimeout(5000) {
-            while (History(project).load().firstOrNull()?.items?.size != 3) delay(50)
+            while (History(project).load().firstOrNull()?.editing != true) delay(50)
         }
-        check(History(project).load().first().editing)
+        val sessions = History(project).load()
+        check(sessions.first().items.size == 1 && sessions.first().title == "补全仓库加载方法")
+        check(sessions[1].items.size == 2 && sessions[1].title == "用户仓库的定义与调用")
+        check(sessions.all { session -> session.items.all { it.edit == session.editing } })
         report.appendText("PASS local history and mode round trip\n")
         request("New test")
         check(panel.proposal?.files?.size == 2 && panel.proposal!!.files.any { it.target == null }) { shown() }

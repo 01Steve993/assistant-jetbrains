@@ -2,12 +2,16 @@ package dev.luke.assistant
 
 import com.google.gson.Gson
 import com.google.gson.JsonObject
+import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
 import kotlinx.coroutines.*
+import java.io.IOException
 import java.io.InputStream
 import java.net.http.HttpClient
+import java.net.http.HttpHeaders
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
+import java.security.MessageDigest
 import java.time.Duration
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
@@ -16,17 +20,49 @@ import kotlin.coroutines.resumeWithException
 class ServiceProblem(message: String) : Exception(message)
 data class Reply(val text: String, val finished: Boolean, val usage: Usage?)
 
+internal fun keyFingerprint(key: String) = MessageDigest.getInstance("SHA-256").digest(key.trim().toByteArray()).toList()
+
 object Client {
     internal val http by lazy { HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8)).build() }
     private val gson = Gson()
-    private val cooldowns = java.util.concurrent.ConcurrentHashMap<String, Long>()
-    private fun throttle(e: Endpoint, header: String) {
+    private data class Cooldown(val until: Long, val fingerprint: List<Byte>, val billing: String?)
+    private val cooldowns = java.util.concurrent.ConcurrentHashMap<String, Cooldown>()
+
+    internal fun limited(e: Endpoint, body: String, headers: HttpHeaders, generationKey: String? = null): ServiceProblem {
+        // Only interpret known codes. A provider's message can echo credentials or project text.
+        val error = try {
+            JsonParser.parseString(body.take(8192)).takeIf { it.isJsonObject }?.asJsonObject
+                ?.get("error")?.takeIf { it.isJsonObject }?.asJsonObject
+        } catch (_: JsonParseException) { null }
+        val code = error?.str("code")
+        val type = error?.str("type")
+        val billing = when {
+            code == "credit_balance_exhausted" && e.officialOpenAI ->
+                "OpenAI API 余额已耗尽（HTTP 429）。请在当前密钥所属组织的 Billing → Credit grants 核对额度。"
+            code == "credit_balance_exhausted" -> "API 余额已耗尽（HTTP 429）。请核对当前密钥对应的可用余额。"
+            code == "api_key_spend_limit_exceeded" -> "API 密钥支出已达上限（HTTP 429）。请检查这把密钥的支出限制。"
+            code == "project_spend_limit_exceeded" -> "项目支出已达上限（HTTP 429）。请检查项目支出限制。"
+            code == "organization_spend_limit_exceeded" -> "组织支出已达上限（HTTP 429）。请联系组织管理员核对。"
+            code == "organization_usage_limit_exceeded" -> "组织用量已达上限（HTTP 429）。请检查组织用量限制。"
+            code == "insufficient_quota" || type == "insufficient_quota" -> "API 额度不足（HTTP 429）。请检查余额和支出限制。"
+            else -> null
+        }
         val now = System.currentTimeMillis()
-        val seconds = header.toLongOrNull() ?: runCatching {
+        val header = headers.firstValue("Retry-After").orElse("")
+        val seconds = (header.toLongOrNull() ?: runCatching {
             val retry = java.time.ZonedDateTime.parse(header, java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME)
             (retry.toInstant().toEpochMilli() - now) / 1000 + 1
-        }.getOrDefault(30)
-        cooldowns[e.keyId] = now + 1000 * seconds.coerceIn(1, 86400)
+        }.getOrDefault(30)).coerceIn(1, 86400)
+        if (generationKey != null) {
+            cooldowns[e.keyId] = Cooldown(now + 1000 * seconds, keyFingerprint(generationKey), billing)
+        }
+        if (billing != null) return ServiceProblem(billing)
+        val reason = when {
+            e.backend == Backend.DEEPSEEK -> "DeepSeek 请求速率或并发已达上限"
+            code == "rate_limit_exceeded" || code == "slow_down" || type == "rate_limit_error" -> "请求速率已达上限"
+            else -> "模型服务未说明请求受限的原因"
+        }
+        return ServiceProblem("$reason（HTTP 429）。请在 $seconds 秒后重试。")
     }
 
     fun payload(e: Endpoint, turns: List<Turn>?, fill: Infill?): String {
@@ -35,8 +71,12 @@ object Client {
         val ollama = e.backend == Backend.OLLAMA
         if (turns != null) {
             params["messages"] = turns
-            if (e.backend == Backend.DEEPSEEK) params["thinking"] = mapOf("type" to "disabled")
-            if (!ollama) params["max_tokens"] = 4096
+            if (!ollama) {
+                val deepSeek = e.backend == Backend.DEEPSEEK
+                if (deepSeek) params["thinking"] = mapOf("type" to if (e.thinking) "enabled" else "disabled")
+                if (e.thinking || (!deepSeek && e.effort == Effort.NONE)) params["reasoning_effort"] = e.effort.name.lowercase()
+                params[if (e.gptChat) "max_completion_tokens" else "max_tokens"] = if (e.reasoningBudget) 16384 else 4096
+            }
         } else if (fill != null) {
             params["prompt"] = fill.prefix
             params["suffix"] = fill.suffix
@@ -54,18 +94,21 @@ object Client {
         401, 403 -> "认证失败，请检查密钥及模型访问权限。"
         402 -> "服务余额不足。"
         404, 405 -> "接口或模型不存在，请核对地址、模型与补全能力。"
-        429 -> "请求过于频繁，请稍后再试。"
         in 500..599 -> "模型服务暂时不可用（HTTP $status）。"
         else -> "服务拒绝了请求（HTTP $status）。"
     })
 
     // onPiece runs on a worker and must never touch Swing directly.
     suspend fun stream(e: Endpoint, key: String, turns: List<Turn>? = null, fill: Infill? = null,
-                       timeoutMs: Long = if (fill == null) 120000 else 8000,
+                       timeoutMs: Long = if (fill != null) 8000 else if (e.reasoningBudget) 300000 else 120000,
                        onPiece: (String) -> Unit = {}): Reply = withContext(Dispatchers.IO) {
         val uri = e.uri(turns != null)
-        val wait = (cooldowns[e.keyId] ?: 0L) - System.currentTimeMillis()
-        if (wait > 0) throw ServiceProblem("服务限流，请在 " + ((wait + 999) / 1000) + " 秒后重试。")
+        cooldowns[e.keyId]?.let { limit ->
+            val wait = limit.until - System.currentTimeMillis()
+            if (wait <= 0) cooldowns.remove(e.keyId, limit)
+            else if (limit.fingerprint == keyFingerprint(key))
+                throw ServiceProblem(limit.billing ?: "请求受限（HTTP 429），请在 " + ((wait + 999) / 1000) + " 秒后重试。")
+        }
         if (e.backend == Backend.DEEPSEEK && key.isBlank()) throw ServiceProblem("请在设置中填写 DeepSeek 密钥。")
         val request = HttpRequest.newBuilder(uri)
             .header("Content-Type", "application/json")
@@ -87,7 +130,10 @@ object Client {
                         body.set(response.body())
                         response.body().use { input ->
                             if (!cont.isActive) return@use
-                            if (response.statusCode() == 429) throttle(e, response.headers().firstValue("Retry-After").orElse("30"))
+                            if (response.statusCode() == 429) {
+                                val detail = try { input.readNBytes(8192).decodeToString() } catch (_: IOException) { "" }
+                                throw limited(e, detail, response.headers(), key)
+                            }
                             if (response.statusCode() !in 200..299) throw failure(response.statusCode())
                             val parsed = read(input, e.backend == Backend.OLLAMA, fill == null) {
                                 if (cont.isActive) onPiece(it) else throw CancellationException()
@@ -141,6 +187,8 @@ object Client {
             }
             if (local && stop != null) break
         }
+        if (chat && answer.isBlank() && stop == "length")
+            throw ServiceProblem("模型已用完输出额度，尚未生成正文。请降低思考深度或缩小任务范围。")
         if (answer.isBlank()) throw ServiceProblem("没有收到有效内容，请检查模型是否支持该功能。")
         return Reply(answer.toString(), stop == "stop", usage)
     }

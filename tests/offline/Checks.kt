@@ -37,11 +37,58 @@ private fun model() {
     verify(!session.editing && session.items.single().answer == "reply" && session.items.single().rounds == 0)
     verify(e.keyId == "dev.luke.assistant/chat/https://api.deepseek.com")
     val old = Exchange("old", "answer", e.base, "m", listOf("src/A.kt"), false, true)
+    val edit = old.copy(edit = true, prompt = "请帮我给注册入口添加邮箱校验，补充测试")
+    val split = session.copy(items = mutableListOf(old, edit, old.copy(prompt = "about A")), editing = true).byMode()
+    verify(split.size == 2 && split.first().items == listOf(edit) && split.first().title == "给注册入口添加邮箱校验")
+    verify(split.last().items.map { it.prompt } == listOf("old", "about A") && split.last().id == session.id)
+    verify(split.first().id != split.last().id && split.flatMap { it.byMode() } == split)
+    verify(localTitle("逐行解释当前文件的代码，包括语法", "app/utils.py") == "逐行解释utils.py的代码")
+    verify(shortTitle("<html>") == null && shortTitle("多行\n内容") == null)
     fun count(files: List<String>, server: Endpoint = e) = Messages.plan(listOf(old), server, files, "?", emptyList(), "test", false).size
     verify(count(listOf("src/A.kt")) == 4)
     verify(count(emptyList()) == 2)
     verify(count(listOf("src/A.kt"), local) == 2)
     verify(Messages.plan(listOf(old), e, listOf("src/A.kt"), "?", emptyList(), "test", true).size == 2)
+}
+
+private fun reasoning() {
+    fun chat(e: Endpoint) = JsonParser.parseString(Client.payload(e, listOf(Turn("user","Hello")), null)).asJsonObject
+    val ds = Config()
+    val original = ds.target(true)
+    verify(original.efforts == listOf(Effort.NONE, Effort.LOW, Effort.HIGH, Effort.MAX))
+    for (level in original.efforts) {
+        val c = ds.withEffort(level)
+        val e = c.target(true)
+        val body = chat(e)
+        verify(body["thinking"].asJsonObject["type"].asString == if (level == Effort.NONE) "disabled" else "enabled")
+        verify(body["reasoning_effort"]?.asString == level.takeUnless { it == Effort.NONE }?.name?.lowercase())
+        verify(body.has("max_tokens") && !body.has("max_completion_tokens"))
+        verify(e.keyId == original.keyId && c.target(false) == ds.target(false))
+        val fim = Client.payload(e, null, Infill("x", "y"))
+        verify("thinking" !in fim && "reasoning_effort" !in fim)
+    }
+    val gpt = ds.withEffort(Effort.MAX).copy(chat = Profile(Backend.COMPATIBLE, Backend.COMPATIBLE.base, "gpt-6.3-astra"))
+    val astra = gpt.target(true)
+    verify(astra.efforts == listOf(Effort.DEFAULT, Effort.LOW, Effort.MEDIUM, Effort.HIGH, Effort.XHIGH))
+    verify(!chat(astra).has("reasoning_effort"))
+    val high = gpt.withEffort(Effort.XHIGH)
+    val body = chat(high.target(true))
+    verify(body["reasoning_effort"].asString == "xhigh" && !body.has("thinking"))
+    verify(body["max_completion_tokens"].asInt > 4096 && !body.has("max_tokens"))
+    verify(high.copy(chat = ds.chat).target(true).effort == Effort.MAX)
+    verify(high.copy(chat = high.chat.copy(address = "https://example.org/v1")).target(true).effort == Effort.DEFAULT)
+    verify(runCatching { high.withEffort(Effort.NONE) }.isFailure)
+    val mini = high.copy(chat = high.chat.copy(model = "gpt-5.4-mini-2026-03-17"))
+    verify(mini.target(true).effort == Effort.DEFAULT)
+    verify(chat(mini.withEffort(Effort.NONE).target(true))["reasoning_effort"].asString == "none")
+    verify(Effort.MINIMAL in astra.copy(model = "gpt-5").efforts)
+    verify(Effort.XHIGH !in astra.copy(model = "gpt-5.1").efforts)
+    verify(Effort.NONE !in astra.copy(model = "o3-mini").efforts)
+    val unknown = astra.copy(address = "https://example.org/v1", model = "other")
+    verify(unknown.efforts == listOf(Effort.DEFAULT) && chat(unknown).has("max_tokens"))
+    verify(!chat(unknown).has("reasoning_effort") && !chat(unknown).has("thinking"))
+    val ollama = Endpoint(Backend.OLLAMA, Backend.OLLAMA.base, "gpt-5", "chat")
+    verify(ollama.efforts == listOf(Effort.DEFAULT) && chat(ollama).keySet() == setOf("model", "stream", "messages"))
 }
 
 private fun guards() {
@@ -121,9 +168,11 @@ private suspend fun network() = coroutineScope {
                 val code = when (x.requestHeaders.getFirst("Authorization")) {
                     "Bearer invalid" -> 401
                     "Bearer unsupported" -> 404
+                    "Bearer limited" -> 429
                     else -> 200
                 }
                 val data = when {
+                    code == 429 -> """{"error":{"code":"api_key_spend_limit_exceeded","message":"private"}}"""
                     x.requestURI.path == "/api/tags" -> """{"models":[{"name":"coder:latest"}]}"""
                     x.requestHeaders.getFirst("Authorization") == "Bearer empty" -> """{"data":[]}"""
                     else -> """{"data":[{"id":"demo","name":"Demo"},{"id":"demo"}]}"""
@@ -134,6 +183,19 @@ private suspend fun network() = coroutineScope {
             }
             val json = JsonParser.parseString(x.requestBody.reader().readText()).asJsonObject
             val model = json["model"].asString
+            if (model.startsWith("limit-")) {
+                val detail = when (model) {
+                    "limit-credit" -> """{"type":"insufficient_quota","code":"credit_balance_exhausted","message":"private"}"""
+                    "limit-quota" -> """{"type":"insufficient_quota","code":null}"""
+                    "limit-project" -> """{"type":"insufficient_quota","code":"project_spend_limit_exceeded"}"""
+                    "limit-speed" -> """{"type":"tokens","code":"rate_limit_exceeded"}"""
+                    else -> """{"code":{"unknown":"private"},"message":"private"}"""
+                }
+                if (model == "limit-speed") x.responseHeaders.set("Retry-After", "90")
+                x.sendResponseHeaders(429, 0)
+                x.responseBody.write("""{"error":$detail}""".toByteArray())
+                return@use
+            }
             val status = model.toIntOrNull() ?: 200
             if (status == 429) x.responseHeaders.set("Retry-After", "60")
             x.sendResponseHeaders(status, 0)
@@ -146,6 +208,7 @@ private suspend fun network() = coroutineScope {
                     model == "pause" -> { write("data: {\"choices\":[{\"text\":\"first\"}]}"); Thread.sleep(3000) }
                     model == "partial" -> write("data: {\"choices\":[{\"text\":\"partial\"}]}")
                     model == "broken" -> write("data: {bad")
+                    model == "exhausted" -> write("""data: {"choices":[{"delta":{"reasoning_content":"hidden"},"finish_reason":"length"}]}""")
                     x.requestURI.path == "/api/generate" -> write("""{"response":"ok","done":true,"done_reason":"stop"}""")
                     x.requestURI.path == "/api/chat" -> write("""{"message":{"content":"ok"},"done":true}""")
                     x.requestURI.path == "/v1/completions" -> {
@@ -156,6 +219,7 @@ private suspend fun network() = coroutineScope {
                     }
                     else -> {
                         write("""data: {"choices":[{"delta":{"role":"assistant"}}]}""")
+                        write("""data: {"choices":[{"delta":{"reasoning_content":"hidden","content":null}}]}""")
                         write("""data: {"choices":[{"delta":{"content":"你"}}]}""")
                         write("""data: {"choices":[{"delta":{"content":"好"},"finish_reason":"stop"}]}""")
                         write("data: [DONE]")
@@ -178,13 +242,15 @@ private suspend fun network() = coroutineScope {
         verify(Catalog.list(e,"valid", true).size == 1 && requests.get() == getCount+1)
         verify(Catalog.list(e,"empty").isEmpty())
         verify(Catalog.list(e.copy(backend=Backend.OLLAMA,address=base),"").single().id == "coder:latest")
-        for ((key,msg) in listOf("invalid" to "认证","unsupported" to "不支持"))
+        for ((key,msg) in listOf("invalid" to "认证","unsupported" to "不支持","limited" to "密钥支出"))
             verify(runCatching { Catalog.list(e,key) }.exceptionOrNull()?.message?.contains(msg) == true)
         val f = Infill("a", "b")
         val turns = listOf(Turn("user", "hello"))
         val parts = mutableListOf<String>()
         val answer = Client.stream(e, "", turns = turns) { parts.add(it) }
         verify(answer.finished && answer.text == "你好" && parts == listOf("你", "好"))
+        val empty = runCatching { Client.stream(e.copy(model = "exhausted"), "", turns = turns) }.exceptionOrNull()
+        verify(empty is ServiceProblem && empty.message!!.contains("思考深度") && !empty.message!!.contains("hidden"))
         val code = Client.stream(e, "", fill = f)
         verify(code.finished && code.text == "foo()" && code.usage == Usage(10, 2))
         val ollama = e.copy(backend = Backend.OLLAMA, address = base)
@@ -197,6 +263,21 @@ private suspend fun network() = coroutineScope {
         verify(job.isCancelled)
         val timeout = runCatching { Client.stream(e.copy(model = "pause"), "", fill = f, timeoutMs = 100) }.exceptionOrNull()
         verify(timeout is ServiceProblem)
+        suspend fun limited(name: String): String {
+            val target = e.copy(model = "limit-$name", credentialId = name)
+            val error = runCatching { Client.stream(target, "old", turns = turns) }.exceptionOrNull()
+            verify(error is ServiceProblem && "429" in error.message.orEmpty() && "private" !in error.message.orEmpty())
+            return error!!.message!!
+        }
+        val credit = limited("credit")
+        verify("余额已耗尽" in credit && "秒后" !in credit)
+        val beforeRetry = requests.get()
+        verify(limited("credit") == credit && requests.get() == beforeRetry)
+        verify(Client.stream(e.copy(credentialId = "credit"), "new", turns = turns).finished)
+        verify("额度不足" in limited("quota"))
+        verify("项目支出" in limited("project"))
+        verify("90 秒" in limited("speed"))
+        verify("未说明" in limited("other"))
         for (name in listOf("broken", "400", "401", "402", "404", "422", "503", "429")) {
             val error = runCatching { Client.stream(e.copy(model = name), "", fill = f) }.exceptionOrNull()
             verify(error is ServiceProblem && !error.message.orEmpty().contains("private"))
@@ -276,6 +357,7 @@ fun main() = runBlocking {
     transcript()
     editProtocol()
     model()
+    reasoning()
     guards()
     context()
     network()

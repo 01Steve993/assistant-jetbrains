@@ -2,17 +2,33 @@
 
 面向 JetBrains 系列 IDE 的通用编程助手。原生 Kotlin 插件，提供工程上下文补全、流式聊天和跨文件代码审阅。聊天与补全可以独立选择模型。默认直连 DeepSeek，填一次密钥即可使用。无需额外运行代理或索引服务。
 
-**0.3.2 开发预览版** 面向 PyCharm。声明支持 262、263 平台，Android Studio 和 IntelliJ IDEA 尚未回归本版。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[验证记录](docs/verification.md) · [隐私说明](docs/privacy.md)
+**0.3.5 开发预览版** 面向 PyCharm。声明支持 262、263 平台，Android Studio 和 IntelliJ IDEA 尚未回归本版。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[验证记录](docs/verification.md) · [隐私说明](docs/privacy.md)
 
 ## 安装和启用
 
-1. 从「设置 → 插件 → 齿轮 → 从磁盘安装插件」选择 `build/distributions/assistant-0.3.2.zip`，按提示重启。0.2.0、0.3.0 和 0.3.1 用户沿用已有配置和凭证库。macOS 本机构建可运行 `python3 scripts/install-pycharm.py --upgrade`，脚本校验版本和旧包并替换插件 JAR，仅面向当前用户的 PyCharm。
+1. 按下方的[GitHub 更新源](#github-更新源)说明订阅，然后在「设置 → 插件」中搜索 Assistant，核对作者为 Assistant Contributors。也可以下载 [assistant-0.3.5.zip](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.3.5/assistant-0.3.5.zip)，通过「从磁盘安装插件」安装并按提示重启。升级沿用已有配置和凭证库。
 2. 首次打开右侧 **Assistant**，选择服务，输入 API Key，获取模型后点「开始使用」。DeepSeek 使用官方地址。Ollama 需先配置运行中的模型服务。
 3. 从侧栏的模型下拉框选择对话与编辑模型，展开后键入名称搜索。更多菜单可刷新模型、查看补全状态和删除会话。「设置 → 工具 → Assistant」可独立配置两类模型，列表不可用时点「高级…」手动指定模型 ID。
 4. 启用后自动补全和项目问答可能将相关代码发送给所选服务。敏感项目可预先放置 `.noai`，或在「设置 → 工具 → Assistant · 项目隐私」关闭请求、配置排除范围。
 
+## 选择模型与思考深度
+
+在输入区底部先选对话模型，再用右侧的下拉框选择思考深度。框内只显示当前档位，例如「低」或「高」。设置按服务地址和模型保存。问答与编辑共用该选择，发送时锁定整次任务的档位。生成中修改会在下次发送或重试时生效。行内补全不受影响。
+
+| 服务或模型 | 可选档位 |
+| --- | --- |
+| DeepSeek Flash、V4 Pro | 关（沿用原设置行为）、低、高、最大 |
+| GPT-6.3 Astra | 默认、低、中、高、超高 |
+| GPT-5.4、GPT-5.5 | 默认、关、低、中、高、超高 |
+| 未识别的模型、Ollama | 沿用服务默认值，控件禁用 |
+
+「默认」省略强度参数，由模型决定。高档位可能增加等待时间和费用。开启思考或使用推理模型默认值时，单轮输出上限为 16,384 token，含推理消耗。参考 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 和 [OpenAI 推理指南](https://developers.openai.com/api/docs/guides/reasoning)。本插件使用 Chat Completions，具体支持取决于模型与服务端。
+
 ## 从需求到代码
 
+用左上角的分段按钮切换模式。「＋」在当前模式新建会话，历史按钮只列出该模式的记录。旧的混合会话按消息类型拆分。输入草稿、手动附件和待审方案随会话切换，仅在当前窗口内保留。生成中可先停止，再切换模式。
+
+新会话在第一次发送时随回答提炼标题。后续消息和重试不会改名。模型未提供可用标题时，从首条提问和文件名在本地提取主题。
 - **问答** 为默认模式。可以直接问“注册接口的参数在哪里校验，哪个调用方负责处理错误？”助手可以按需检索项目，并在回答中引用源码。点击带行号的链接跳转。该模式没有写入入口。
 - **编辑** 模式可直接输入“给注册功能增加邮箱格式校验，补齐单元测试”。无需打开目标文件。模型按需查找相关文件、声明和调用点，生成待审提案。模型选中范围可能有遗漏，采纳前请检查调用方和测试。
 - **当前文件** 自动跟随编辑器。打开允许的项目文本文件，输入区显示「当前文件」。发送或重试时自动带上受预算限制的代码片段。切换标签只更新本地上下文，不会自动发送聊天请求。手动附加同一文件的选区时，首轮优先发送该选区。切换文件后会保留手动附件。
@@ -27,19 +43,32 @@
 
 每次任务最多 6 轮模型请求，每轮约 16,000 个估算输入 token，单个提案最多 12 个文件。检索受 IDE 索引和预算限制，引用追踪是候选匹配。助手不会自动运行终端或工程测试。
 
-### 升级和回退
+## GitHub 更新源
 
-当前为本地构建，没有自动更新来源。在「设置 → 插件 → 已安装」中停用或卸载 Assistant。需要回退时选择保留的 `assistant-0.3.1.zip` 从磁盘重新安装并重启。卸载前可在设置和侧栏分别清除凭证与历史。
+在「设置 → 插件 → 齿轮 → 管理插件仓库」中点击加号，添加下面的[自定义仓库](https://plugins.jetbrains.com/docs/intellij/custom-plugin-repository.html)。保留默认 Marketplace。
+
+```text
+https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updatePlugins.xml
+```
+
+从磁盘安装过的用户，如果 IDE 提示选择更新来源，请为 `dev.luke.assistant` 选择上述地址。在插件页检查更新，自动安装与重启遵循 IDE 设置。此地址跟随 GitHub 最新正式发布，普通代码提交不会触发升级。安装包未签名，可用同一 [Release](https://github.com/01Steve993/assistant-jetbrains/releases/latest) 的 `SHA256SUMS` 核对下载内容。
+
+需要回退时先暂停 Assistant 自动更新，再从磁盘安装保留的旧版 ZIP 并重启。「设置 → 插件 → 已安装」可停用或卸载。卸载前可在设置和侧栏分别清除凭证与历史。
 
 ### 配置其他模型
 
 | 用途 | 服务与地址示例 | 要求 |
 | --- | --- | --- |
 | 默认两项功能 | DeepSeek · 官方地址固定 | 申请自己的 API Key。聊天用 /chat/completions，补全用 /beta/completions |
+| OpenAI GPT | OpenAI 兼容 · `https://api.openai.com/v1` | 优先列出已识别的推理模型。官方聊天模型不支持旧式前后缀补全，建议单独使用 DeepSeek 补全。参见 [OpenAI 补全接口说明](https://developers.openai.com/api/reference/resources/completions/methods/create) |
 | 自定义服务 | OpenAI 兼容 · `https://example.org/v1` | 基础地址包含需要的版本前缀。聊天返回流式 delta，补全需支持 /completions 的 prompt、suffix 和 text |
 | 本地补全 | Ollama · `http://127.0.0.1:11434` | 自行拉取支持补全的模型，名称与服务端一致。使用 /api/generate，聊天使用 /api/chat |
 
 可以保留 DeepSeek 聊天，把补全改成 Ollama。关闭「地址相同时复用聊天密钥」可在同一地址使用不同密钥。换地址后要单独绑定凭证。留空保留该地址已有密钥，勾选「删除已保存的密钥」并应用即可移除。远程地址只接受 HTTPS，本机回环地址允许 HTTP。模型服务失败后不会把代码改发给其他服务。
+
+### 遇到 HTTP 429
+
+插件根据已知错误码区分余额、支出上限、用量和限流，不显示服务端原始错误文本。若 OpenAI 报余额耗尽，请先在密钥所属组织的 [Credit grants](https://platform.openai.com/settings/organization/billing/credit-grants) 查看有效额度。符合条件的 ChatGPT 订阅可[领取 API 额度](https://developers.openai.com/api/docs/guides/chatgpt-api-credits)，需绑定接收组织。若触及支出上限，请核对提示中对应的密钥、项目或组织设置。短时限流可按提示等待后重试。参见 [OpenAI 错误码](https://developers.openai.com/api/docs/guides/error-codes) 和 [DeepSeek 错误码](https://api-docs.deepseek.com/zh-cn/quick_start/error_codes)。
 
 ## 补全方式和限制
 
@@ -68,6 +97,12 @@
 ```
 
 第二条命令重新打包并执行离线测试。第三条需要 python3，默认只用隔离配置启动 PyCharm，用本机回环服务测试同一 ZIP。运行 `UI_SMOKE=1 ./scripts/smoke.sh` 可在隔离图形环境验证原生差异、主题、键盘和结构操作撤销。测试插件仅存在于沙箱，用户安装包中不含测试入口。
+
+### 发布更新
+
+本机调试可运行 `python3 scripts/install-pycharm.py --upgrade`，仅面向当前用户的 PyCharm。发布时同步修改 `build.gradle.kts` 和 `plugin.xml` 的版本，完成上述 SDK 测试后执行 `python3 scripts/prepare-release.py`。脚本检查已测试 ZIP 内的描述文件，生成清单和校验值，不重新打包。
+
+在 GitHub 上为已推送的提交创建 `v<版本>` Release 草稿，附上 `build/distributions/` 下的 `assistant-<版本>.zip`、`updatePlugins.xml` 和 `SHA256SUMS`。确认三个文件齐全后发布为 Latest。清单指向该版本固定的 ZIP，已发布的版本请勿覆盖。
 
 ### Gradle 路径
 

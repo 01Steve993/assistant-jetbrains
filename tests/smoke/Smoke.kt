@@ -6,6 +6,7 @@ import com.intellij.openapi.application.ApplicationStarter
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.util.Disposer
+import com.intellij.util.xmlb.XmlSerializer
 import dev.luke.assistant.*
 import java.io.File
 import kotlin.system.exitProcess
@@ -22,6 +23,11 @@ class Smoke : ApplicationStarter {
             check(Client.payload(settings().target(false), null, Infill("a", "b")).contains("suffix"))
             report.appendText("PASS inline provider and model codecs\n")
             val defaults = Config()
+            val custom = defaults.withEffort(Effort.MAX).copy(chat = Profile(Backend.COMPATIBLE, Backend.COMPATIBLE.base,
+                "gpt-6.3-astra")).withEffort(Effort.XHIGH)
+            val restored = XmlSerializer.deserialize(XmlSerializer.serialize(custom), Config::class.java)
+            check(restored.target(true).effort == Effort.XHIGH && restored.copy(chat = defaults.chat).target(true).effort == Effort.MAX)
+            report.appendText("PASS DeepSeek and GPT reasoning preferences survive IDE XML serialization\n")
             val separate = defaults.copy(fill = Profile(Backend.OLLAMA, Backend.OLLAMA.base, "test-fill"))
             check(separate.target(true) == defaults.target(true) && separate.target(false) != defaults.target(false))
             report.appendText("PASS independent completion profile preserves default chat endpoint and model\n")

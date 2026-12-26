@@ -45,6 +45,59 @@ internal fun strip(vararg children: Component) = JPanel(FlowLayout(FlowLayout.LE
     children.forEach { add(it) }
 }
 
+internal class ModeTabs(private val change: (Boolean) -> Unit) : JPanel(GridLayout(1, 2)) {
+    private val group = ButtonGroup()
+    private fun tab(label: String, edit: Boolean) = object : JToggleButton(label) {
+        override fun getPreferredSize(): Dimension {
+            val metrics = getFontMetrics(font)
+            return Dimension(metrics.stringWidth(text) + JBUI.scale(20), JBUI.scale(22))
+        }
+    }.apply {
+        isOpaque = false
+        isContentAreaFilled = false
+        border = JBUI.Borders.empty(0, 8)
+        group.add(this)
+        addActionListener { change(edit) }
+    }
+    private val ask = tab("问答", false)
+    private val edit = tab("编辑", true)
+    private var position = 0f
+    private val slide = Timer(15) { event ->
+        position = (position + if (edit.isSelected) 0.2f else -0.2f).coerceIn(0f, 1f)
+        if (position == 0f || position == 1f) (event.source as Timer).stop()
+        repaint()
+    }
+
+    init {
+        isOpaque = false
+        border = JBUI.Borders.empty(2)
+        getAccessibleContext().accessibleName = "工作模式"
+        add(ask)
+        add(edit)
+        ask.isSelected = true
+        edit.addItemListener {
+            if (isShowing) slide.start() else position = if (edit.isSelected) 1f else 0f
+        }
+    }
+
+    fun select(editing: Boolean) { (if (editing) edit else ask).isSelected = true }
+
+    override fun paintComponent(g: Graphics) {
+        val canvas = g.create() as Graphics2D
+        try {
+            canvas.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+            val arc = JBUI.scale(10)
+            canvas.color = inlineTint
+            canvas.fillRoundRect(0, 0, width, height, arc, arc)
+            val x = ask.x + ((edit.x - ask.x) * position).toInt()
+            canvas.color = UIUtil.getTextFieldBackground()
+            canvas.fillRoundRect(x, ask.y, ask.width, ask.height, arc, arc)
+            canvas.color = if (ask.hasFocus() || edit.hasFocus()) JBUI.CurrentTheme.Link.Foreground.ENABLED else UIUtil.getBoundsColor()
+            canvas.drawRoundRect(x, ask.y, ask.width - 1, ask.height - 1, arc, arc)
+        } finally { canvas.dispose() }
+    }
+}
+
 internal class Stack : JPanel(VerticalLayout(0)), Scrollable {
     init { isOpaque = false }
     override fun getPreferredScrollableViewportSize() = preferredSize
@@ -105,6 +158,32 @@ internal class TranscriptScroll(timeline: Stack) : JBScrollPane(timeline) {
 }
 
 internal fun copyText(text: String) = CopyPasteManager.getInstance().setContents(StringSelection(text))
+
+private class MessageCaret : DefaultCaret() {
+    // Swing clamps hits on a wrapped row to its last character, even past its right edge.
+    // The same offset has two positions: the end of this row and the start of the next.
+    private fun wrappedEnd(e: MouseEvent): Int? {
+        val pane = component
+        val index = pane.viewToModel2D(e.point)
+        if (index !in 0 until pane.document.length) return null
+        val start = pane.modelToView2D(index) ?: return null
+        val next = pane.modelToView2D(index + 1) ?: return null
+        if (next.y <= start.centerY || pane.document.getText(index, 1) == "\n") return null
+        val edge = pane.ui.modelToView2D(pane, index + 1, Position.Bias.Backward) ?: return null
+        return (index + 1).takeIf { edge.x > start.x && e.x >= (start.x + edge.x) / 2 }
+    }
+
+    override fun positionCaret(e: MouseEvent) {
+        val end = wrappedEnd(e) ?: return super.positionCaret(e)
+        setDot(end, Position.Bias.Backward)
+    }
+
+    override fun moveCaret(e: MouseEvent) {
+        val end = wrappedEnd(e) ?: return super.moveCaret(e)
+        moveDot(end, Position.Bias.Backward)
+    }
+}
+
 internal fun messagePane() = object : JTextPane() {
     override fun getScrollableTracksViewportWidth() = true
     override fun getMinimumSize() = Dimension(1, preferredSize.height)
@@ -118,7 +197,7 @@ internal fun messagePane() = object : JTextPane() {
     isEditable = false
     font = UIUtil.getLabelFont()
     border = JBUI.Borders.empty()
-    (caret as? DefaultCaret)?.updatePolicy = DefaultCaret.NEVER_UPDATE
+    caret = MessageCaret().apply { updatePolicy = DefaultCaret.NEVER_UPDATE }
 }
 
 

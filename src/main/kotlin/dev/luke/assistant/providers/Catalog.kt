@@ -6,7 +6,6 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
-import java.security.MessageDigest
 import java.time.Duration
 
 data class ModelInfo(val id: String, val name: String = id, val fim: Boolean? = null) {
@@ -45,7 +44,7 @@ object Catalog {
     suspend fun list(e: Endpoint, key: String, refresh: Boolean = false) = withContext(Dispatchers.IO) {
         val uri = e.modelsUri()
         if (e.backend == Backend.DEEPSEEK && key.isBlank()) throw ServiceProblem("请填写 API Key。")
-        val fingerprint = MessageDigest.getInstance("SHA-256").digest(key.toByteArray()).toList()
+        val fingerprint = keyFingerprint(key)
         lock.withLock {
             val previous = cache[uri.toString()]
             if (!refresh && previous?.fingerprint == fingerprint && System.nanoTime() - previous.at < 900_000_000_000L)
@@ -56,10 +55,15 @@ object Catalog {
                 runInterruptible { Client.http.send(request, HttpResponse.BodyHandlers.ofString()) }
             } catch (_: java.io.IOException) { throw ServiceProblem("无法连接模型列表，请检查网络后刷新。") }
             when (response.statusCode()) {
+                429 -> throw Client.limited(e, response.body(), response.headers())
                 404, 405, 501 -> throw ServiceProblem("该服务不支持模型列表，可在高级设置中手填 ID。")
                 !in 200..299 -> throw Client.failure(response.statusCode())
             }
-            val choices = parse(response.body(), e.backend)
+            val entries = parse(response.body(), e.backend)
+            val choices = if (e.officialOpenAI) entries
+                .sortedByDescending { Effort.choices(e.backend, it.id).size > 1 }
+                .map { it.copy(fim = it.fim ?: false) }
+                else entries
             ensureActive()
             cache[uri.toString()] = Entry(fingerprint, System.nanoTime(), choices)
             choices
