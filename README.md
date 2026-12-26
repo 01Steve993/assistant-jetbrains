@@ -115,13 +115,9 @@ https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updat
 
 在 GitHub 上为已推送的提交创建 `v<版本>` Release 草稿，附上 `build/marketplace/<版本>/` 下的 `codetwill-<版本>.zip`、`updatePlugins.xml` 和 `SHA256SUMS`。确认三个文件齐全后发布为 Latest。清单指向该版本固定的 ZIP，已发布的版本请勿覆盖。
 
-JetBrains Marketplace 首次提交由维护者在网页完成。首次审核通过后，可按以下步骤启用后续版本的自动提交。
+JetBrains Marketplace 首次提交由维护者在网页完成。首版获批后，发布后续正式版时，[自动送审工作流](.github/workflows/marketplace.yml)会下载上述三个附件，核对哈希、签名、插件描述及版本号，再把签名 ZIP 提交至 Marketplace 审核。可在 [Actions](https://github.com/01Steve993/assistant-jetbrains/actions/workflows/marketplace.yml) 查看结果。普通推送、草稿和预发布版不会送审。
 
-1. 将[工作流模板](docs/marketplace.yml.example)复制到 `.github/workflows/marketplace.yml`，用有工作流写入权限的账号提交并推送到默认分支。
-2. 将 Marketplace 发布令牌保存为仓库 Actions Secret `MARKETPLACE_TOKEN`，将 Actions 变量 `MARKETPLACE_UPDATES` 设为 `true`。
-3. 在 GitHub 发布正式版时附上签名 ZIP、`SHA256SUMS` 和 `updatePlugins.xml`。工作流校验哈希和签名后，将同一个 ZIP 提交给 Marketplace 审核。
-
-仓库默认仅运行构建检查。
+在仓库的 Settings → Secrets and variables → Actions 中，将 [Marketplace 发布令牌](https://plugins.jetbrains.com/author/me/tokens) 保存为 Secret `MARKETPLACE_TOKEN`，将变量 `MARKETPLACE_UPDATES` 设为 `true`。需要暂停送审时将该变量设为 `false`。签名私钥只在本机使用。
 
 ### Gradle 路径
 
