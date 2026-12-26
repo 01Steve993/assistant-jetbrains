@@ -24,7 +24,9 @@ data class Profile(var backend: Backend = Backend.DEEPSEEK, var address: String 
 }
 data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), var share: Boolean = true,
                   var enabled: Boolean = true, var configured: Boolean = false,
-                  var efforts: Map<String, Effort> = emptyMap()) {
+                  var efforts: Map<String, Effort> = emptyMap(), var dataConsent: Boolean = false) {
+    fun canSendCode() = configured && dataConsent
+
     private val Endpoint.preferenceKey get() = "$base|$model"
 
     fun target(chatting: Boolean): Endpoint {
@@ -118,15 +120,17 @@ class SettingsPage : Configurable {
     private val chat = ServerForm(true)
     private val fill = ServerForm(false)
     private val share = JCheckBox("地址相同时复用聊天密钥")
+    private val consent = JCheckBox("允许向所选服务发送问题、近期对话、相对路径和相关代码")
     private val enable = JCheckBox("启用行内补全（输入停顿后自动请求）")
     private var scope: CoroutineScope? = null
-    override fun getDisplayName() = "Assistant"
+    override fun getDisplayName() = "CodeTwill"
 
     override fun createComponent(): JComponent {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.EDT)
         share.addActionListener { updateKeys(); discover(fill) }
         for (form in listOf(chat, fill)) {
             form.base.document.onChange {
+                consent.isSelected = false
                 form.model.reset("")
                 updateKeys()
                 SwingUtilities.invokeLater { discover(form); if (form === chat) discover(fill) }
@@ -141,13 +145,13 @@ class SettingsPage : Configurable {
             form.test.addActionListener { test(form) }
         }
         return FormBuilder.createFormBuilder()
-            .addComponent(JLabel("<html>应用后会直接发送允许的代码片段至选定服务。可在「Assistant · 项目隐私」限制范围。<br>密钥由 IDE 凭证库保存。测试仅发送合成文本，模型服务可能计费。</html>"))
-            .addComponent(chat.panel).addComponent(enable).addComponent(share).addComponent(fill.panel)
+            .addComponent(JLabel("<html>输入密钥会获取模型列表。连接测试只发送合成样例。模型使用可能计费。<br>授权适用于所有项目，开启补全后会在输入时自动发送代码。可在「CodeTwill · 项目隐私」限制范围。</html>"))
+            .addComponent(consent).addComponent(chat.panel).addComponent(enable).addComponent(share).addComponent(fill.panel)
             .addComponentFillVertically(JPanel(), 0).panel
     }
 
     private fun config() = settings().copy(chat = chat.profile(), fill = fill.profile(), share = share.isSelected,
-        enabled = enable.isSelected, configured = true)
+        enabled = enable.isSelected, configured = true, dataConsent = consent.isSelected)
     private fun updateKeys() {
         val own = config().target(false).credentialId != "chat"
         fill.secret.isEnabled = own; fill.clear.isEnabled = own
@@ -205,6 +209,7 @@ class SettingsPage : Configurable {
     override fun reset() {
         val c = settings()
         chat.reset(c.chat); fill.reset(c.fill); share.isSelected = c.share; enable.isSelected = c.enabled
+        consent.isSelected = c.dataConsent
         updateKeys()
         discover(chat); discover(fill)
     }
@@ -221,7 +226,7 @@ class ProjectPage(private val project: Project) : Configurable {
     private val enabled = JCheckBox("允许本项目请求模型服务（包括本地模型）")
     private val smart = JCheckBox("智能筛选工程声明与调用示例（关闭后只用当前文件补全）")
     private val rules = JBTextArea(8, 40)
-    override fun getDisplayName() = "Assistant · 项目隐私"
+    override fun getDisplayName() = "CodeTwill · 项目隐私"
     override fun createComponent(): JComponent = FormBuilder.createFormBuilder()
         .addComponent(enabled).addComponent(smart)
         .addComponent(JLabel("额外排除规则，每行一条。例如 private/** 或 *.config"))

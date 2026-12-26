@@ -61,9 +61,11 @@ suspend fun editorTest(report: File) {
         @Suppress("DEPRECATION")
         val event = InlineCompletionEvent.DirectCall(editor, editor.caretModel.currentCaret)
         check(!provider.isEnabled(event))
-        service<Settings>().loadState(Config(profile, profile, configured = true, enabled = false))
+        service<Settings>().loadState(Config(profile, profile, configured = true, enabled = false, dataConsent = true))
         check(!provider.isEnabled(event))
         service<Settings>().loadState(Config(profile, profile, configured = true))
+        check(!provider.isEnabled(event))
+        service<Settings>().loadState(settings().copy(dataConsent = true))
         check(provider.isEnabled(event))
         report.appendText("PASS inactive until configured and enabled\n")
         checkNotNull(event.toRequest())
@@ -72,6 +74,15 @@ suspend fun editorTest(report: File) {
     val result = provider.getSuggestion(request).getVariants().single().elements.toList()
     check(result.singleOrNull()?.text == "load()") { project.service<InlineState>().last + " got " + result }
     report.appendText("PASS inline suggestion through real editor and loopback model\n")
+    val approved = settings()
+    service<Settings>().loadState(approved.copy(dataConsent = false))
+    check(provider.getSuggestion(request) == com.intellij.codeInsight.inline.completion.suggestion.InlineCompletionSuggestion.Empty)
+    val denied = runCatching {
+        AssistantTask(project, approved.target(true), false).run("no consent", emptyList(), emptyList(), file, {}, {})
+    }
+    check(denied.exceptionOrNull() is ServiceProblem && "授权" in denied.exceptionOrNull()?.message.orEmpty())
+    service<Settings>().loadState(approved)
+    report.appendText("PASS revoked consent blocks direct completion and project chat\n")
     val stale = provider.getSuggestion(request)
     withContext(Dispatchers.EDT) { editor.caretModel.moveToOffset(offset - 1) }
     check(stale.getVariants().single().elements.toList().isEmpty())

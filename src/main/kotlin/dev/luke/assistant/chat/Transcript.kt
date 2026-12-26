@@ -123,6 +123,8 @@ internal class TranscriptScroll(timeline: Stack) : JBScrollPane(timeline) {
 
     init {
         border = JBUI.Borders.empty()
+        isOpaque = false
+        viewport.isOpaque = false
         horizontalScrollBarPolicy = HORIZONTAL_SCROLLBAR_NEVER
         val range = verticalScrollBar.model
         var end = range.maximum - range.extent
@@ -253,7 +255,7 @@ internal fun Stack.assistant(model: String, complete: Boolean = true): JLabel {
     val detail = JLabel(" " + model + if (complete) "" else " · 未完成")
     row(JPanel(BorderLayout(8, 0)).apply {
         isOpaque = false
-        add(JLabel("Assistant", IconLoader.getIcon("/icons/assistant.svg", ChatPanel::class.java), SwingConstants.LEFT).apply {
+        add(JLabel("CodeTwill", IconLoader.getIcon("/icons/assistant.svg", ChatPanel::class.java), SwingConstants.LEFT).apply {
             font = font.deriveFont(Font.BOLD)
             iconTextGap = JBUI.scale(6)
         }, BorderLayout.WEST)

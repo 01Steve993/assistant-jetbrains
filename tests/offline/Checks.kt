@@ -17,6 +17,9 @@ private fun verify(value: Boolean) {
 
 private fun model() {
     val c = Config()
+    verify(!c.canSendCode() && !c.copy(configured = true).canSendCode())
+    verify(!c.copy(dataConsent = true).canSendCode())
+    verify(c.copy(configured = true, dataConsent = true).canSendCode())
     val e = c.target(false)
     verify(e.uri(false).toString() == "https://api.deepseek.com/beta/completions")
     verify(e.uri(true).path == "/chat/completions" && c.target(true).keyId == e.keyId)

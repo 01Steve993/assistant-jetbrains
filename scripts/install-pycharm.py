@@ -1,4 +1,4 @@
-"""Deploy the locally built Assistant to the current user's PyCharm only, without overwriting other plugins."""
+"""Deploy the locally built CodeTwill to the current user's PyCharm only, without overwriting other plugins."""
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
@@ -32,7 +32,7 @@ with ZipFile(archive) as zip:
     package = zip.read("Assistant/lib/assistant.jar")
 with ZipFile(io.BytesIO(package)) as jar:
     definition = ET.fromstring(jar.read("META-INF/plugin.xml"))
-    if (jar.testzip() or definition.findtext("id") != plugin_id or definition.findtext("name") != "Assistant"
+    if (jar.testzip() or definition.findtext("id") != plugin_id or definition.findtext("name") != "CodeTwill"
             or definition.findtext("version") != version or any(n.startswith("sandbox/") for n in jar.namelist())):
         sys.exit("Unexpected plugin contents")
     support = definition.find("idea-version")

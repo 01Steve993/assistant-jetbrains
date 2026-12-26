@@ -46,7 +46,7 @@ class AskSelection : AnAction() {
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         val editor = e.getData(CommonDataKeys.EDITOR) ?: return
-        val tool = ToolWindowManager.getInstance(project).getToolWindow("Assistant") ?: return
+        val tool = ToolWindowManager.getInstance(project).getToolWindow("CodeTwill") ?: return
         tool.activate {
             (tool.contentManager.getContent(0)?.component as? ChatPanel)?.attach(editor)
         }
@@ -62,7 +62,7 @@ class EditFiles : AnAction() {
     override fun actionPerformed(e: AnActionEvent) {
         val project = e.project ?: return
         val files = e.getData(CommonDataKeys.VIRTUAL_FILE_ARRAY)?.toList() ?: return
-        val tool = ToolWindowManager.getInstance(project).getToolWindow("Assistant") ?: return
+        val tool = ToolWindowManager.getInstance(project).getToolWindow("CodeTwill") ?: return
         tool.activate {
             (tool.contentManager.getContent(0)?.component as? ChatPanel)?.selectEditable(files)
         }
@@ -257,7 +257,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             if (error) notice("未能读取本地历史。")
             var previous = settings()
             service<Settings>().updates.collect { current ->
-                if (previous.configured != current.configured || previous.chat.backend != current.chat.backend ||
+                if (previous.dataConsent && !current.dataConsent) task?.cancel()
+                if (previous.dataConsent != current.dataConsent || previous.configured != current.configured ||
+                    previous.chat.backend != current.chat.backend ||
                     previous.chat.address != current.chat.address || models.id != current.chat.model) updateModel()
                 else if (previous.target(true) != current.target(true)) effort.reset(current.target(true))
                 previous = current
@@ -270,13 +272,26 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun updateModel() {
         val c = settings()
         center.removeAll()
-        center.add(if (c.configured) transcript else JBScrollPane(setup))
-        footer.isVisible = c.configured
+        center.add(if (c.configured) transcript else JBScrollPane(setup).apply {
+            border = JBUI.Borders.empty()
+            horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+        })
+        if (c.configured && !c.dataConsent) {
+            center.add(JPanel(BorderLayout()).apply {
+                border = JBUI.Borders.empty(8)
+                add(dataNotice(c.enabled))
+                add(JButton("查看服务与发送授权…").apply {
+                    addActionListener { configure.doClick() }
+                }, BorderLayout.SOUTH)
+            }, BorderLayout.SOUTH)
+        }
+        footer.isVisible = c.canSendCode()
         modes.isVisible = c.configured
         showTitle()
         models.reset(c.chat.model)
         effort.reset(c.target(true))
-        if (c.configured) { setup.clear(); models.load(scope, c.target(true)) }
+        if (c.configured) setup.clear()
+        if (c.canSendCode()) models.load(scope, c.target(true))
         updateCurrent()
         center.revalidate(); center.repaint()
     }
@@ -309,7 +324,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
     private fun deleteSession() {
         if (session.items.isNotEmpty() && JOptionPane.showConfirmDialog(this,"删除此会话和本地记录？",
-                "Assistant",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
+                "CodeTwill",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
         clearReview()
         sessions.remove(session)
         switch(latest(session.editing)); persist()
@@ -540,11 +555,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
 
     private fun start(retry: Exchange? = null) {
-        if (!ready || task != null || !settings().configured) return
+        if (!ready || task != null || !settings().canSendCode()) return
         val question = retry?.prompt ?: input.text.trim()
         if (question.isBlank()) return notice("请先输入问题或需求。")
         if ((proposal?.count ?: 0) > 0 && JOptionPane.showConfirmDialog(this,
-            "新请求将丢弃本轮尚未处理的建议，已采纳内容保留。","Assistant",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
+            "新请求将丢弃本轮尚未处理的建议，已采纳内容保留。","CodeTwill",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
         clearReview(); refreshReview()
         val edit = retry?.edit ?: session.editing
         val endpoint = settings().target(true)
@@ -591,7 +606,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             var result: TaskResult? = null
             try {
                 result = AssistantTask(project,endpoint,edit,first).run(question,prior,refs,current,
-                    { text -> SwingUtilities.invokeLater { if (task === active) { progress.text = " " + text; notice(text) } } },
+                    { text -> SwingUtilities.invokeLater { if (task === active && result == null) { progress.text = " " + text; notice(text) } } },
                     { partial -> streamed.value = partial })
                 result.proposal?.let { p ->
                     val id = session.id

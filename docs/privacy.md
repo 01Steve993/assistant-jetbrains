@@ -1,10 +1,32 @@
-# 数据发送与排除
+# CodeTwill Privacy Policy · 隐私政策
+
+Effective December 26, 2026 · 2026 年 12 月 26 日生效
+
+## English
+
+**Who handles your information.** CodeTwill is maintained by 01Steve993. It runs in the IDE and sends requests directly to the inference endpoints you configure. The maintainer operates no inference relay and receives no project code, credentials, prompts, usage analytics or telemetry from the plugin. Providers may process network metadata, requests and responses under their own terms and retention policies, and may charge for usage. Check your provider and your organization's code-sharing rules before enabling the plugin.
+
+**Setup and control.** Supplying an API key or selecting a provider can request a model list from the indicated endpoint. This uses the credential when required, without project code. Model discovery can also run when you open settings or the configured sidebar. Manual connection tests send synthetic examples. Sending project content requires explicit permission, including after upgrading from Assistant. Consent is IDE-wide, including new projects. Revoke it under Settings → Tools → CodeTwill, or restrict individual projects under CodeTwill · 项目隐私. Editing service addresses clears the consent checkbox. Revocation prevents new code requests but cannot recall data already sent.
+
+**Project data.** With consent, inline completion can automatically send text before and after the caret, relative paths and related declarations or examples as you type. Chat and edit requests may include your question, selected text, the active file, pinned files, recently relevant conversation turns, and code discovered by local project searches. These may contain personal data, secrets or unsaved changes. The plugin does not upload the entire repository as a background task. File filters cannot detect every secret. To exclude a whole project, put an empty `.noai` in its root before enabling requests. Use `.aiignore`, `.gitignore` or project settings for more granular exclusions. Do not paste sensitive material in prompts.
+
+**Storage and deletion.** The IDE credential store manages API keys. Delete a key in settings for the corresponding endpoint. Model preferences are stored locally, and discovery results are cached in memory for 15 minutes. Chat history is unencrypted local JSON in the IDE system directory under `assistant/`. It can contain prompts, replies, relative paths, service addresses and embedded code. Delete conversations in the sidebar. Removing the plugin may leave local settings or history in place. Contact your model provider about data it has received.
+
+**Updates and support.** If you subscribe to the GitHub update feed, the IDE contacts GitHub for metadata and downloads. Marketplace installations use the IDE's configured update source. These requests do not need your model credentials or chats. If you email support, the maintainer receives your email address and the information you choose to send to respond to your request. Avoid posting sensitive data in public issues. Contact [manmail9930@gmail.com](mailto:manmail9930@gmail.com) for privacy requests or questions.
+
+## 中文
+
+CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经过开发者的服务器，也不向开发者发送项目、密钥、对话或遥测。模型服务可能处理网络信息、请求和响应，费用和保留期限以服务商规则为准。请先确认项目允许使用所选服务。
+
+首次使用及从 Assistant 升级时，需要明确授权才会发送项目内容。在「设置 → 工具 → CodeTwill」可撤回授权。更改服务地址会清除勾选状态。撤回仅阻止后续代码请求，无法撤回已发送的信息。首次输入密钥及手动连接测试的行为见下文。
+
+如需隐私帮助，请联系 [manmail9930@gmail.com](mailto:manmail9930@gmail.com)。维护者会收到你主动提供的邮箱和来信内容以处理问题。公开反馈请勿附带密钥或私有代码。
 
 ## 发送条件
 
 订阅 GitHub 更新源后，IDE 检查更新时会访问 GitHub 获取插件清单，下载更新时会访问 GitHub 的发布文件服务。此流程由 IDE 管理，不使用模型 API Key 或聊天内容。
 
-模型配置面向整个 IDE。尚未应用配置时不触发自动补全。已启用后，新打开的项目默认允许请求。可以在「Assistant · 项目隐私」中按项目关闭，或在项目根目录创建空的 `.noai`。设置页的两项连通性测试只用合成内容，独立于项目。
+模型配置面向整个 IDE。尚未应用配置时不触发自动补全。授权后，新打开的项目默认允许请求。可以在「CodeTwill · 项目隐私」中按项目关闭，或在项目根目录创建空的 `.noai`。设置页的两项连通性测试只用合成内容，独立于项目。
 
 自动补全只使用本项目本地内容根内的允许文件。当前文档取光标附近片段，智能筛选额外带入部分声明、调用行及相对文件名。不会把项目根目录的绝对路径作为元数据发送。内容本身仍可能包含路径、业务信息或硬编码密钥。路径过滤无法替代代码审查或秘密扫描。
 

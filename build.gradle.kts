@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.luke"
-version = "0.3.5"
+version = "0.3.6"
 
 repositories {
     mavenCentral()
@@ -20,6 +20,7 @@ dependencies {
 }
 kotlin {
     jvmToolchain(25)
+    compilerOptions { jvmDefault.set(org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode.NO_COMPATIBILITY) }
     sourceSets.getByName("main").kotlin.srcDir("languages")
     sourceSets.getByName("test").kotlin.srcDir("tests/offline")
 }

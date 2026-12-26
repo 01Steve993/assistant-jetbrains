@@ -33,7 +33,7 @@ class InlineProvider : InlineCompletionProvider {
         }
         val project = editor.project ?: return false
         val config = settings()
-        return config.configured && config.enabled && !project.isDisposed && project.policy().enabled &&
+        return config.canSendCode() && config.enabled && !project.isDisposed && project.policy().enabled &&
             !editor.isViewer && editor.caretModel.caretCount == 1 && !editor.selectionModel.hasSelection() &&
             FileDocumentManager.getInstance().getFile(editor.document)?.extension in setOf("kt", "kts", "java", "py")
     }
@@ -47,6 +47,7 @@ class InlineProvider : InlineCompletionProvider {
         val file = FileDocumentManager.getInstance().getFile(doc) ?: return InlineCompletionSuggestion.Empty
         val path = file.path
         val config = settings()
+        if (!config.canSendCode() || !config.enabled) return InlineCompletionSuggestion.Empty
         val policy = project.policy()
         val state = project.service<InlineState>()
         val start = System.nanoTime()

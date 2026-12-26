@@ -1,22 +1,38 @@
 package dev.luke.assistant
 
 import com.intellij.openapi.components.service
-import com.intellij.util.ui.FormBuilder
 import com.intellij.util.ui.JBUI
+import com.intellij.ui.components.JBTextArea
 import kotlinx.coroutines.*
 import java.awt.BorderLayout
+import java.awt.GridBagConstraints
+import java.awt.GridBagLayout
 import javax.swing.*
 
+internal fun dataNotice(completion: Boolean) = JBTextArea(
+    "问答和编辑会向所选服务发送问题、近期对话、相对路径和相关代码。" +
+        (if (completion) "行内补全会在输入时自动发送代码。" else "") +
+        "授权适用于所有项目，可在设置中撤回或按项目禁用。模型使用可能计费。"
+).apply {
+    isEditable = false
+    isOpaque = false
+    lineWrap = true
+    wrapStyleWord = true
+    font = UIManager.getFont("Label.font")
+    columns = 18
+    border = JBUI.Borders.empty(6, 0)
+}
+
 class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(BorderLayout()) {
-    private val field = JPasswordField(16)
+    private val field = JPasswordField(13)
     fun clear() { field.text = "" }
     init {
         val provider = JComboBox(Backend.entries.toTypedArray())
-        val base = JTextField(16).apply { isEditable = false; text = Backend.DEEPSEEK.base }
+        val base = JTextField(13).apply { isEditable = false; text = Backend.DEEPSEEK.base; caretPosition = 0 }
         val chat = ModelPicker(false)
         val fill = ModelPicker(true)
-        val confirm = JButton("开始使用").apply { isEnabled = false }
-        val result = JLabel("输入密钥后自动获取模型")
+        val confirm = JButton("同意并启用 CodeTwill").apply { isEnabled = false }
+        val result = JLabel("输入密钥会向所选地址请求模型列表。")
         var job: Job? = null
         fun profile(model: String) = Profile(provider.selectedItem as Backend, base.text.trim().trimEnd('/'), model)
         fun load(force: Boolean = false) {
@@ -25,7 +41,7 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
             val p = profile("")
             val key = String(field.password).trim()
             if (p.backend != Backend.OLLAMA && key.isEmpty()) {
-                result.text = "输入密钥后自动获取模型"
+                result.text = "输入密钥会向所选地址请求模型列表。"
                 chat.reset(""); fill.reset("")
                 return
             }
@@ -44,18 +60,33 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
                     }
                     if (chat.id.isEmpty()) return@launch
                     confirm.isEnabled = true
-                    confirm.requestFocusInWindow()
                 } catch (ex: CancellationException) { throw ex }
                 catch (ex: Exception) { result.text = problem(ex); result.toolTipText = result.text }
             }
         }
         border = JBUI.Borders.empty(8)
-        add(FormBuilder.createFormBuilder().addComponent(JLabel("连接模型服务"))
-            .addLabeledComponent("服务", provider).addLabeledComponent("地址", base)
-            .addLabeledComponent("API Key", field).addComponent(result)
-            .addLabeledComponent("对话", chat).addLabeledComponent("补全", fill)
-            .addComponent(JLabel("启用后允许的项目片段将发送给所选服务。"))
-            .addComponent(confirm).panel, BorderLayout.NORTH)
+        val form = JPanel(GridBagLayout())
+        fun row(control: JComponent, label: String? = null) {
+            if (label != null) form.add(JLabel(label).apply { labelFor = control }, GridBagConstraints().apply {
+                anchor = GridBagConstraints.LINE_START
+                insets = JBUI.insets(4, 0, 4, 10)
+            })
+            form.add(control, GridBagConstraints().apply {
+                gridwidth = GridBagConstraints.REMAINDER
+                weightx = 1.0
+                this.fill = GridBagConstraints.HORIZONTAL
+                insets = JBUI.insets(4, 0)
+            })
+        }
+        row(provider, "服务")
+        row(base, "地址")
+        row(field, "API Key")
+        row(result)
+        row(chat, "对话")
+        row(fill, "补全")
+        row(dataNotice(true))
+        row(confirm)
+        add(form, BorderLayout.NORTH)
         field.accessibleContext.accessibleName = "API Key"
         field.document.onChange { load() }
         base.document.onChange { field.text = ""; load() }
@@ -65,10 +96,10 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
             base.text = p.base
         }
         for (picker in listOf(chat, fill)) picker.refresh.addActionListener { load(true) }
-        field.addActionListener { if (confirm.isEnabled) confirm.doClick() else load(true) }
+        field.addActionListener { if (confirm.isEnabled) confirm.requestFocusInWindow() else load(true) }
         confirm.addActionListener {
             if (settings().configured) return@addActionListener
-            val c = Config(profile(chat.id), profile(fill.id), enabled = fill.id.isNotEmpty(), configured = true)
+            val c = Config(profile(chat.id), profile(fill.id), enabled = fill.id.isNotEmpty(), configured = true, dataConsent = true)
             val key = String(field.password).trim()
             confirm.isEnabled = false
             scope.launch {

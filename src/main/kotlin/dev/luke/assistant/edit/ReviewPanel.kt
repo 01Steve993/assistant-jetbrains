@@ -143,7 +143,7 @@ class ReviewPanel(private val project: Project, private val proposal: Proposal, 
 }
 
 
-class ReviewFile(val proposal: Proposal) : LightVirtualFile("Assistant · 审阅修改")
+class ReviewFile(val proposal: Proposal) : LightVirtualFile("CodeTwill · 审阅修改")
 
 class ReviewProvider : FileEditorProvider, com.intellij.openapi.project.DumbAware {
     override fun accept(project: Project, file: VirtualFile) = file is ReviewFile
@@ -157,7 +157,7 @@ class ReviewEditor(project: Project, private val review: ReviewFile) : UserDataH
     override fun getFile() = review
     override fun getComponent() = view
     override fun getPreferredFocusedComponent() = view
-    override fun getName() = "Assistant"
+    override fun getName() = "CodeTwill"
     override fun isModified() = false
     override fun isValid() = review.isValid
     override fun setState(state: FileEditorState) {}

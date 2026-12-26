@@ -106,7 +106,7 @@ class Proposal(val files: List<FileChange>) {
     }
     fun decide(project: Project, accept: Boolean, file: FileChange? = null, part: Part? = null,
                confirm: (String) -> Boolean = { message ->
-                   Dialogs.showYesNoDialog(project, message, "Assistant · 确认文件操作", "确认", "取消",
+                   Dialogs.showYesNoDialog(project, message, "CodeTwill · 确认文件操作", "确认", "取消",
                        Dialogs.getWarningIcon()) == Dialogs.YES
                }): Boolean {
         error = ""
@@ -145,7 +145,7 @@ class Proposal(val files: List<FileChange>) {
         if (!safe()) return false
         val transaction = FileBatch(LocalFileSystem.getInstance().findFileByPath(root) ?: return false)
         var written = false
-        val command = WriteCommandAction.writeCommandAction(project).withName("Assistant · 采纳修改")
+        val command = WriteCommandAction.writeCommandAction(project).withName("CodeTwill · 采纳修改")
             .withUndoConfirmationPolicy(UndoConfirmationPolicy.DO_NOT_REQUEST_CONFIRMATION)
         if (chosen.keys.any { it.op != Operation.MODIFY }) command.withGlobalUndo()
         command.run<RuntimeException> {

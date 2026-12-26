@@ -1,15 +1,21 @@
-# Assistant
+# CodeTwill
+
+[English](README.en.md) · [下载签名安装包](https://github.com/01Steve993/assistant-jetbrains/releases/latest) · [反馈问题](https://github.com/01Steve993/assistant-jetbrains/issues) · [MIT 许可](LICENSE)
 
 面向 JetBrains 系列 IDE 的通用编程助手。原生 Kotlin 插件，提供工程上下文补全、流式聊天和跨文件代码审阅。聊天与补全可以独立选择模型。默认直连 DeepSeek，填一次密钥即可使用。无需额外运行代理或索引服务。
 
-**0.3.5 开发预览版** 面向 PyCharm。声明支持 262、263 平台，Android Studio 和 IntelliJ IDEA 尚未回归本版。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[验证记录](docs/verification.md) · [隐私说明](docs/privacy.md)
+**0.3.6** 支持 262、263 平台。已在 PyCharm 进行功能回归，Android Studio、IntelliJ IDEA 和 PyCharm 已通过 Plugin Verifier 二进制兼容性检查。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[验证记录](docs/verification.md) · [隐私说明](docs/privacy.md)
+
+原 Assistant 用户升级后，插件 ID、历史、模型和凭证均沿用。首次升级请到「设置 → 工具 → CodeTwill」确认目标服务，勾选发送授权并应用。未授权时暂停问答、编辑请求及自动补全。改变服务地址需要重新授权。
+
+![在 PyCharm 中追踪注册流程](docs/screenshots/project-chat.png)
 
 ## 安装和启用
 
-1. 按下方的[GitHub 更新源](#github-更新源)说明订阅，然后在「设置 → 插件」中搜索 Assistant，核对作者为 Assistant Contributors。也可以下载 [assistant-0.3.5.zip](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.3.5/assistant-0.3.5.zip)，通过「从磁盘安装插件」安装并按提示重启。升级沿用已有配置和凭证库。
-2. 首次打开右侧 **Assistant**，选择服务，输入 API Key，获取模型后点「开始使用」。DeepSeek 使用官方地址。Ollama 需先配置运行中的模型服务。
-3. 从侧栏的模型下拉框选择对话与编辑模型，展开后键入名称搜索。更多菜单可刷新模型、查看补全状态和删除会话。「设置 → 工具 → Assistant」可独立配置两类模型，列表不可用时点「高级…」手动指定模型 ID。
-4. 启用后自动补全和项目问答可能将相关代码发送给所选服务。敏感项目可预先放置 `.noai`，或在「设置 → 工具 → Assistant · 项目隐私」关闭请求、配置排除范围。
+1. 按下方的[GitHub 更新源](#github-更新源)说明订阅，然后在「设置 → 插件」中搜索 CodeTwill，核对作者为 01Steve993。也可以下载 [codetwill-0.3.6.zip](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.3.6/codetwill-0.3.6.zip)，通过「从磁盘安装插件」安装并按提示重启。升级沿用已有配置和凭证库。
+2. 首次打开右侧 **CodeTwill**，选择服务，输入 API Key，获取模型后点「同意并启用 CodeTwill」。DeepSeek 使用官方地址。Ollama 需先配置运行中的模型服务。
+3. 从侧栏的模型下拉框选择对话与编辑模型，展开后键入名称搜索。更多菜单可刷新模型、查看补全状态和删除会话。「设置 → 工具 → CodeTwill」可独立配置两类模型，列表不可用时点「高级…」手动指定模型 ID。
+4. 启用后自动补全和项目问答可能将相关代码发送给所选服务。敏感项目可预先放置 `.noai`，或在「设置 → 工具 → CodeTwill · 项目隐私」关闭请求、配置排除范围。
 
 ## 选择模型与思考深度
 
@@ -32,10 +38,15 @@
 - **问答** 为默认模式。可以直接问“注册接口的参数在哪里校验，哪个调用方负责处理错误？”助手可以按需检索项目，并在回答中引用源码。点击带行号的链接跳转。该模式没有写入入口。
 - **编辑** 模式可直接输入“给注册功能增加邮箱格式校验，补齐单元测试”。无需打开目标文件。模型按需查找相关文件、声明和调用点，生成待审提案。模型选中范围可能有遗漏，采纳前请检查调用方和测试。
 - **当前文件** 自动跟随编辑器。打开允许的项目文本文件，输入区显示「当前文件」。发送或重试时自动带上受预算限制的代码片段。切换标签只更新本地上下文，不会自动发送聊天请求。手动附加同一文件的选区时，首轮优先发送该选区。切换文件后会保留手动附件。
-- **补充上下文** 可点附件按钮添加选区、当前文件或多个项目文件，也可用 `@` 搜索文件和代码符号，或者在项目树中右键「添加到 Assistant 编辑上下文」。编辑模式下附件可被修改，其他相关文件同样能进入提案。一次最多添加 12 项。
+- **补充上下文** 可点附件按钮添加选区、当前文件或多个项目文件，也可用 `@` 搜索文件和代码符号，或者在项目树中右键「添加到 CodeTwill 编辑上下文」。编辑模式下附件可被修改，其他相关文件同样能进入提案。一次最多添加 12 项。
 - **键盘与对话** 支持 Enter 或 ⌘/Ctrl + Enter 发送、Shift + Enter 换行。问答文字生成时直接显示标题、段落、引用、分隔线、列表、表格和高亮代码。新内容自动跟随到底部，向上滚动可暂停跟随，回到底部后恢复。生成时可停止。代码块右上角可单独复制。每条回答下方提供复制和重试。
 
 ## 审阅与撤销
+
+![跨文件修改与原生 Diff](docs/screenshots/review-dark.png)
+
+截图使用隔离 PyCharm 的原生组件、合成工程及模拟模型回复。
+
 
 1. 侧栏显示待审文件和增删行数。点击文件打开编辑区原生 Diff。可用上一处、下一处或列表定位代码段，逐段、逐文件或一次处理全部待审项目。关闭标签页后可从侧栏继续。
 2. 已有文本修改按行差异划分。新建、重命名、移动和删除按整项处理。涉及关联的路径操作需一并处理。删除另行列出路径确认，取消确认会取消整批写入。无法删除含未保存更改的文件。
@@ -51,9 +62,9 @@
 https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updatePlugins.xml
 ```
 
-从磁盘安装过的用户，如果 IDE 提示选择更新来源，请为 `dev.luke.assistant` 选择上述地址。在插件页检查更新，自动安装与重启遵循 IDE 设置。此地址跟随 GitHub 最新正式发布，普通代码提交不会触发升级。安装包未签名，可用同一 [Release](https://github.com/01Steve993/assistant-jetbrains/releases/latest) 的 `SHA256SUMS` 核对下载内容。
+从磁盘安装过的用户，如果 IDE 提示选择更新来源，请为 `dev.luke.assistant` 选择上述地址。在插件页检查更新，自动安装与重启遵循 IDE 设置。此地址跟随 GitHub 最新正式发布，普通代码提交不会触发升级。自 0.3.6 起，GitHub 安装包由维护者签名，公钥证书见 [marketplace.crt](scripts/marketplace.crt)。可用同一 [Release](https://github.com/01Steve993/assistant-jetbrains/releases/latest) 的 `SHA256SUMS` 核对下载内容。
 
-需要回退时先暂停 Assistant 自动更新，再从磁盘安装保留的旧版 ZIP 并重启。「设置 → 插件 → 已安装」可停用或卸载。卸载前可在设置和侧栏分别清除凭证与历史。
+需要回退时先暂停 CodeTwill 自动更新，再从磁盘安装保留的旧版 ZIP 并重启。「设置 → 插件 → 已安装」可停用或卸载。卸载前可在设置和侧栏分别清除凭证与历史。
 
 ### 配置其他模型
 
@@ -100,19 +111,21 @@ https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updat
 
 ### 发布更新
 
-本机调试可运行 `python3 scripts/install-pycharm.py --upgrade`，仅面向当前用户的 PyCharm。发布时同步修改 `build.gradle.kts` 和 `plugin.xml` 的版本，完成上述 SDK 测试后执行 `python3 scripts/prepare-release.py`。脚本检查已测试 ZIP 内的描述文件，生成清单和校验值，不重新打包。
+本机调试可运行 `python3 scripts/install-pycharm.py --upgrade`，仅面向当前用户的 PyCharm。发布时同步修改 `build.gradle.kts` 和 `plugin.xml` 的版本，完成上述 SDK 测试后，用 JDK 25 和 Python 3.9+ 执行 `python3 scripts/prepare-release.py`。签名密钥由维护者另行保管，可通过 `CODETWILL_KEY` 指向仓库外的私钥文件。脚本校验描述、图标和许可，下载并校验 JetBrains 签名工具，签名后核对插件内容与原测试包一致。
 
-在 GitHub 上为已推送的提交创建 `v<版本>` Release 草稿，附上 `build/distributions/` 下的 `assistant-<版本>.zip`、`updatePlugins.xml` 和 `SHA256SUMS`。确认三个文件齐全后发布为 Latest。清单指向该版本固定的 ZIP，已发布的版本请勿覆盖。
+在 GitHub 上为已推送的提交创建 `v<版本>` Release 草稿，附上 `build/marketplace/<版本>/` 下的 `codetwill-<版本>.zip`、`updatePlugins.xml` 和 `SHA256SUMS`。确认三个文件齐全后发布为 Latest。清单指向该版本固定的 ZIP，已发布的版本请勿覆盖。
+
+JetBrains Marketplace 首次提交由维护者在网页完成。首次审核通过后，可将发布令牌保存为仓库 Actions Secret `MARKETPLACE_TOKEN` 并将 Actions 变量 `MARKETPLACE_UPDATES` 设为 `true`。此后发布非预发布版本时，工作流校验签名和哈希，再将同一个 ZIP 提交给 Marketplace 审核。默认关闭。
 
 ### Gradle 路径
 
-仓库保留 Gradle 9.3.1 Wrapper 和 IntelliJ Platform Gradle Plugin 构建配置。需使用 JDK 25，并能下载 Gradle 和依赖。当前实测安装包由上面的 SDK 脚本生成。Gradle 路径和 CI 尚待联网环境验证。
+仓库保留 Gradle 9.3.1 Wrapper 和 IntelliJ Platform Gradle Plugin 构建配置。需使用 JDK 25，并能下载 Gradle 和依赖。当前实测安装包由上面的 SDK 脚本生成。GitHub Actions 还会独立执行 Gradle 构建和结构检查。
 
 ```bash
 ./gradlew offlineChecks buildPlugin verifyPluginStructure
 ```
 
-本地通过 `IDE_HOME` 指向 262 基线 SDK。设置三款 IDE 对应的环境变量后可以运行 `./gradlew verifyPlugin`。公开发布前仍需运行 Plugin Verifier、完整图形回归与真实模型质量评估。
+本地通过 `IDE_HOME` 指向 262 基线 SDK。设置三款 IDE 对应的环境变量后可以运行 `./gradlew verifyPlugin`。不同模型的生成质量请按项目需求评估。
 
 ## 工程目录
 

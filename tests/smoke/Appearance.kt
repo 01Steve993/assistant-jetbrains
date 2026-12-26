@@ -55,6 +55,39 @@ private fun selectionCheck(pane: JTextPane, report: File) {
     report.appendText("PASS selection at a hard line break excludes the newline\n")
 }
 
+fun verifySetup(report: File) {
+    val panel = com.intellij.ui.components.JBScrollPane(
+        dev.luke.assistant.QuickSetup(kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.Unconfined)) {}
+    ).apply {
+        border = com.intellij.util.ui.JBUI.Borders.empty(3, 9, 8, 9)
+        horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+    }
+    val root = JRootPane()
+    root.contentPane.add(panel)
+    fun layout(node: Container) {
+        node.doLayout()
+        node.components.filterIsInstance<Container>().forEach(::layout)
+    }
+    for (width in listOf(320, 400, 480)) {
+        root.setSize(width, 720)
+        repeat(4) { layout(root) }
+        val controls = all(panel)
+        val key = controls.filterIsInstance<JPasswordField>().single()
+        val address = controls.filterIsInstance<JTextField>().single { it.text == "https://api.deepseek.com" }
+        val confirm = controls.filterIsInstance<JButton>().single { it.text == "同意并启用 CodeTwill" }
+        val provider = controls.filterIsInstance<JComboBox<*>>().first()
+        for (item in listOf(provider, address, key, confirm)) {
+            val bounds = SwingUtilities.convertRectangle(item.parent,item.bounds,root)
+            check(bounds.width >= 170 && bounds.x >= 0 && bounds.maxX <= width && bounds.maxY <= 720) {
+                "Setup field ${item.javaClass} at $width: $bounds"
+            }
+        }
+        check(!confirm.isEnabled)
+        report.appendText("PASS setup field widths and explicit consent button at ${width}px\n")
+    }
+    root.contentPane.remove(panel)
+}
+
 suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "review") {
     val laf = LafManager.getInstance()
     val initial = laf.currentUIThemeLookAndFeel

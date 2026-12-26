@@ -1,28 +1,36 @@
-<idea-plugin>
+<idea-plugin url="https://github.com/01Steve993/assistant-jetbrains">
   <id>dev.luke.assistant</id>
-  <name>Assistant</name>
-  <version>0.3.5</version>
-  <vendor>Assistant Contributors</vendor>
+  <name>CodeTwill</name>
+  <version>0.3.6</version>
+  <vendor email="manmail9930@gmail.com" url="https://github.com/01Steve993/assistant-jetbrains">01Steve993</vendor>
   <idea-version since-build="262" until-build="263.*"/>
   <description><![CDATA[
-    Independent, open-source coding assistant with project-aware inline completion, streaming chat,
-    file references and multi-file changes with per-hunk review. Connect directly to DeepSeek, a compatible
-    endpoint or Ollama. This is a community project and is not affiliated with DeepSeek.
+    <p>CodeTwill is an open-source coding assistant for Java, Kotlin and Python. Its interface is in Simplified Chinese. Choose a model for chat and a separate model for inline completion.</p>
+    <ul>
+      <li>Ask questions about a project and follow file and line references.</li>
+      <li>Review proposed changes across files in a native diff before applying individual hunks or whole files.</li>
+      <li>Get inline suggestions with context from nearby code and related declarations.</li>
+    </ul>
+    <p>Connect to DeepSeek, OpenAI, a compatible endpoint or Ollama. Bring your own API key or local model. External providers may charge for usage. With your permission, prompts, recent messages, relative paths and relevant project code are sent to the service you select. Automatic completions can send code while you type.</p>
+    <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全和跨文件编辑。自备密钥或使用本地模型，第三方服务可能收费。可按项目禁用或排除文件。</p>
   ]]></description>
+  <change-notes><![CDATA[
+    <p>0.3.6 introduces the CodeTwill name, a new icon and explicit consent for sending project context. Existing Assistant users keep their settings, credentials and chat history.</p>
+  ]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.modules.lang</depends>
   <extensions defaultExtensionNs="com.intellij">
-    <toolWindow id="Assistant" anchor="right" factoryClass="dev.luke.assistant.ChatFactory" icon="/icons/assistant.svg"/>
+    <toolWindow id="CodeTwill" anchor="right" factoryClass="dev.luke.assistant.ChatFactory" icon="/icons/assistant.svg"/>
     <fileEditorProvider implementation="dev.luke.assistant.ReviewProvider"/>
     <inline.completion.provider order="first" implementation="dev.luke.assistant.InlineProvider"/>
-    <applicationConfigurable id="dev.luke.assistant.settings" parentId="tools" displayName="Assistant" instance="dev.luke.assistant.SettingsPage"/>
-    <projectConfigurable id="dev.luke.assistant.project" parentId="tools" displayName="Assistant · 项目隐私" instance="dev.luke.assistant.ProjectPage"/>
+    <applicationConfigurable id="dev.luke.assistant.settings" parentId="tools" displayName="CodeTwill" instance="dev.luke.assistant.SettingsPage"/>
+    <projectConfigurable id="dev.luke.assistant.project" parentId="tools" displayName="CodeTwill · 项目隐私" instance="dev.luke.assistant.ProjectPage"/>
   </extensions>
   <actions>
     <action id="dev.luke.assistant.ask" class="dev.luke.assistant.AskSelection" text="在 Assistant 中提问" description="引用当前选区或文件">
       <add-to-group group-id="EditorPopupMenu" anchor="last"/>
     </action>
-    <action id="dev.luke.assistant.edit" class="dev.luke.assistant.EditFiles" text="添加到 Assistant 编辑上下文" description="优先参考选中文件并自动检索工程">
+    <action id="dev.luke.assistant.edit" class="dev.luke.assistant.EditFiles" text="添加到 CodeTwill 编辑上下文" description="优先参考选中文件并自动检索工程">
       <add-to-group group-id="ProjectViewPopupMenu" anchor="last"/>
     </action>
   </actions>

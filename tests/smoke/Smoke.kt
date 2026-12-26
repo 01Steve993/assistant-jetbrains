@@ -5,6 +5,7 @@ import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.application.ApplicationStarter
 import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.project.ProjectManager
+import com.intellij.openapi.components.service
 import com.intellij.openapi.util.Disposer
 import com.intellij.util.xmlb.XmlSerializer
 import dev.luke.assistant.*
@@ -34,12 +35,32 @@ class Smoke : ApplicationStarter {
             ApplicationManager.getApplication().invokeAndWait {
                 val project = ProjectManager.getInstance().defaultProject
                 val a = SettingsPage()
-                a.createComponent(); a.reset(); check(!a.isModified); a.disposeUIResources()
+                val ui = a.createComponent()
+                a.reset()
+                check(!a.isModified)
+                val consent = ui.components.filterIsInstance<javax.swing.JCheckBox>().single {
+                    it.text.startsWith("允许向所选服务")
+                }
+                check(!consent.isSelected)
+                consent.doClick()
+                check(a.isModified)
+                a.apply()
+                check(settings().canSendCode() && !a.isModified)
+                val legacy = settings().copy(dataConsent = false)
+                val state = XmlSerializer.serialize(legacy)
+                check(!XmlSerializer.deserialize(state, Config::class.java).canSendCode())
+                consent.doClick()
+                a.apply()
+                check(!settings().canSendCode())
+                service<Settings>().loadState(defaults)
+                a.disposeUIResources()
+                report.appendText("PASS explicit opt-in, revocation and no implicit legacy consent\n")
                 val b = ProjectPage(project)
                 b.createComponent(); b.reset(); check(!b.isModified)
                 report.appendText("PASS settings and services\n")
                 val panel = ChatPanel(project)
                 check(panel.componentCount == 3)
+                if (!isHeadless) verifySetup(report)
                 Disposer.dispose(panel)
                 check(ChatFactory().javaClass.name.isNotBlank())
                 check(AskSelection().javaClass.name.isNotBlank())
