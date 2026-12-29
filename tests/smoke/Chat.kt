@@ -153,6 +153,11 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
         check(sessions.first().items.size == 1 && sessions.first().title == "补全仓库加载方法")
         check(sessions[1].items.size == 2 && sessions[1].title == "用户仓库的定义与调用")
         check(sessions.all { session -> session.items.all { it.edit == session.editing } })
+        val stats = checkNotNull(sessions[1].items.first().metrics)
+        check(stats.outcome == "completed" && stats.effort == Effort.LOW && stats.toolCalls == 2)
+        check(stats.inputTokens == 200L && stats.outputTokens == 40L && stats.traces.size == 2)
+        check(button("任务用量与耗时").text.startsWith("用量"))
+        report.appendText("PASS usage and timings in response actions and restored history\n")
         report.appendText("PASS local history and mode round trip\n")
         request("New test")
         check(panel.proposal?.files?.size == 2 && panel.proposal!!.files.any { it.target == null }) { shown() }
@@ -166,6 +171,9 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
         button("停止").doClick()
         ready()
         check(panel.proposal == null && editor.document.text == text)
+        withTimeout(5000) {
+            while (History(project).load().first().items.last().metrics?.outcome != "cancelled") delay(50)
+        }
         report.appendText("PASS interrupted and token-limited edits created no writable proposal\n")
     } finally { Disposer.dispose(panel) }
 }

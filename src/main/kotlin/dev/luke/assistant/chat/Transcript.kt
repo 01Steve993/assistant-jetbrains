@@ -161,48 +161,6 @@ internal class TranscriptScroll(timeline: Stack) : JBScrollPane(timeline) {
 
 internal fun copyText(text: String) = CopyPasteManager.getInstance().setContents(StringSelection(text))
 
-private class MessageCaret : DefaultCaret() {
-    // Swing clamps hits on a wrapped row to its last character, even past its right edge.
-    // The same offset has two positions: the end of this row and the start of the next.
-    private fun wrappedEnd(e: MouseEvent): Int? {
-        val pane = component
-        val index = pane.viewToModel2D(e.point)
-        if (index !in 0 until pane.document.length) return null
-        val start = pane.modelToView2D(index) ?: return null
-        val next = pane.modelToView2D(index + 1) ?: return null
-        if (next.y <= start.centerY || pane.document.getText(index, 1) == "\n") return null
-        val edge = pane.ui.modelToView2D(pane, index + 1, Position.Bias.Backward) ?: return null
-        return (index + 1).takeIf { edge.x > start.x && e.x >= (start.x + edge.x) / 2 }
-    }
-
-    override fun positionCaret(e: MouseEvent) {
-        val end = wrappedEnd(e) ?: return super.positionCaret(e)
-        setDot(end, Position.Bias.Backward)
-    }
-
-    override fun moveCaret(e: MouseEvent) {
-        val end = wrappedEnd(e) ?: return super.moveCaret(e)
-        moveDot(end, Position.Bias.Backward)
-    }
-}
-
-internal fun messagePane() = object : JTextPane() {
-    override fun getScrollableTracksViewportWidth() = true
-    override fun getMinimumSize() = Dimension(1, preferredSize.height)
-    override fun setBounds(x: Int, y: Int, width: Int, height: Int) {
-        val resized = width != this.width
-        super.setBounds(x, y, width, height)
-        if (resized) revalidate()
-    }
-}.apply {
-    isOpaque = false
-    isEditable = false
-    font = UIUtil.getLabelFont()
-    border = JBUI.Borders.empty()
-    caret = MessageCaret().apply { updatePolicy = DefaultCaret.NEVER_UPDATE }
-}
-
-
 internal val tint = JBColor(0xE7F0FE, 0x253451)
 private val inlineTint = JBColor(0xE9EBF0, 0x32353C)
 private val muted = JBColor(0x565D6B, 0xACB1BE)

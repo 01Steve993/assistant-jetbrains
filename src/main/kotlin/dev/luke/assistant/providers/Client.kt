@@ -17,8 +17,8 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
-class ServiceProblem(message: String) : Exception(message)
-data class Reply(val text: String, val finished: Boolean, val usage: Usage?)
+class ServiceProblem(message: String, val usage: Usage? = null, val reported: Charge? = null) : Exception(message)
+data class Reply(val text: String, val finished: Boolean, val usage: Usage?, val reported: Charge? = null)
 
 internal fun keyFingerprint(key: String) = MessageDigest.getInstance("SHA-256").digest(key.trim().toByteArray()).toList()
 
@@ -73,9 +73,12 @@ object Client {
             params["messages"] = turns
             if (!ollama) {
                 val deepSeek = e.backend == Backend.DEEPSEEK
+                if (deepSeek || e.officialOpenAI || e.backend == Backend.BAILIAN) params["stream_options"] = mapOf("include_usage" to true)
                 if (deepSeek) params["thinking"] = mapOf("type" to if (e.thinking) "enabled" else "disabled")
-                if (e.thinking || (!deepSeek && e.effort == Effort.NONE)) params["reasoning_effort"] = e.effort.name.lowercase()
-                params[if (e.gptChat) "max_completion_tokens" else "max_tokens"] = if (e.reasoningBudget) 16384 else 4096
+                if (e.effort != Effort.DEFAULT && e.backend == Backend.OPENROUTER)
+                    params["reasoning"] = mapOf("effort" to e.effort.name.lowercase())
+                else if (e.thinking || (!deepSeek && e.effort == Effort.NONE)) params["reasoning_effort"] = e.effort.name.lowercase()
+                params[if (e.gptChat) "max_completion_tokens" else "max_tokens"] = e.outputLimit
             }
         } else if (fill != null) {
             params["prompt"] = fill.prefix
@@ -109,7 +112,8 @@ object Client {
             else if (limit.fingerprint == keyFingerprint(key))
                 throw ServiceProblem(limit.billing ?: "请求受限（HTTP 429），请在 " + ((wait + 999) / 1000) + " 秒后重试。")
         }
-        if (e.backend == Backend.DEEPSEEK && key.isBlank()) throw ServiceProblem("请在设置中填写 DeepSeek 密钥。")
+        if (e.requiresKey && key.isBlank()) throw ServiceProblem("请在设置中填写 " + e.backend.label + " 密钥。")
+        if (e.backend == Backend.BAILIAN && key.startsWith("sk-sp-")) throw ServiceProblem("请使用百炼通用 API Key。")
         val request = HttpRequest.newBuilder(uri)
             .header("Content-Type", "application/json")
             .header("Accept", if (e.backend == Backend.OLLAMA) "application/x-ndjson" else "text/event-stream")
@@ -135,7 +139,7 @@ object Client {
                                 throw limited(e, detail, response.headers(), key)
                             }
                             if (response.statusCode() !in 200..299) throw failure(response.statusCode())
-                            val parsed = read(input, e.backend == Backend.OLLAMA, fill == null) {
+                            val parsed = read(input, e.backend, fill == null) {
                                 if (cont.isActive) onPiece(it) else throw CancellationException()
                             }
                             cont.resume(parsed)
@@ -151,7 +155,21 @@ object Client {
     }
 
     private fun JsonObject.str(k: String) = get(k)?.takeIf { it.isJsonPrimitive }?.asString
-    private fun read(input: InputStream, local: Boolean, chat: Boolean, emit: (String) -> Unit): Reply {
+
+    private fun JsonObject.tokens(name: String) = get(name)?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isNumber }
+        ?.asString?.toIntOrNull()?.takeIf { it >= 0 }
+
+    private fun JsonObject.usage(local: Boolean): Usage? {
+        val input = tokens(if (local) "prompt_eval_count" else "prompt_tokens") ?: return null
+        val output = tokens(if (local) "eval_count" else "completion_tokens") ?: return null
+        val hits = tokens("prompt_cache_hit_tokens") ?: get("prompt_tokens_details")
+            ?.takeIf { it.isJsonObject }?.asJsonObject?.tokens("cached_tokens")
+        return Usage(input, output, hits?.takeIf { it <= input })
+    }
+
+    fun read(input: InputStream, backend: Backend, chat: Boolean, emit: (String) -> Unit): Reply {
+        val local = backend == Backend.OLLAMA
+        var reported: Charge? = null
         val answer = StringBuilder()
         var stop: String? = null
         var usage: Usage? = null
@@ -165,17 +183,22 @@ object Client {
             val data = line.removePrefix("data:").trim()
             if (data == "[DONE]") break
             val json = JsonParser.parseString(data).asJsonObject
-            if (json.has("error")) throw ServiceProblem("模型服务返回错误，请检查模型和接口配置。")
+            if (!local) {
+                json.get("usage")?.takeIf { it.isJsonObject }?.asJsonObject?.let {
+                    usage = it.usage(local = false)
+                    if (backend == Backend.OPENROUTER)
+                        reported = it["cost"].amount()?.let { amount -> Charge(amount, "USD", "reported") }
+                }
+            }
+            if (json.get("error")?.isJsonNull == false)
+                throw ServiceProblem("模型服务返回错误，请检查模型和接口配置。", usage, reported)
             val piece = if (local) {
                 if (json.get("done")?.asBoolean == true) {
                     stop = json.str("done_reason") ?: "stop"
-                    usage = Usage(json.get("prompt_eval_count")?.asInt ?: 0, json.get("eval_count")?.asInt ?: 0)
+                    usage = json.usage(local = true)
                 }
                 if (chat) json.getAsJsonObject("message")?.str("content") else json.str("response")
             } else {
-                json.get("usage")?.takeIf { it.isJsonObject }?.asJsonObject?.let {
-                    usage = Usage(it.get("prompt_tokens")?.asInt ?: 0, it.get("completion_tokens")?.asInt ?: 0)
-                }
                 val choice = json.getAsJsonArray("choices")?.firstOrNull()?.asJsonObject ?: continue
                 stop = choice.str("finish_reason") ?: stop
                 if (chat) (choice.get("delta")?.takeIf { it.isJsonObject }?.asJsonObject ?: choice.getAsJsonObject("message"))?.str("content")
@@ -188,8 +211,8 @@ object Client {
             if (local && stop != null) break
         }
         if (chat && answer.isBlank() && stop == "length")
-            throw ServiceProblem("模型已用完输出额度，尚未生成正文。请降低思考深度或缩小任务范围。")
-        if (answer.isBlank()) throw ServiceProblem("没有收到有效内容，请检查模型是否支持该功能。")
-        return Reply(answer.toString(), stop == "stop", usage)
+            throw ServiceProblem("模型已用完输出额度，尚未生成正文。请降低思考深度或缩小任务范围。", usage, reported)
+        if (answer.isBlank()) throw ServiceProblem("没有收到有效内容，请检查模型是否支持该功能。", usage, reported)
+        return Reply(answer.toString(), stop == "stop", usage, reported)
     }
 }

@@ -83,10 +83,13 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
         add(combo)
         add(refresh, BorderLayout.EAST)
     }
-    fun setChoices(entries: List<ModelInfo>, preferred: String, preserve: Boolean = false) {
+    fun setChoices(entries: List<ModelInfo>, preferred: String, preserve: Boolean = false, accountOnly: Boolean = false) {
         val items = entries.filter { !fill || it.fim != false }
-        val selected = items.find { it.id == preferred } ?: if (preserve && preferred.isNotBlank())
-            ModelInfo(preferred) else items.firstOrNull()
+        val selected = items.find { it.id == preferred } ?: when {
+            accountOnly && preferred.isNotBlank() -> null
+            preserve && preferred.isNotBlank() -> ModelInfo(preferred)
+            else -> items.firstOrNull()
+        }
         resetting = true
         combo.model = DefaultComboBoxModel((if (selected != null && selected !in items) listOf(selected) + items else items).toTypedArray())
         combo.selectedItem = selected
@@ -100,21 +103,25 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
     fun load(scope: CoroutineScope, endpoint: Endpoint, overrideKey: String? = null,
              force: Boolean = false, preserve: Boolean = true) {
         loading?.cancel()
+        val accountOnly = endpoint.backend == Backend.OPENROUTER
+        val preferred = id.ifBlank { endpoint.model }
+        if (accountOnly) setChoices(emptyList(), "")
         loading = scope.launch {
             if (!force) delay(550)
             try {
                 endpoint.modelsUri()
                 val key = overrideKey ?: Keys.read(endpoint)
-                if (key.isEmpty() && endpoint.backend == Backend.DEEPSEEK) {
+                if (key.isEmpty() && endpoint.requiresKey) {
                     status("请填写 API Key。")
                     return@launch
                 }
                 status("正在获取模型…")
                 val models = Catalog.list(endpoint, key, force)
                 ensureActive()
-                setChoices(models, id.ifBlank { endpoint.model }, preserve)
+                setChoices(models, preferred, preserve, accountOnly)
                 status(when {
                     models.isEmpty() -> "服务返回了空列表，请核对模型权限。"
+                    accountOnly && id.isBlank() -> "原模型不在当前密钥的目录中，请重新选择。"
                     preserve && id.isNotBlank() && models.none { it.id == id && (!fill || it.fim != false) } -> "已配置的模型未列出，请核对。"
                     else -> "已获取 " + models.size + " 个模型"
                 })

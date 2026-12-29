@@ -1,0 +1,191 @@
+"""Compare the same CodeTwill tasks. Separate real inference from scripted replay."""
+import argparse
+import json
+import math
+import re
+from collections import Counter
+from decimal import Decimal
+from pathlib import Path
+from statistics import mean, median
+
+
+def label(value):
+    if not isinstance(value, str) or not re.fullmatch(r"[~a-zA-Z0-9_./:+-]{1,160}", value):
+        raise ValueError("报告包含无效标识")
+    return value
+
+
+def read_report(path):
+    report = json.loads(path.read_text(encoding="utf-8"), parse_float=Decimal)
+    if report["mode"] not in ("live", "offline") or not report["suiteVersion"]:
+        raise ValueError("报告缺少评测模式或题集版本")
+    runs = report["runs"] if "runs" in report else [report]
+    planned = report["planned"] if "planned" in report else [c["id"] for c in report["cases"]]
+    repeat = report.get("repeat", 1)
+    if (not runs or not planned or len(set(planned)) != len(planned) or type(repeat) is not int
+            or repeat not in range(1, 101) or report.get("currency", "USD") not in ("CNY", "USD")):
+        raise ValueError("题集、重复次数或币种无效")
+    if type(report["maxRounds"]) is not int or report["maxRounds"] not in range(1, 7):
+        raise ValueError("无效轮次")
+    label(report["pluginSha256"])
+    label(report["backend"])
+    if report.get("stopReason"):
+        label(report["stopReason"])
+    for field in ("budget", "knownSpend"):
+        value = report.get(field)
+        if value is not None and (type(value) not in (int, Decimal) or value < 0):
+            raise ValueError("无效的预算信息")
+    expected = {(label(key), n) for key in planned for n in range(1, repeat + 1)}
+    names = set()
+    for run in runs:
+        name = label(run["model"])
+        if name in names:
+            raise ValueError("报告包含重复模型")
+        names.add(name)
+        label(run["effort"])
+        seen = set()
+        for case in run["cases"]:
+            key = case["id"], case.get("trial", 1)
+            if key not in expected or key in seen or type(case["passed"]) is not bool:
+                raise ValueError("题号重复或判分无效")
+            seen.add(key)
+            label(case.get("group", "task"))
+            if not case["passed"]:
+                label(case["reason"])
+            m = case["metrics"]
+            label(m["outcome"])
+            for field in ("rounds", "toolCalls", "durationMs", "firstTokenMs", "inputTokens", "outputTokens"):
+                if field in ("firstTokenMs", "inputTokens", "outputTokens") and m.get(field) is None:
+                    continue
+                if type(m[field]) is not int or m[field] < 0:
+                    raise ValueError("无效指标 " + field)
+            if "traces" in m:
+                results = [t["succeeded"] for trace in m["traces"] for t in trace["tools"]]
+                if len(results) != m["toolCalls"] or any(type(ok) is not bool for ok in results):
+                    raise ValueError("工具调用记录与汇总不符")
+            cost = m.get("cost")
+            if cost is not None and (type(cost) not in (int, Decimal) or cost < 0 or
+                                     m.get("currency", "USD") != report.get("currency", "USD")):
+                raise ValueError("费用或币种无效")
+        if not report.get("stopReason") and seen != expected:
+            raise ValueError("未完成应测题目")
+    return report, runs, expected
+
+
+def summary(report, run, total, number):
+    cases = run["cases"]
+    title = f"{number}. {report['backend']} / {run['model']} · {run['effort']} · {report['maxRounds']} 轮上限"
+    size = len(cases)
+    if not size:
+        return f"| {title} | 0/{total} | 未执行 | — | — | — | — | — | — |", []
+    passed = sum(c["passed"] for c in cases)
+    metrics = [c["metrics"] for c in cases]
+    timed = [m["firstTokenMs"] for m in metrics if m.get("firstTokenMs") is not None]
+    durations = sorted(m["durationMs"] for m in metrics)
+    costs = [m["cost"] for m in metrics if m.get("cost") is not None]
+    used = [m for m in metrics if m.get("inputTokens") is not None and m.get("outputTokens") is not None]
+    tokens = f"{sum(m['inputTokens'] for m in used)} / {sum(m['outputTokens'] for m in used)}" if len(used) == size else "未知"
+    currency = report.get("currency", "USD")
+
+    def money(divisor):
+        if len(costs) != size or not divisor:
+            return "未知"
+        value = sum(costs, Decimal(0)) / divisor
+        return f"{currency} " + ("<0.00000001" if 0 < value < Decimal("1e-8") else f"{value:.8f}")
+
+    latency = f"{median(timed):.1f}" if timed else "未知"
+    score = (f"{passed}/{size} ({passed / size:.1%})" if size == total and not report.get("stopReason")
+             else f"通过 {passed}，批次未完成")
+    row = (f"| {title} | {size}/{total} | {score} | {mean(m['rounds'] for m in metrics):.2f} | "
+           f"{mean(m['toolCalls'] for m in metrics):.2f} | {latency} | {durations[math.ceil(size * .95) - 1]} | "
+           f"{money(size)} | {money(passed)} |")
+    labels = {"reported": "服务商报告", "catalog": "目录估算", "reference": "参考估算",
+              "manual": "手动单价估算", "mixed": "含估算"}
+    provenance = Counter(labels.get(m.get("costSource"), "未知") for m in metrics)
+    sources = "、".join(f"{name} {count}" for name, count in provenance.items())
+    details = [f"## {title}", "", f"插件 {report['pluginSha256'][:12]} · 首段覆盖 {len(timed)}/{size} · 平均耗时 {mean(durations):.1f} ms",
+               f"总输入 / 输出 Token {tokens}（{len(used)}/{size}） · 总费用 {money(1)}（{len(costs)}/{size}） · {sources}", ""]
+    if all("traces" in m for m in metrics):
+        results = [t["succeeded"] for m in metrics for trace in m["traces"] for t in trace["tools"]]
+        if results:
+            details += [f"工具执行成功 {sum(results)}/{len(results)}（{sum(results) / len(results):.1%}）", ""]
+    stops = {"budget_limit", "price_unknown", "cost_unknown"}
+    graded = [c for c in cases if c["metrics"]["outcome"] not in stops]
+    groups = Counter(c.get("group", "task") for c in graded)
+    success = Counter(c.get("group", "task") for c in graded if c["passed"])
+    if groups:
+        details += [" · ".join(f"{name} {success[name]}/{count}" for name, count in groups.items()), ""]
+    details += ["| 题号 | 第几次 | 判分 | 结束原因 | 轮次 | 工具调用 | 耗时 ms |", "| --- | --- | --- | --- | --- | --- | --- |"]
+    for c, m in zip(cases, metrics):
+        verdict = "通过" if c["passed"] else c["reason"]
+        if m["outcome"] in stops:
+            verdict = "预算中止"
+        details.append(f"| {c['id']} | {c.get('trial', 1)} | {verdict} | {m['outcome']} | {m['rounds']} | {m['toolCalls']} | {m['durationMs']} |")
+    return row, details + [""]
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("reports", nargs="+", type=Path)
+    parser.add_argument("--markdown", type=Path, help="另存不覆盖的 Markdown 对比报告")
+    parser.add_argument("--fail-on-regression", action="store_true", help="首组通过的任一题后续失败时返回 1")
+    args = parser.parse_args()
+    first = None
+    count = 0
+    lost = []
+    stops = []
+    interrupted = False
+    rows, notes = [], []
+    for path in args.reports:
+        try:
+            r, runs, expected = read_report(path)
+            signature = r["suiteVersion"], r["mode"], expected
+            if first is None:
+                first = signature
+                baseline = {(c["id"], c.get("trial", 1)) for c in runs[0]["cases"] if c["passed"]}
+            elif first != signature:
+                parser.error("题集版本、题号、重复次数与评测模式必须相同")
+            if r.get("budget") is not None:
+                spent = r.get("knownSpend", "未知")
+                stops.append(f"第 {len(rows)+1} 组起的批次预算 {r['currency']} {r['budget']}，已知费用合计 {spent}。")
+            if r.get("stopReason"):
+                interrupted = True
+                reason = {"budget_limit": "剩余预算不足或已用完", "price_unknown": "无法确定单价，未继续请求",
+                          "cost_unknown": "本轮费用未知", "runner_error": "沙箱异常", "interrupted": "用户停止或超时"}
+                stop = r["stopReason"]
+                stops.append(f"批次提前停止 · {stop} · {reason.get(stop, '未完成')}。未执行的题不参与统计。")
+            for run in runs:
+                count += 1
+                row, details = summary(r, run, len(expected), count)
+                rows.append(row)
+                notes.extend(details)
+                for c in run["cases"]:
+                    key = c["id"], c.get("trial", 1)
+                    if key in baseline and not c["passed"] and not r.get("stopReason"):
+                        lost.append(f"组 {count} {key[0]} 第 {key[1]} 次")
+        except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as exc:
+            parser.error(f"无法读取 {path}，请检查报告格式 ({exc})")
+    if args.fail_on_regression and count < 2:
+        parser.error("回归检查至少需要两组模型结果")
+    mode = "离线回放，模型响应、价格与用量均为模拟值。" if first[1] == "offline" else "真实调用。估算金额以服务商账单为准。"
+    lines = ["# CodeTwill 模型评测", "", mode, "", *stops, "",
+             "| 平台和模型 | 已测/计划 | 通过 | 平均轮次 | 平均工具调用 | 首段中位 ms | 总耗时 P95 ms | 平均费用 | 每次成功成本 |",
+             "| --- | --- | --- | --- | --- | --- | --- | --- | --- |", *rows, "",
+             "每次成功成本按所有已测题目的总费用除以通过次数计算，包含失败成本。不同币种分开列示。", ""]
+    if lost:
+        lines += ["相对首组退步的题目包括 " + "、".join(lost), ""]
+    print("\n".join(lines))
+    if args.markdown:
+        try:
+            with args.markdown.open("x", encoding="utf-8") as output:
+                output.write("\n".join(lines + notes) + "\n")
+            print("Markdown", args.markdown)
+        except OSError as exc:
+            parser.error(str(exc))
+    if interrupted:
+        return 3
+    return int(args.fail_on_regression and bool(lost))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -3,17 +3,19 @@ package dev.luke.assistant
 import com.intellij.openapi.components.service
 import com.intellij.util.ui.JBUI
 import com.intellij.ui.components.JBTextArea
+import com.intellij.ui.components.JBTextField
 import kotlinx.coroutines.*
 import java.awt.BorderLayout
 import java.awt.GridBagConstraints
 import java.awt.GridBagLayout
 import javax.swing.*
 
-internal fun dataNotice(completion: Boolean) = JBTextArea(
+private fun noticeText(completion: Boolean) =
     "问答和编辑会向所选服务发送问题、近期对话、相对路径和相关代码。" +
         (if (completion) "行内补全会在输入时自动发送代码。" else "") +
         "授权适用于所有项目，可在设置中撤回或按项目禁用。模型使用可能计费。"
-).apply {
+
+internal fun dataNotice(completion: Boolean) = JBTextArea(noticeText(completion)).apply {
     isEditable = false
     isOpaque = false
     lineWrap = true
@@ -27,19 +29,20 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
     private val field = JPasswordField(13)
     fun clear() { field.text = "" }
     init {
-        val provider = JComboBox(Backend.entries.toTypedArray())
-        val base = JTextField(13).apply { isEditable = false; text = Backend.DEEPSEEK.base; caretPosition = 0 }
+        val provider = JComboBox(ServiceOption.entries.toTypedArray())
+        val base = JBTextField(13).also { ServiceOption.DEEPSEEK.configure(it) }
         val chat = ModelPicker(false)
         val fill = ModelPicker(true)
         val confirm = JButton("同意并启用 CodeTwill").apply { isEnabled = false }
         val result = JLabel("输入密钥会向所选地址请求模型列表。")
         var job: Job? = null
-        fun profile(model: String) = Profile(provider.selectedItem as Backend, base.text.trim().trimEnd('/'), model)
+        fun profile(model: String) = Profile((provider.selectedItem as ServiceOption).backend, base.text.trim().trimEnd('/'), model)
         fun load(force: Boolean = false) {
             job?.cancel()
             confirm.isEnabled = false
             val p = profile("")
             val key = String(field.password).trim()
+            if (p.backend == Backend.OPENROUTER) chat.reset("")
             if (p.backend != Backend.OLLAMA && key.isEmpty()) {
                 result.text = "输入密钥会向所选地址请求模型列表。"
                 chat.reset(""); fill.reset("")
@@ -66,8 +69,10 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
         }
         border = JBUI.Borders.empty(8)
         val form = JPanel(GridBagLayout())
-        fun row(control: JComponent, label: String? = null) {
-            if (label != null) form.add(JLabel(label).apply { labelFor = control }, GridBagConstraints().apply {
+        val notice = dataNotice(true)
+        fun row(control: JComponent, label: String? = null): JLabel? {
+            val caption = label?.let { JLabel(it).apply { labelFor = control } }
+            if (caption != null) form.add(caption, GridBagConstraints().apply {
                 anchor = GridBagConstraints.LINE_START
                 insets = JBUI.insets(4, 0, 4, 10)
             })
@@ -77,29 +82,42 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
                 this.fill = GridBagConstraints.HORIZONTAL
                 insets = JBUI.insets(4, 0)
             })
+            return caption
         }
         row(provider, "服务")
         row(base, "地址")
         row(field, "API Key")
         row(result)
         row(chat, "对话")
-        row(fill, "补全")
-        row(dataNotice(true))
+        val fillCaption = row(fill, "补全")!!
+        row(notice)
         row(confirm)
         add(form, BorderLayout.NORTH)
         field.accessibleContext.accessibleName = "API Key"
         field.document.onChange { load() }
         base.document.onChange { field.text = ""; load() }
         provider.addActionListener {
-            val p = provider.selectedItem as Backend
-            base.isEditable = p != Backend.DEEPSEEK
-            base.text = p.base
+            val option = provider.selectedItem as ServiceOption
+            val supportsFill = option != ServiceOption.BAILIAN && option != ServiceOption.OPENROUTER
+            option.configure(base)
+            field.text = ""
+            base.toolTipText = when (option) {
+                ServiceOption.BAILIAN -> "北京地域通用 API Key · " + option.backend.base
+                ServiceOption.OPENROUTER -> option.backend.base
+                else -> null
+            }
+            fill.isVisible = supportsFill
+            fillCaption.isVisible = supportsFill
+            notice.text = noticeText(supportsFill)
+            form.revalidate()
+            form.repaint()
         }
         for (picker in listOf(chat, fill)) picker.refresh.addActionListener { load(true) }
         field.addActionListener { if (confirm.isEnabled) confirm.requestFocusInWindow() else load(true) }
         confirm.addActionListener {
             if (settings().configured) return@addActionListener
-            val c = Config(profile(chat.id), profile(fill.id), enabled = fill.id.isNotEmpty(), configured = true, dataConsent = true)
+            val completion = if (fill.id.isEmpty()) Profile() else profile(fill.id)
+            val c = Config(profile(chat.id), completion, enabled = fill.id.isNotEmpty(), configured = true, dataConsent = true)
             val key = String(field.password).trim()
             confirm.isEnabled = false
             scope.launch {

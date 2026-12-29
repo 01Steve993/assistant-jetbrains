@@ -243,6 +243,9 @@ private suspend fun network() = coroutineScope {
         val getCount = requests.get()
         verify(Catalog.list(e,"valid").size == 1 && requests.get() == getCount)
         verify(Catalog.list(e,"valid", true).size == 1 && requests.get() == getCount+1)
+        verify(Catalog.requireModel(e.copy(model = "demo"), "valid").id == "demo")
+        verify(runCatching { Catalog.requireModel(e, "valid") }.exceptionOrNull()?.message?.contains("重新选择") == true)
+        verify(runCatching { Catalog.requireModel(e.copy(model = "demo"), "empty") }.exceptionOrNull() is ServiceProblem)
         verify(Catalog.list(e,"empty").isEmpty())
         verify(Catalog.list(e.copy(backend=Backend.OLLAMA,address=base),"").single().id == "coder:latest")
         for ((key,msg) in listOf("invalid" to "认证","unsupported" to "不支持","limited" to "密钥支出"))
@@ -364,5 +367,8 @@ fun main() = runBlocking {
     guards()
     context()
     network()
+    usageChecks(::verify)
+    billingChecks(::verify)
+    agentChecks(::verify)
     println("PASS: $assertions checks (Markdown, configuration, edits, policy, project context, loopback transports)")
 }

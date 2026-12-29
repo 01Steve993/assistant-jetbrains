@@ -12,7 +12,7 @@ import java.util.UUID
 
 data class Exchange(val prompt: String, val answer: String, val service: String, val model: String,
                     val files: List<String>, val edit: Boolean, val complete: Boolean,
-                    val rounds: Int = 0, val reads: Int = 0)
+                    val rounds: Int = 0, val reads: Int = 0, val metrics: TaskMetrics? = null)
 data class Conversation(val id: String = UUID.randomUUID().toString(), val items: MutableList<Exchange> = mutableListOf(),
                         val editing: Boolean = false, var title: String? = null) {
     override fun toString() = title ?: "新会话"

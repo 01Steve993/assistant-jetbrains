@@ -107,7 +107,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private val modes = ModeTabs(::selectMode)
     private val models = ModelPicker(false).apply { refresh.isVisible = false }
     private val effort = EffortPicker { level ->
-        service<Settings>().loadState(settings().withEffort(level))
+        service<Settings>().loadState(settings().withEffort(level, session.editing))
         notice("思考深度 · " + level.label + if (task == null) "" else "（下次发送生效）")
     }
     private val filesPanel = Stack()
@@ -144,6 +144,16 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun showMore() {
         val popup = JPopupMenu()
         popup.add("刷新模型列表").addActionListener { models.refresh.doClick() }
+        val config = settings()
+        val endpoint = config.forMode(session.editing)
+        if (session.editing && endpoint.base in config.editModels) {
+            popup.add("编辑沿用问答模型与思考深度").addActionListener {
+                val current = settings()
+                service<Settings>().loadState(current.copy(editModels = current.editModels - endpoint.base))
+            }
+        }
+        if (endpoint.model.isNotBlank()) popup.add("自定义模型单价…").addActionListener { showPrices(this, endpoint) }
+        popup.add("只读 MCP 服务…").addActionListener { showMcpDialog(project, this, scope) }
         popup.add("补全状态").addActionListener { notice(project.service<InlineState>().last) }
         popup.add("删除会话…").addActionListener { deleteSession() }
         popup.show(more,0,more.height)
@@ -232,12 +242,12 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             if (input.caretPosition == 0 || input.text[input.caretPosition - 1].isWhitespace()) search()
             else input.replaceSelection("@")
         }
-        models.refresh.addActionListener { models.load(scope, settings().target(true), force = true) }
+        models.refresh.addActionListener { models.load(scope, settings().forMode(session.editing), force = true) }
         models.status = { if (task == null) notice(it) }
         models.onPick = { id ->
             val c = settings()
-            service<Settings>().loadState(c.copy(chat = c.chat.copy(model = id)))
-            notice("对话模型 · " + id)
+            service<Settings>().loadState(c.withModel(id, session.editing))
+            notice((if (session.editing) "编辑模型 · " else "问答模型 · ") + id)
         }
         if (!project.isDefault) {
             project.messageBus.connect(this).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER,
@@ -255,13 +265,19 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             pendingEditor?.let { attach(it) }; pendingEditor = null
             selectEditable(pendingFiles); pendingFiles = emptyList()
             if (error) notice("未能读取本地历史。")
+            launch {
+                Keys.openRouterChanges.collect {
+                    if (settings().chat.backend == Backend.OPENROUTER) updateModel()
+                }
+            }
             var previous = settings()
             service<Settings>().updates.collect { current ->
                 if (previous.dataConsent && !current.dataConsent) task?.cancel()
+                val endpoint = current.forMode(session.editing)
                 if (previous.dataConsent != current.dataConsent || previous.configured != current.configured ||
                     previous.chat.backend != current.chat.backend ||
-                    previous.chat.address != current.chat.address || models.id != current.chat.model) updateModel()
-                else if (previous.target(true) != current.target(true)) effort.reset(current.target(true))
+                    previous.chat.address != current.chat.address || models.id != endpoint.model) updateModel()
+                else if (previous.forMode(session.editing) != endpoint) effort.reset(endpoint)
                 previous = current
             }
         }
@@ -288,10 +304,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         footer.isVisible = c.canSendCode()
         modes.isVisible = c.configured
         showTitle()
-        models.reset(c.chat.model)
-        effort.reset(c.target(true))
+        val endpoint = c.forMode(session.editing)
+        models.reset(if (endpoint.backend == Backend.OPENROUTER) "" else endpoint.model)
+        effort.reset(endpoint)
         if (c.configured) setup.clear()
-        if (c.canSendCode()) models.load(scope, c.target(true))
+        if (c.canSendCode()) models.load(scope, endpoint)
         updateCurrent()
         center.revalidate(); center.repaint()
     }
@@ -347,7 +364,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         transcript.stopFollowing()
         sessions.remove(item)
         sessions.add(0, item)
+        val changedMode = session.editing != item.editing
         session = item
+        if (changedMode) updateModel()
         val draft = drafts.remove(item.id)
         input.text = draft?.text.orEmpty()
         modes.select(item.editing)
@@ -468,8 +487,10 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
 
     private fun answerActions(item: Exchange) {
-        timeline.row(strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyText(item.answer) },
-            iconButton("重试", AllIcons.Actions.Refresh) { start(item) }), 5)
+        val actions = strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyText(item.answer) },
+            iconButton("重试", AllIcons.Actions.Refresh) { start(item) })
+        item.metrics?.let { actions.add(metricsButton(it, item.edit)) }
+        timeline.row(actions, 5)
     }
 
     private fun render() {
@@ -558,11 +579,14 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         if (!ready || task != null || !settings().canSendCode()) return
         val question = retry?.prompt ?: input.text.trim()
         if (question.isBlank()) return notice("请先输入问题或需求。")
+        val edit = retry?.edit ?: session.editing
+        val config = settings()
+        val endpoint = config.forMode(edit)
+        if (endpoint.backend == Backend.OPENROUTER && (models.id.isBlank() || models.id != endpoint.model))
+            return notice("请先选择当前 OpenRouter 密钥可用的模型。")
         if ((proposal?.count ?: 0) > 0 && JOptionPane.showConfirmDialog(this,
             "新请求将丢弃本轮尚未处理的建议，已采纳内容保留。","CodeTwill",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
         clearReview(); refreshReview()
-        val edit = retry?.edit ?: session.editing
-        val endpoint = settings().target(true)
         val current = editorFile()
         val refs = attachments.toList()
         val index = session.items.indexOfFirst { it === retry }
@@ -603,9 +627,10 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                     delay(if (transcript.following) 60 else 180)
                 }
             }
+            val agent = AssistantTask(project, endpoint, edit, first, config.priceFor(endpoint)?.rates())
             var result: TaskResult? = null
             try {
-                result = AssistantTask(project,endpoint,edit,first).run(question,prior,refs,current,
+                result = agent.run(question,prior,refs,current,
                     { text -> SwingUtilities.invokeLater { if (task === active && result == null) { progress.text = " " + text; notice(text) } } },
                     { partial -> streamed.value = partial })
                 result.proposal?.let { p ->
@@ -620,7 +645,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 renderJob.cancel()
                 val x = result ?: streamed.value ?: TaskResult("已停止。", emptyList(), null, false)
                 if (first) session.title = x.title ?: session.title ?: localTitle(question, x.files.firstOrNull())
-                val record = Exchange(question, x.text, endpoint.base,endpoint.model,x.files,edit,x.complete,x.rounds,x.reads)
+                val metrics = agent.metrics()
+                val record = Exchange(question, x.text, endpoint.base, endpoint.model, x.files, edit, x.complete,
+                    metrics.rounds, x.reads, metrics)
                 if (replaceLast) session.items[index] = record else session.items += record
                 try {
                     val blocks = withContext(NonCancellable) {

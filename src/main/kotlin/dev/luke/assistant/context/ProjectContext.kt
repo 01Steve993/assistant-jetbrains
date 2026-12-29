@@ -18,13 +18,14 @@ import com.intellij.util.Processor
 import kotlinx.coroutines.*
 import java.nio.file.Path
 
-class ProjectFiles(val project: Project, val policy: Policy) {
+class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Boolean = false) {
     val root = Path.of(project.basePath ?: throw ServiceProblem("请先打开本地项目。"))
     private val privacy = Privacy(root, policy.exclusions)
     fun relative(file: VirtualFile) = root.relativize(file.toNioPath()).toString().replace('\\', '/')
     suspend fun allowed(file: VirtualFile) = policy.enabled && file.isValid && file.isInLocalFileSystem &&
         !file.isDirectory && !file.fileType.isBinary && privacy.allows(file.toNioPath()) &&
-        readAction { !project.isDisposed && ProjectFileIndex.getInstance(project).isInContent(file) }
+        readAction { !project.isDisposed && ProjectFileIndex.getInstance(project).isInContent(file) &&
+            (!savedOnly || !FileDocumentManager.getInstance().isFileModified(file)) }
 
     suspend fun canAttach(file: VirtualFile): Boolean {
         if (!allowed(file) || file.length > 800000) return false
@@ -36,7 +37,10 @@ class ProjectFiles(val project: Project, val policy: Policy) {
 
     suspend fun text(file: VirtualFile, limit: Int = 180000): String? {
         if (!allowed(file) || file.length > limit * 4L) return null
-        val cached = readAction { FileDocumentManager.getInstance().getCachedDocument(file)?.immutableCharSequence }
+        val cached = readAction {
+            val manager = FileDocumentManager.getInstance()
+            manager.getCachedDocument(file)?.takeUnless { savedOnly && manager.isDocumentUnsaved(it) }?.immutableCharSequence
+        }
         if (cached != null) return if (cached.length > limit) null else cached.toString()
         return try {
             String(file.contentsToByteArray(), file.charset).replace("\r\n", "\n").takeIf { it.length <= limit }

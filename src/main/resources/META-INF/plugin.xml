@@ -1,7 +1,7 @@
 <idea-plugin url="https://github.com/01Steve993/assistant-jetbrains">
   <id>dev.luke.assistant</id>
   <name>CodeTwill</name>
-  <version>0.3.6</version>
+  <version>0.4.2</version>
   <vendor email="manmail9930@gmail.com" url="https://github.com/01Steve993/assistant-jetbrains">01Steve993</vendor>
   <idea-version since-build="262" until-build="263.*"/>
   <description><![CDATA[
@@ -11,11 +11,14 @@
       <li>Review proposed changes across files in a native diff before applying individual hunks or whole files.</li>
       <li>Get inline suggestions with context from nearby code and related declarations.</li>
     </ul>
-    <p>Connect to DeepSeek, OpenAI, a compatible endpoint or Ollama. Bring your own API key or local model. External providers may charge for usage. With your permission, prompts, recent messages, relative paths and relevant project code are sent to the service you select. Automatic completions can send code while you type.</p>
+    <p>Connect to DeepSeek, OpenAI, Alibaba Cloud Model Studio, OpenRouter, a compatible endpoint or Ollama. Bring your own API key or local model. External providers may charge for usage. With your permission, prompts, recent messages, relative paths and relevant project code are sent to the service you select. Automatic completions can send code while you type.</p>
     <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全和跨文件编辑。自备密钥或使用本地模型，第三方服务可能收费。可按项目禁用或排除文件。</p>
   ]]></description>
   <change-notes><![CDATA[
-    <p>0.3.6 introduces the CodeTwill name, a new icon and explicit consent for sending project context. Existing Assistant users keep their settings, credentials and chat history.</p>
+    <p>0.4.2 checks source citations, corrects malformed tool requests and edit responses within the existing round budget, and preserves reported usage on empty responses.</p>
+    <p>0.4.1 adds Alibaba Cloud Model Studio and OpenRouter, automatic cost tracking with currency and source, and an expanded multi-model benchmark in the repository.</p>
+    <p>0.4.0 adds per-task metrics, optional model pricing, separate edit preferences, local trace export and an opt-in read-only MCP server.</p>
+    <p>0.3.7 separates OpenAI from custom endpoints and displays full service names. Drag across headings, text, code and tables to copy a selection. Table columns are separated by tabs.</p>
   ]]></change-notes>
   <depends>com.intellij.modules.platform</depends>
   <depends>com.intellij.modules.lang</depends>

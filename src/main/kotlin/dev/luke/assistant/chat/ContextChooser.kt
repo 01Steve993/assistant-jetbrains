@@ -44,7 +44,7 @@ internal fun chooseContext(project: Project, owner: JComponent, chosen: (Hit) ->
             delay(180)
             try {
                 val paths = search.search("search_files",q,16)
-                val symbols = if (q.isBlank()) emptyList() else search.search("find_symbol",q,14)
+                val symbols = if (q.isBlank()) emptyList() else search.search("find_symbol",q,14, partialSymbol = true)
                 list.setListData((symbols + paths).toTypedArray())
                 if (list.model.size > 0) list.selectedIndex = 0
                 list.emptyText.text = "没有匹配的文件或符号"

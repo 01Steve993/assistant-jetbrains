@@ -6,6 +6,8 @@
 
 **0.3.6** 支持 262、263 平台。已在 PyCharm 进行功能回归，Android Studio、IntelliJ IDEA 和 PyCharm 已通过 Plugin Verifier 二进制兼容性检查。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[验证记录](docs/verification.md) · [隐私说明](docs/privacy.md)
 
+**0.4.2 开发版** 支持百炼（北京）和 OpenRouter、自动计价、问答和编辑单独选模型、[36 题多模型评测](docs/evaluation.md)与可选的[只读 MCP 服务](docs/mcp.md)。下文标明开发版的功能需要使用新构建。
+
 原 Assistant 用户升级后，插件 ID、历史、模型和凭证均沿用。首次升级请到「设置 → 工具 → CodeTwill」确认目标服务，勾选发送授权并应用。未授权时暂停问答、编辑请求及自动补全。改变服务地址需要重新授权。
 
 ![在 PyCharm 中追踪注册流程](docs/screenshots/project-chat.png)
@@ -14,12 +16,14 @@
 
 1. 按下方的[GitHub 更新源](#github-更新源)说明订阅，然后在「设置 → 插件」中搜索 CodeTwill，核对作者为 01Steve993。也可以下载 [codetwill-0.3.6.zip](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.3.6/codetwill-0.3.6.zip)，通过「从磁盘安装插件」安装并按提示重启。升级沿用已有配置和凭证库。
 2. 首次打开右侧 **CodeTwill**，选择服务，输入 API Key，获取模型后点「同意并启用 CodeTwill」。DeepSeek 使用官方地址。Ollama 需先配置运行中的模型服务。
-3. 从侧栏的模型下拉框选择对话与编辑模型，展开后键入名称搜索。更多菜单可刷新模型、查看补全状态和删除会话。「设置 → 工具 → CodeTwill」可独立配置两类模型，列表不可用时点「高级…」手动指定模型 ID。
+3. 从侧栏的模型下拉框选择对话与编辑模型，展开后键入名称搜索。更多菜单可刷新模型、查看补全状态和删除会话。「设置 → 工具 → CodeTwill」可独立配置两类模型，除 OpenRouter 外，列表不可用时可点「高级…」手动指定模型 ID。
 4. 启用后自动补全和项目问答可能将相关代码发送给所选服务。敏感项目可预先放置 `.noai`，或在「设置 → 工具 → CodeTwill · 项目隐私」关闭请求、配置排除范围。
 
 ## 选择模型与思考深度
 
-在输入区底部先选对话模型，再用右侧的下拉框选择思考深度。框内只显示当前档位，例如「低」或「高」。设置按服务地址和模型保存。问答与编辑共用该选择，发送时锁定整次任务的档位。生成中修改会在下次发送或重试时生效。行内补全不受影响。
+在输入区底部先选对话模型，再用右侧的下拉框选择思考深度。框内只显示当前档位，例如「低」或「高」。设置按服务地址和模型保存。发送时锁定整次任务的档位。生成中修改会在下次发送或重试时生效。行内补全不受影响。
+
+0.4.2 开发版的编辑模式默认沿用问答配置。在「编辑」中选模型或思考深度，即可为同一服务固定编辑模型。在单独设置编辑深度前，沿用该模型的问答深度。例如用较快的模型问答，编辑时改用推理模型。要恢复跟随，切换到「编辑」后选择「更多 → 编辑沿用问答模型与思考深度」。
 
 | 服务或模型 | 可选档位 |
 | --- | --- |
@@ -29,6 +33,14 @@
 | 未识别的模型、Ollama | 沿用服务默认值，控件禁用 |
 
 「默认」省略强度参数，由模型决定。高档位可能增加等待时间和费用。开启思考或使用推理模型默认值时，单轮输出上限为 16,384 token，含推理消耗。参考 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 和 [OpenAI 推理指南](https://developers.openai.com/api/docs/guides/reasoning)。本插件使用 Chat Completions，具体支持取决于模型与服务端。
+
+## 查看任务表现和连接外部 Agent（0.4.2 开发版）
+
+- 检索请求、引用或编辑提案的格式有误时，插件可请当前模型纠正一次。这次请求可能计费，计入原有的轮次和预算上限。未知工具和未通过安全校验的文件操作会被拒绝。
+- 回答下方点「用量」查看每轮请求、工具耗时、首段延迟、Token 和停止原因。可手动复制 OTLP JSON 追踪记录，不会自动上传。
+- 费用优先采用 OpenRouter 返回的请求金额，其次按服务目录或内置参考价估算。百炼显示人民币，其他云服务显示美元。缺少必要信息时显示未知。可用「更多 → 自定义模型单价…」覆盖估算单价，全部清空恢复自动计价。
+- 在本机完成 [SDK 构建](#本机-sdk-构建)后，双击 [benchmark.command](scripts/benchmark.command)。先选「只查模型和价格」核对可用目录，再在「小样本」选择多个模型。云端评测需设置整批预算，可能产生费用。[评测说明](docs/evaluation.md)包含计价口径和报告示例。
+- 要让本机其他 Agent 检索当前项目，在「更多 → 只读 MCP 服务…」手动开启。仅向持有临时令牌的客户端提供允许范围内已保存的文件。详见[连接方式和数据边界](docs/mcp.md)。
 
 ## 从需求到代码
 
@@ -40,6 +52,7 @@
 - **当前文件** 自动跟随编辑器。打开允许的项目文本文件，输入区显示「当前文件」。发送或重试时自动带上受预算限制的代码片段。切换标签只更新本地上下文，不会自动发送聊天请求。手动附加同一文件的选区时，首轮优先发送该选区。切换文件后会保留手动附件。
 - **补充上下文** 可点附件按钮添加选区、当前文件或多个项目文件，也可用 `@` 搜索文件和代码符号，或者在项目树中右键「添加到 CodeTwill 编辑上下文」。编辑模式下附件可被修改，其他相关文件同样能进入提案。一次最多添加 12 项。
 - **键盘与对话** 支持 Enter 或 ⌘/Ctrl + Enter 发送、Shift + Enter 换行。问答文字生成时直接显示标题、段落、引用、分隔线、列表、表格和高亮代码。新内容自动跟随到底部，向上滚动可暂停跟随，回到底部后恢复。生成时可停止。代码块右上角可单独复制。每条回答下方提供复制和重试。
+- **拖选复制（0.3.7 起）** 可以在标题、正文、代码和表格之间连续拖选，按 ⌘/Ctrl + C 复制。表格用制表符分列，粘贴到电子表格时可保留行列。
 
 ## 审阅与撤销
 
@@ -68,11 +81,15 @@ https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updat
 
 ### 配置其他模型
 
+从 0.3.7 起，原来的「OpenAI 兼容」按地址区分为「OpenAI」和「自定义」。已有配置自动识别，使用第三方服务时选择「自定义」并填写地址。
+
 | 用途 | 服务与地址示例 | 要求 |
 | --- | --- | --- |
 | 默认两项功能 | DeepSeek · 官方地址固定 | 申请自己的 API Key。聊天用 /chat/completions，补全用 /beta/completions |
-| OpenAI GPT | OpenAI 兼容 · `https://api.openai.com/v1` | 优先列出已识别的推理模型。官方聊天模型不支持旧式前后缀补全，建议单独使用 DeepSeek 补全。参见 [OpenAI 补全接口说明](https://developers.openai.com/api/reference/resources/completions/methods/create) |
-| 自定义服务 | OpenAI 兼容 · `https://example.org/v1` | 基础地址包含需要的版本前缀。聊天返回流式 delta，补全需支持 /completions 的 prompt、suffix 和 text |
+| OpenAI GPT | OpenAI · `https://api.openai.com/v1` | 优先列出已识别的推理模型。官方聊天模型不支持旧式前后缀补全，建议单独使用 DeepSeek 补全。参见 [OpenAI 补全接口说明](https://developers.openai.com/api/reference/resources/completions/methods/create) |
+| 百炼问答与编辑（开发版） | 阿里云百炼（北京） · `https://dashscope.aliyuncs.com/compatible-mode/v1` | 使用北京地域通用 API Key，可切换为对应业务空间地址。请勿使用 Coding Plan 专属密钥 |
+| OpenRouter 问答与编辑（开发版） | OpenRouter · `https://openrouter.ai/api/v1` | 从[当前密钥的模型目录](https://openrouter.ai/docs/api_reference/models)选择文本模型。账号权限变更后在更多菜单刷新，原模型不在目录时需重新选择。实际推理仍受余额和上游权限限制 |
+| 第三方 OpenAI 格式接口 | 自定义 · `https://example.org/v1` | 基础地址包含需要的版本前缀。聊天返回流式 delta，补全需支持 /completions 的 prompt、suffix 和 text |
 | 本地补全 | Ollama · `http://127.0.0.1:11434` | 自行拉取支持补全的模型，名称与服务端一致。使用 /api/generate，聊天使用 /api/chat |
 
 可以保留 DeepSeek 聊天，把补全改成 Ollama。关闭「地址相同时复用聊天密钥」可在同一地址使用不同密钥。换地址后要单独绑定凭证。留空保留该地址已有密钥，勾选「删除已保存的密钥」并应用即可移除。远程地址只接受 HTTPS，本机回环地址允许 HTTP。模型服务失败后不会把代码改发给其他服务。
@@ -137,7 +154,7 @@ JetBrains Marketplace 首次提交由维护者在网页完成。首版获批后�
 | languages | Java、Kotlin、Python 声明和调用筛选 |
 | src/main/kotlin/dev/luke/assistant | IDE 行内建议、项目索引、模型通信、设置、聊天和编辑 |
 | fixtures | 两个模块的 Kotlin、Java 与 Python 样例，包含光标占位符 |
-| tests/offline、tests/smoke | 离线断言和 IDE 沙箱测试 |
+| tests/offline、tests/smoke、tests/eval | 离线断言、IDE 沙箱测试和 Agent 任务评测 |
 | scripts | 本机构建、离线验证和集成测试脚本 |
 
 项目采用 [MIT 许可](LICENSE)。构建依赖和参考来源见 [NOTICE](NOTICE.md)。

@@ -5,7 +5,9 @@ import java.util.Locale
 
 enum class Backend(val label: String, val base: String, val defaultModel: String) {
     DEEPSEEK("DeepSeek", "https://api.deepseek.com", "deepseek-flash"),
-    COMPATIBLE("OpenAI 兼容", "https://api.openai.com/v1", ""),
+    COMPATIBLE("OpenAI", "https://api.openai.com/v1", ""),
+    BAILIAN("阿里云百炼（北京）", "https://dashscope.aliyuncs.com/compatible-mode/v1", ""),
+    OPENROUTER("OpenRouter", "https://openrouter.ai/api/v1", ""),
     OLLAMA("Ollama", "http://127.0.0.1:11434", "qwen2.5-coder:7b");
     override fun toString() = label
 }
@@ -41,10 +43,14 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
                     val effort: Effort = if (backend == Backend.DEEPSEEK) Effort.NONE else Effort.DEFAULT) {
     val base = if (backend == Backend.DEEPSEEK) backend.base else address.trim().trimEnd('/')
     val officialOpenAI get() = backend == Backend.COMPATIBLE && base == Backend.COMPATIBLE.base
-    val efforts get() = Effort.choices(backend, model)
+    val efforts get() = if (backend == Backend.OPENROUTER && model.startsWith("openai/"))
+        Effort.choices(Backend.COMPATIBLE, model) else Effort.choices(backend, model)
+    val requiresKey get() = backend == Backend.DEEPSEEK || backend == Backend.BAILIAN || backend == Backend.OPENROUTER || officialOpenAI
+    val currency get() = if (backend == Backend.BAILIAN) "CNY" else "USD"
     val gptChat get() = officialOpenAI || (backend == Backend.COMPATIBLE && efforts.size > 1 &&
         !model.substringAfterLast('/').startsWith("deepseek-", ignoreCase = true))
     val thinking get() = effort != Effort.NONE && effort != Effort.DEFAULT
+    val outputLimit get() = if (reasoningBudget) 16384 else 4096
     val reasoningBudget get() = thinking || (effort == Effort.DEFAULT && efforts.size > 1)
     private fun validatedBase(): String {
         val origin = runCatching { URI(base) }.getOrNull()
@@ -53,14 +59,29 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
         }
         val local = origin.host.lowercase(Locale.ROOT) in setOf("localhost", "127.0.0.1", "[::1]")
         require(origin.scheme == "https" || (origin.scheme == "http" && local)) { "远程服务需要 HTTPS，本机服务可使用 HTTP。" }
+        if (backend == Backend.OPENROUTER) require(base == backend.base)
+        if (backend == Backend.BAILIAN) require(base == backend.base ||
+            base.matches(Regex("https://[a-zA-Z0-9-]{1,63}[.]cn-beijing[.]maas[.]aliyuncs[.]com/compatible-mode/v1")))
         return base
     }
-    fun modelsUri() = URI(validatedBase() + if (backend == Backend.OLLAMA) "/api/tags" else "/models")
+    fun modelsUri(): URI {
+        val root = validatedBase()
+        return URI(when (backend) {
+            Backend.BAILIAN -> root.removeSuffix("/compatible-mode/v1") + "/api/v1/models"
+            Backend.OPENROUTER -> "$root/models/user"
+            Backend.OLLAMA -> "$root/api/tags"
+            else -> "$root/models"
+        })
+    }
     fun uri(chat: Boolean): URI {
         require(model.isNotBlank()) { "请先选择模型。" }
         val path = when (backend) {
             Backend.OLLAMA -> if (chat) "/api/chat" else "/api/generate"
             Backend.DEEPSEEK -> if (chat) "/chat/completions" else "/beta/completions"
+            Backend.BAILIAN, Backend.OPENROUTER -> {
+                require(chat) { "请独立配置支持前后缀的行内补全模型。" }
+                "/chat/completions"
+            }
             Backend.COMPATIBLE -> if (chat) "/chat/completions" else "/completions"
         }
         return URI(validatedBase() + path)
@@ -70,7 +91,7 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
 
 data class Turn(val role: String, val content: String)
 data class Infill(val prefix: String, val suffix: String, val limit: Int = 128)
-data class Usage(val input: Int, val output: Int)
+data class Usage(val input: Int, val output: Int, val cachedInput: Int? = null)
 
 data class Snapshot(val file: String, val stamp: Long, val text: String, val start: Int, val end: Int) {
     val selection get() = text.substring(start, end)

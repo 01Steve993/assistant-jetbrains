@@ -2,6 +2,8 @@
 
 Effective December 26, 2026 · 2026 年 12 月 26 日生效
 
+Development addendum for 0.4.2 · 0.4.2 开发版补充说明 · 2026-12-28
+
 ## English
 
 **Who handles your information.** CodeTwill is maintained by 01Steve993. It runs in the IDE and sends requests directly to the inference endpoints you configure. The maintainer operates no inference relay and receives no project code, credentials, prompts, usage analytics or telemetry from the plugin. Providers may process network metadata, requests and responses under their own terms and retention policies, and may charge for usage. Check your provider and your organization's code-sharing rules before enabling the plugin.
@@ -13,6 +15,12 @@ Effective December 26, 2026 · 2026 年 12 月 26 日生效
 **Storage and deletion.** The IDE credential store manages API keys. Delete a key in settings for the corresponding endpoint. Model preferences are stored locally, and discovery results are cached in memory for 15 minutes. Chat history is unencrypted local JSON in the IDE system directory under `assistant/`. It can contain prompts, replies, relative paths, service addresses and embedded code. Delete conversations in the sidebar. Removing the plugin may leave local settings or history in place. Contact your model provider about data it has received.
 
 **Updates and support.** If you subscribe to the GitHub update feed, the IDE contacts GitHub for metadata and downloads. Marketplace installations use the IDE's configured update source. These requests do not need your model credentials or chats. If you email support, the maintainer receives your email address and the information you choose to send to respond to your request. Avoid posting sensitive data in public issues. Contact [manmail9930@gmail.com](mailto:manmail9930@gmail.com) for privacy requests or questions.
+
+**0.4.2 development build.** Local chat history also contains task timings, tool names, token counts, reasoning level, outcomes and reported or estimated costs where available. Manual rates and preferences stay in IDE settings. Model Studio and OpenRouter catalog requests can include price data. OpenRouter discovery sends the selected key to its authenticated model list endpoint, including in catalog-only evaluations. There is no fallback to public listings. OpenRouter may route inference to other providers according to your account and model settings. The optional OTLP JSON copy action places operational measurements on the clipboard without prompts, replies, credentials, source paths or tool arguments. There is no automatic trace upload. Clipboard managers may retain a copy.
+
+Within the existing round limit the same model may receive one correction request with the authorized task context. This may incur charges. Only the validation category is added to the trace. The rejected response is not included in the correction instruction.
+
+The [read-only MCP service](mcp.md) is off by default. Starting it explicitly grants clients with a temporary token repeated access to allowed, saved project files and snippets via loopback. Clients may send results to other providers. Only connect trusted clients. Stop the service or close the project to invalidate the token. The separate [evaluation script](evaluation.md) uses a synthetic project, with simulated responses by default. A catalog-only lookup sends no prompts or code. Live inference sends synthetic tasks and project context to your chosen service and may incur charges for each model and repetition. The script uses a separate key entered in the terminal or provided through the process environment. It does not read the IDE credential store or include credentials, prompts or responses in reports. Local reports contain model names, environment identifiers, measurements, costs and grades. Delete them from `build/eval/` when no longer needed.
 
 ## 中文
 
@@ -39,6 +47,13 @@ CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经�
 模型选择器在用户输入密钥后、或打开已配置的侧栏与设置时请求服务商的模型列表。仅发送该地址所需的认证信息，不附带项目代码。成功列表在本机内存缓存 15 分钟。不会轮询所有模型发起计费生成测试。模型的“未验证”标记表示无法从元数据判断前后缀补全能力。
 
 上下文仅续传相同模式和服务地址下近期完整且仍符合路径检查的消息，最多四轮。用户粘贴的内容无法自动判断来源。停用不会撤回已发出的数据。
+
+## 0.4.2 开发版的新增数据处理
+
+- 在原有轮次上限内，插件可以使用已授权的任务上下文，请当前模型纠正一次回复，可能产生费用。追踪记录只增加校验失败的类别，纠正指令不包含被拒绝的回复原文。
+- 本地明文会话记录增加任务时间、思考档位、工具名、调用次数、停止原因、可用的 Token 用量、服务商返回的请求费用或预估费用。手动单价和分模式偏好保存在 IDE 设置中。百炼和 OpenRouter 的模型目录可包含单价。OpenRouter 在 IDE 和评测入口查询目录时均需向官方账号目录接口发送所选密钥。目录不可用时不请求公共列表。使用 OpenRouter 时，请求可能根据所选模型和账户配置转发给其他推理服务。点击「复制 OTLP JSON」会将任务时间和运行指标写入剪贴板，内容不含问题、回复、密钥、文件路径、搜索词或工具参数。插件不会自动上传追踪记录。剪贴板管理器可能保留副本。
+- [只读 MCP 服务](mcp.md)默认关闭。手动开启后，持有临时令牌的本机客户端可多次检索该项目中允许访问且已保存的文件。项目隐私规则继续生效。客户端可能将结果发送到外部服务，请仅连接受信任的客户端。停止服务或关闭项目会使令牌失效。
+- [评测脚本](evaluation.md)使用隔离的 IDE 配置和合成项目，默认本地回放。「只查模型和价格」只请求目录，不发送代码和提示词。选择真实评测时，脚本按模型和重复次数将合成任务与相关代码发送到指定服务，可能产生费用。密钥在终端隐藏输入或由进程环境提供，传入评测子进程，不读取日常 IDE 的凭证库。报告保存在 `build/eval/`，记录模型、环境标识、判分、用量和费用，不保存密钥、提示词或模型原文。可直接删除报告。
 
 ## 文件规则
 

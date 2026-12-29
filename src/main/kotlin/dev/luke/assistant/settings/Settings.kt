@@ -12,6 +12,7 @@ import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
 import com.intellij.util.ui.FormBuilder
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.awt.BorderLayout
@@ -24,7 +25,8 @@ data class Profile(var backend: Backend = Backend.DEEPSEEK, var address: String 
 }
 data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), var share: Boolean = true,
                   var enabled: Boolean = true, var configured: Boolean = false,
-                  var efforts: Map<String, Effort> = emptyMap(), var dataConsent: Boolean = false) {
+                  var efforts: Map<String, Effort> = emptyMap(), var dataConsent: Boolean = false,
+                  var editModels: Map<String, String> = emptyMap(), var prices: Map<String, PriceFields> = emptyMap()) {
     fun canSendCode() = configured && dataConsent
 
     private val Endpoint.preferenceKey get() = "$base|$model"
@@ -36,11 +38,29 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
         return if (saved in e.efforts) e.copy(effort = saved) else e
     }
 
-    fun withEffort(effort: Effort): Config {
-        val e = chat.endpoint("chat")
-        require(effort in e.efforts)
-        return copy(efforts = if (effort == e.effort) efforts - e.preferenceKey else efforts + (e.preferenceKey to effort))
+    fun forMode(editing: Boolean): Endpoint {
+        val normal = target(true)
+        val id = if (editing) editModels[normal.base] else null
+        if (id == null) return normal
+        val e = chat.copy(model = id).endpoint("chat")
+        val level = efforts["edit|${e.preferenceKey}"] ?: efforts[e.preferenceKey]
+        return if (level != null && level in e.efforts) e.copy(effort = level) else e
     }
+
+    fun withModel(model: String, editing: Boolean) = if (editing)
+        copy(editModels = editModels + (target(true).base to model)) else copy(chat = chat.copy(model = model))
+
+    fun withEffort(effort: Effort, editing: Boolean = false): Config {
+        val e = forMode(editing)
+        require(effort in e.efforts)
+        if (editing) return withModel(e.model, true).copy(efforts = efforts + ("edit|${e.preferenceKey}" to effort))
+        return copy(efforts = if (effort == chat.endpoint("chat").effort) efforts - e.preferenceKey else efforts + (e.preferenceKey to effort))
+    }
+
+    fun priceFor(e: Endpoint) = prices[e.preferenceKey]
+
+    fun withPrice(e: Endpoint, fields: PriceFields?) = copy(prices =
+        if (fields == null) prices - e.preferenceKey else prices + (e.preferenceKey to fields))
 }
 
 @Service(Service.Level.APP)
@@ -64,16 +84,32 @@ class ProjectSettings : PersistentStateComponent<Policy> {
 fun settings() = service<Settings>().state
 fun Project.policy() = service<ProjectSettings>().state
 object Keys {
+    internal val openRouterChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private fun attr(e: Endpoint) = CredentialAttributes(e.keyId, "API key")
     suspend fun read(e: Endpoint) = withContext(Dispatchers.IO) { PasswordSafe.instance.getPassword(attr(e)).orEmpty() }
     suspend fun write(e: Endpoint, value: String?) = withContext(Dispatchers.IO) {
         PasswordSafe.instance.setPassword(attr(e), value)
+        if (e.backend == Backend.OPENROUTER) openRouterChanges.emit(Unit)
+    }
+}
+
+internal enum class ServiceOption(val backend: Backend) {
+    DEEPSEEK(Backend.DEEPSEEK), OPENAI(Backend.COMPATIBLE),
+    BAILIAN(Backend.BAILIAN), OPENROUTER(Backend.OPENROUTER), OLLAMA(Backend.OLLAMA), CUSTOM(Backend.COMPATIBLE);
+
+    override fun toString() = if (this == CUSTOM) "自定义" else backend.label
+
+    fun configure(address: JBTextField) {
+        address.isEditable = this == CUSTOM || this == OLLAMA || this == BAILIAN
+        address.emptyText.text = if (this == CUSTOM) "填写 OpenAI 格式的 API 地址" else ""
+        address.text = if (this == CUSTOM) "" else backend.base
+        address.caretPosition = 0
     }
 }
 
 private class ServerForm(val chatting: Boolean) {
-    val provider = JComboBox(Backend.entries.toTypedArray())
-    val base = JBTextField(32)
+    val provider = JComboBox(ServiceOption.entries.filter { chatting || it !in listOf(ServiceOption.BAILIAN, ServiceOption.OPENROUTER) }.toTypedArray())
+    val base = JBTextField()
     val model = ModelPicker(!chatting)
     val manual = JButton("高级…")
     val secret = JPasswordField()
@@ -81,7 +117,8 @@ private class ServerForm(val chatting: Boolean) {
     val test = JButton(if (chatting) "测试聊天" else "测试补全")
     val result = JLabel(" ")
     val panel = FormBuilder.createFormBuilder()
-        .addLabeledComponent("服务", provider).addLabeledComponent("API 基础地址", base)
+        .addLabeledComponent(JLabel("服务").apply { labelFor = provider }, JPanel(BorderLayout()).apply { add(provider) })
+        .addLabeledComponent("API 基础地址", base)
         .addLabeledComponent("密钥（留空保留）", secret).addLabeledComponent("模型", model)
         .addComponent(clear).addComponent(JPanel(FlowLayout(FlowLayout.LEADING, 0, 2)).apply {
             add(test); add(manual); add(result)
@@ -94,10 +131,10 @@ private class ServerForm(val chatting: Boolean) {
         }
         panel.border = BorderFactory.createTitledBorder(if (chatting) "侧栏聊天与编辑" else "行内补全 · 需要支持前后缀的接口")
         provider.addActionListener {
-            val backend = provider.selectedItem as Backend
-            base.text = backend.base
-            base.isEditable = backend != Backend.DEEPSEEK
-            model.reset(backend.defaultModel)
+            val service = provider.selectedItem as ServiceOption
+            manual.isEnabled = service != ServiceOption.OPENROUTER
+            service.configure(base)
+            model.reset(service.backend.defaultModel)
             secret.text = ""; clear.isSelected = false
             result.text = " "
         }
@@ -108,11 +145,18 @@ private class ServerForm(val chatting: Boolean) {
         })
     }
     fun reset(p: Profile) {
-        provider.selectedItem = p.backend
-        base.text = p.address; model.reset(p.model)
+        provider.selectedItem = when (p.backend) {
+            Backend.DEEPSEEK -> ServiceOption.DEEPSEEK
+            Backend.BAILIAN -> ServiceOption.BAILIAN
+            Backend.OPENROUTER -> ServiceOption.OPENROUTER
+            Backend.OLLAMA -> ServiceOption.OLLAMA
+            Backend.COMPATIBLE -> if (p.endpoint("").officialOpenAI) ServiceOption.OPENAI else ServiceOption.CUSTOM
+        }
+        base.text = p.address
+        model.reset(if (p.backend == Backend.OPENROUTER) "" else p.model)
         secret.text = ""; clear.isSelected = false; result.text = " "
     }
-    fun profile() = Profile(provider.selectedItem as Backend, base.text.trim().trimEnd('/'), model.id)
+    fun profile() = Profile((provider.selectedItem as ServiceOption).backend, base.text.trim().trimEnd('/'), model.id)
     fun change() = if (clear.isSelected) "" else String(secret.password).trim().ifEmpty { null }
 }
 
@@ -145,13 +189,20 @@ class SettingsPage : Configurable {
             form.test.addActionListener { test(form) }
         }
         return FormBuilder.createFormBuilder()
-            .addComponent(JLabel("<html>输入密钥会获取模型列表。连接测试只发送合成样例。模型使用可能计费。<br>授权适用于所有项目，开启补全后会在输入时自动发送代码。可在「CodeTwill · 项目隐私」限制范围。</html>"))
+            .addComponent(JLabel("<html>输入密钥会获取模型列表。连接测试只发送合成样例。模型使用可能计费。<br>授权适用于所有项目，可在「CodeTwill · 项目隐私」限制范围。<br>开启补全后，输入时会自动发送相关代码。</html>"))
             .addComponent(consent).addComponent(chat.panel).addComponent(enable).addComponent(share).addComponent(fill.panel)
             .addComponentFillVertically(JPanel(), 0).panel
     }
 
-    private fun config() = settings().copy(chat = chat.profile(), fill = fill.profile(), share = share.isSelected,
-        enabled = enable.isSelected, configured = true, dataConsent = consent.isSelected)
+    private fun config(): Config {
+        val saved = settings()
+        val profile = chat.profile()
+        // Loading or clearing a key must not erase the saved preference or expose it as a choice.
+        if (profile.backend == Backend.OPENROUTER && saved.chat.backend == profile.backend &&
+            profile.model.isBlank() && chat.change().isNullOrEmpty()) profile.model = saved.chat.model
+        return saved.copy(chat = profile, fill = fill.profile(), share = share.isSelected,
+            enabled = enable.isSelected, configured = true, dataConsent = consent.isSelected)
+    }
     private fun updateKeys() {
         val own = config().target(false).credentialId != "chat"
         fill.secret.isEnabled = own; fill.clear.isEnabled = own
@@ -164,13 +215,17 @@ class SettingsPage : Configurable {
         val saved = settings().target(form.chatting)
         if (source.clear.isSelected || (!refresh && override == null && e.backend != Backend.OLLAMA &&
                     (!settings().configured || e.keyId != saved.keyId))) {
-            form.model.reset(form.model.id)
+            form.model.reset(if (e.backend == Backend.OPENROUTER) "" else form.model.id)
             return
         }
         form.model.load(active, e, override, refresh, settings().configured && e.keyId == saved.keyId && override == null)
     }
     private fun test(form: ServerForm) {
         val e = config().target(form.chatting)
+        if (e.backend == Backend.OPENROUTER && form.model.id.isBlank()) {
+            form.result.text = "  请先选择当前密钥可用的模型。"
+            return
+        }
         val overrideKey = (if (e.credentialId == "chat") chat else fill).change()
         form.test.isEnabled = false
         form.result.text = "  正在测试…"
@@ -178,6 +233,7 @@ class SettingsPage : Configurable {
             try {
                 e.uri(form.chatting)
                 val key = overrideKey ?: Keys.read(e)
+                if (e.backend == Backend.OPENROUTER) Catalog.requireModel(e, key)
                 val reply = if (form.chatting) Client.stream(e, key, turns = listOf(Turn("user", "Reply with OK.")), timeoutMs = 20000)
                     else Client.stream(e, key, fill = Infill("def add(a, b):\n    return a + ", "\n\nassert add(1, 2) == 3", 16), timeoutMs = 20000)
                 form.result.text = if (reply.finished) "  已收到有效响应" else "  已响应，未正常结束"

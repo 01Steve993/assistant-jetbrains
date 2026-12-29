@@ -1,0 +1,11 @@
+<idea-plugin>
+  <id>dev.luke.assistant.eval</id>
+  <name>CodeTwill eval runner</name>
+  <vendor>Local tests</vendor>
+  <version>1</version>
+  <depends>com.intellij.modules.platform</depends>
+  <depends>dev.luke.assistant</depends>
+  <extensions defaultExtensionNs="com.intellij">
+    <appStarter id="codeTwillEval" implementation="sandbox.Evaluation"/>
+  </extensions>
+</idea-plugin>
