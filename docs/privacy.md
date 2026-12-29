@@ -2,7 +2,7 @@
 
 Effective December 26, 2026 · 2026 年 12 月 26 日生效
 
-Development addendum for 0.4.2 · 0.4.2 开发版补充说明 · 2026-12-28
+Addendum for 0.4.2 · 0.4.2 补充说明 · 2026-12-28
 
 ## English
 
@@ -16,7 +16,7 @@ Development addendum for 0.4.2 · 0.4.2 开发版补充说明 · 2026-12-28
 
 **Updates and support.** If you subscribe to the GitHub update feed, the IDE contacts GitHub for metadata and downloads. Marketplace installations use the IDE's configured update source. These requests do not need your model credentials or chats. If you email support, the maintainer receives your email address and the information you choose to send to respond to your request. Avoid posting sensitive data in public issues. Contact [manmail9930@gmail.com](mailto:manmail9930@gmail.com) for privacy requests or questions.
 
-**0.4.2 development build.** Local chat history also contains task timings, tool names, token counts, reasoning level, outcomes and reported or estimated costs where available. Manual rates and preferences stay in IDE settings. Model Studio and OpenRouter catalog requests can include price data. OpenRouter discovery sends the selected key to its authenticated model list endpoint, including in catalog-only evaluations. There is no fallback to public listings. OpenRouter may route inference to other providers according to your account and model settings. The optional OTLP JSON copy action places operational measurements on the clipboard without prompts, replies, credentials, source paths or tool arguments. There is no automatic trace upload. Clipboard managers may retain a copy.
+**Changes in 0.4.2.** Local chat history also contains task timings, tool names, token counts, reasoning level, outcomes and reported or estimated costs where available. Manual rates and preferences stay in IDE settings. Model Studio and OpenRouter catalog requests can include price data. OpenRouter discovery sends the selected key to its authenticated model list endpoint, including in catalog-only evaluations. There is no fallback to public listings. OpenRouter may route inference to other providers according to your account and model settings. The optional OTLP JSON copy action places operational measurements on the clipboard without prompts, replies, credentials, source paths or tool arguments. There is no automatic trace upload. Clipboard managers may retain a copy.
 
 Within the existing round limit the same model may receive one correction request with the authorized task context. This may incur charges. Only the validation category is added to the trace. The rejected response is not included in the correction instruction.
 
@@ -48,7 +48,7 @@ CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经�
 
 上下文仅续传相同模式和服务地址下近期完整且仍符合路径检查的消息，最多四轮。用户粘贴的内容无法自动判断来源。停用不会撤回已发出的数据。
 
-## 0.4.2 开发版的新增数据处理
+## 0.4.2 新增的数据处理
 
 - 在原有轮次上限内，插件可以使用已授权的任务上下文，请当前模型纠正一次回复，可能产生费用。追踪记录只增加校验失败的类别，纠正指令不包含被拒绝的回复原文。
 - 本地明文会话记录增加任务时间、思考档位、工具名、调用次数、停止原因、可用的 Token 用量、服务商返回的请求费用或预估费用。手动单价和分模式偏好保存在 IDE 设置中。百炼和 OpenRouter 的模型目录可包含单价。OpenRouter 在 IDE 和评测入口查询目录时均需向官方账号目录接口发送所选密钥。目录不可用时不请求公共列表。使用 OpenRouter 时，请求可能根据所选模型和账户配置转发给其他推理服务。点击「复制 OTLP JSON」会将任务时间和运行指标写入剪贴板，内容不含问题、回复、密钥、文件路径、搜索词或工具参数。插件不会自动上传追踪记录。剪贴板管理器可能保留副本。

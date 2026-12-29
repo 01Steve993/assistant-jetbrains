@@ -1,10 +1,10 @@
 # CodeTwill
 
-A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside your IDE and connects directly to DeepSeek, OpenAI, an OpenAI-compatible service or Ollama. Its user interface is in Simplified Chinese.
+A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside your IDE and connects directly to DeepSeek, OpenAI, Alibaba Cloud Model Studio, OpenRouter, an OpenAI-compatible service or Ollama. Its user interface is in Simplified Chinese.
 
-[中文说明](README.md) · [Download 0.3.6](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.3.6/codetwill-0.3.6.zip) · [Privacy policy](docs/privacy.md) · [MIT license](LICENSE)
+[中文说明](README.md) · [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37790-codetwill) · [Download 0.4.2](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.4.2/codetwill-0.4.2.zip) · [Privacy policy](docs/privacy.md) · [MIT license](LICENSE)
 
-## Development build 0.4.2
+## CodeTwill 0.4.2
 
 CodeTwill can ask the same model once per task to correct a malformed search request, an unverified citation or an invalid edit response format. This request may incur charges and counts toward the existing round and evaluation budget limits. Unknown tools and unsafe edits remain blocked.
 
@@ -16,7 +16,7 @@ The [read-only MCP server](docs/mcp.md) is off by default and exposes six search
 
 ## Getting started
 
-1. In **Settings → Plugins**, open the gear menu, choose **Install Plugin from Disk**, select the signed ZIP and restart if prompted. For GitHub updates, add the [repository feed](https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updatePlugins.xml) to **Manage Plugin Repositories**.
+1. In **Settings → Plugins**, search Marketplace for CodeTwill by 01Steve993. Marketplace updates may take time to clear review. To install the GitHub build, open the gear menu, choose **Install Plugin from Disk**, select the signed ZIP and restart if prompted. For GitHub updates, add the [repository feed](https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updatePlugins.xml) to **Manage Plugin Repositories**.
 2. Open **CodeTwill**. Select a provider and enter your key, or select your running Ollama instance. Model discovery contacts the specified address. Pick separate models for chat and inline suggestions.
 3. Read the data notice and choose **同意并启用 CodeTwill** to opt in. Upgrading from Assistant preserves your keys and history. Open **Settings → Tools → CodeTwill** and explicitly enable sending project context to resume. You can revoke consent there at any time.
 4. For sensitive projects, add an empty `.noai` file to the project root before enabling access. Use **CodeTwill · 项目隐私** to restrict individual projects or add exclusions.
