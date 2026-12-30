@@ -24,8 +24,14 @@ The [read-only MCP server](docs/mcp.md) is off by default and exposes six search
 ## Working with code
 
 - **问答 (Ask)** searches allowed project files and provides source references. The active file follows your editor automatically. Use `@` for other files or symbols.
+- **Ctrl+A or ⌘A** selects the current conversation across messages, code and tables. In the composer it selects only the draft.
+- **Pasting into chat** can turn code copied from a project editor into a clickable reference such as `profile.py#12-18`, even after clearing the selection or switching tabs. Sending the prompt includes the selected snippet within the context budget. Editing the link detaches the selection. The usual active-file rules still apply.
+- **Settings → Tools → CodeTwill** has separate switches for line references and basic text formatting. Basic formatting is on by default. Reply tables appear as grids and are sent as Markdown. Double-click a grid to edit its Markdown. Right-click in the composer to paste literal text once, with or without emphasis. Both match the active file label. The displayed link hides the directory. Requests and saved prompts keep project-relative paths to distinguish duplicate filenames.
 - **编辑 (Edit)** proposes cross-file changes. Inspect the native diff, apply individual hunks or whole files, and confirm deletions separately. Verify changes with your own tests.
-- **Inline completion** supports Java, Kotlin and Python. Use a model that supports prefix/suffix completion. Some chat models cannot do this. Press Tab to accept a suggestion.
+- **Inline completion** supports Java, Kotlin and Python. DeepSeek uses its native prefix/suffix API. For the official OpenAI service, recognized text models use Chat Completions to generate the missing code from the prefix and suffix. These requests incur model usage charges. Custom endpoints still require native prefix/suffix completion. Press Tab to accept a suggestion.
+- **Inline reasoning** has its own selector for supported models. It starts at the lowest supported level. Changing the chat or edit level leaves inline preferences alone.
+- **Context length** is a per-model token budget under Settings or the sidebar's More menu. The default is 32,768, including output space and an estimation margin. Set it within the provider's actual context window. CodeTwill trims old search results locally to make room for recent instructions and new evidence. It may ask the same model to update a summary of earlier turns once per task. This counts toward the six-request limit and can incur charges. Oversized summaries are replaced by local excerpts. The original transcript stays in local history and is used when it fits.
+- **Completion length** is under **Settings → Tools → CodeTwill → 行内补全**. Set **Token 上限** to 1–4096 (default 512). With **按上下文自动调低** enabled, the plugin chooses 64, 128, 256 or 512 tokens based on nearby code and respects your ceiling. Uncheck it to use the same limit for every inline suggestion.
 
 ![Project chat in an isolated PyCharm sample](docs/screenshots/project-chat.png)
 

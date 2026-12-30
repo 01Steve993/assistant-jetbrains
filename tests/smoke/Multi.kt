@@ -10,7 +10,6 @@ import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.ui.components.JBTextArea
 import dev.luke.assistant.*
 import kotlinx.coroutines.*
 import java.awt.Component
@@ -44,7 +43,7 @@ suspend fun multiTest(project: Project, editor: Editor, root: Path, report: File
         waitChat()
         controls.filterIsInstance<JButton>().first { it.toolTipText == "新建会话" }.doClick()
         controls.filterIsInstance<JToggleButton>().first { it.text == "编辑" }.doClick()
-        controls.filterIsInstance<JBTextArea>().first().text = "调整两个模块的默认值，保留原有注释和手动修改。"
+        composer(controls).text = "调整两个模块的默认值，保留原有注释和手动修改。"
         send.doClick()
         waitChat()
         val live = checkNotNull(chat.proposal) {

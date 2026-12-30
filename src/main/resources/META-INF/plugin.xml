@@ -1,7 +1,7 @@
 <idea-plugin url="https://github.com/01Steve993/assistant-jetbrains">
   <id>dev.luke.assistant</id>
   <name>CodeTwill</name>
-  <version>0.4.2</version>
+  <version>0.4.9</version>
   <vendor email="manmail9930@gmail.com" url="https://github.com/01Steve993/assistant-jetbrains">01Steve993</vendor>
   <idea-version since-build="262" until-build="263.*"/>
   <description><![CDATA[
@@ -15,6 +15,13 @@
     <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全和跨文件编辑。自备密钥或使用本地模型，第三方服务可能收费。可按项目禁用或排除文件。</p>
   ]]></description>
   <change-notes><![CDATA[
+    <p>0.4.9 routes IDE paste and copy actions through the sidebar, adds transcript-wide Select All, and improves long-session compression.</p>
+    <p>0.4.8 adds independent inline reasoning, source-aware paste, formatted tables and automatic context compression for chat and edit tasks.</p>
+    <p>0.4.7 matches the composer font to the file label, shortens source links and supports inline completion through OpenAI chat models.</p>
+    <p>0.4.6 unifies composer text size and author labels. Paste editor selections as clickable line references and optionally retain basic clipboard formatting.</p>
+    <p>0.4.5 keeps the settings panel at the same width when you paste a long API key for chat or inline completion.</p>
+    <p>0.4.4 adapts the inline completion token limit to the code around the caret. Set a custom ceiling or turn off adaptation to use a fixed limit.</p>
+    <p>0.4.3 keeps inline suggestions available while the IDE completion list is open. When the model reaches its output limit, suggestions retain complete lines and omit the truncated tail.</p>
     <p>0.4.2 checks source citations, corrects malformed tool requests and edit responses within the existing round budget, and preserves reported usage on empty responses.</p>
     <p>0.4.1 adds Alibaba Cloud Model Studio and OpenRouter, automatic cost tracking with currency and source, and an expanded multi-model benchmark in the repository.</p>
     <p>0.4.0 adds per-task metrics, optional model pricing, separate edit preferences, local trace export and an opt-in read-only MCP server.</p>
@@ -26,6 +33,11 @@
     <toolWindow id="CodeTwill" anchor="right" factoryClass="dev.luke.assistant.ChatFactory" icon="/icons/assistant.svg"/>
     <fileEditorProvider implementation="dev.luke.assistant.ReviewProvider"/>
     <inline.completion.provider order="first" implementation="dev.luke.assistant.InlineProvider"/>
+    <copyPastePostProcessor implementation="dev.luke.assistant.SourceCopyProcessor"/>
+    <editorActionHandler action="EditorPaste" implementationClass="dev.luke.assistant.SidebarPaste" order="first"/>
+    <editorActionHandler action="EditorCopy" implementationClass="dev.luke.assistant.SidebarCopy" order="first"/>
+    <editorActionHandler action="$SelectAll" implementationClass="dev.luke.assistant.SidebarSelectAll"
+                         order="first, before jupyterCommandModeSelectAllKeyHandler"/>
     <applicationConfigurable id="dev.luke.assistant.settings" parentId="tools" displayName="CodeTwill" instance="dev.luke.assistant.SettingsPage"/>
     <projectConfigurable id="dev.luke.assistant.project" parentId="tools" displayName="CodeTwill · 项目隐私" instance="dev.luke.assistant.ProjectPage"/>
   </extensions>

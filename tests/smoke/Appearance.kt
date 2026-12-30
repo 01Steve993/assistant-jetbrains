@@ -1,13 +1,18 @@
 package sandbox
 
 import com.intellij.ide.ui.LafManager
-import com.intellij.ui.components.JBTextArea
+import com.intellij.openapi.actionSystem.IdeActions
+import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.options.ConfigurationException
+import com.intellij.util.xmlb.XmlSerializer
 import dev.luke.assistant.ChatPanel
+import dev.luke.assistant.Catalog
 import dev.luke.assistant.Backend
 import dev.luke.assistant.Config
 import dev.luke.assistant.Profile
 import dev.luke.assistant.Settings
 import dev.luke.assistant.SettingsPage
+import dev.luke.assistant.settings
 import com.intellij.openapi.components.service
 import dev.luke.assistant.Effort
 import dev.luke.assistant.EffortPicker
@@ -15,6 +20,8 @@ import dev.luke.assistant.ModelInfo
 import dev.luke.assistant.ModelPicker
 import kotlinx.coroutines.delay
 import java.awt.*
+import java.awt.datatransfer.DataFlavor
+import java.awt.event.KeyEvent
 import java.awt.image.BufferedImage
 import java.io.File
 import java.awt.event.InputMethodEvent
@@ -27,7 +34,7 @@ import javax.swing.*
 private fun all(c: Component): List<Component> =
     listOf(c) + if (c is Container) c.components.flatMap(::all) else emptyList()
 
-private fun crossBlockSelection(panel: ChatPanel, report: File) {
+private suspend fun crossBlockSelection(panel: ChatPanel, report: File) {
     val panes = all(panel).filterIsInstance<JTextPane>()
     val heading = panes.single { it.text.startsWith("什么时候") }
     val intro = panes.single { it.text.startsWith(".numpy()") }
@@ -56,12 +63,41 @@ private fun crossBlockSelection(panel: ChatPanel, report: File) {
     val table = "条件\t说明\n不要求梯度\trequires_grad=False\n在 CPU 上\t先调用 .cpu()"
     val expected = heading.text.drop(2) + "\n" + intro.text + "\n" + table + "\n本例"
     drag(heading, 2, after, 2, listOf(intro, header, cell, header, heading, intro, cell))
-    check(heading.caret.isSelectionVisible && heading.selectedText == expected) { "Forward drag: ${heading.selectedText}" }
+    check(heading.caret.isSelectionVisible && heading.selectedText == expected) {
+        "Forward drag: ${heading.selectedText} in ${panel.bounds}. " + listOf(heading, intro, header, cell, after).joinToString {
+            SwingUtilities.convertRectangle(it.parent, it.bounds, panel).toString()
+        }
+    }
     check(cell.caret.isSelectionVisible && cell.selectedText == cell.text)
+    heading.ideAction(IdeActions.ACTION_EDITOR_COPY)
+    val input = composer(all(panel))
+    val current = settings()
+    service<Settings>().loadState(current.copy(pasteWithStyle = true))
+    input.selectAll()
+    input.ideAction(IdeActions.ACTION_EDITOR_PASTE)
+    input.selectAll()
+    val markdown = "| 条件 | 说明 |\n| --- | --- |\n| 不要求梯度 | requires_grad=False |\n| 在 CPU 上 | 先调用 .cpu() |"
+    check(input.selectedText == expected.replace(table, markdown)) { "Missing pasted table: ${input.selectedText}" }
+    input.caretPosition = input.document.length
+    delay(100)
+    repeat(4) { layoutTree(panel) }
+    val attrs = input.styledDocument.getCharacterElement(0).attributes
+    check(javax.swing.text.StyleConstants.isBold(attrs) && input.styledDocument.getFont(attrs).size == input.font.size)
+    service<Settings>().loadState(current)
+    report.appendText("PASS rich reply copy keeps heading emphasis, table text and composer size\n")
     val image = BufferedImage(panel.width, panel.height, BufferedImage.TYPE_INT_RGB)
     val g = image.createGraphics()
-    try { panel.printAll(g) } finally { g.dispose() }
+    try { panel.paint(g) } finally { g.dispose() }
     ImageIO.write(image, "png", File(report.parentFile, "selection.png"))
+    val grid = all(input).filterIsInstance<JTextPane>().filter { it !== input }
+    check(grid.size == 6 && grid.all { it.isShowing && it.width > 50 && it.height > 12 }) {
+        "Table layout: " + input.text + all(input).joinToString { it.javaClass.simpleName + it.bounds }
+    }
+    input.selectAll()
+    input.pasteData(markdown)
+    input.selectAll()
+    check(input.selectedText == markdown && input.document.length == 1)
+    input.replaceSelection("")
     drag(heading, 0, heading, 2)
     check(cell.selectedText == null && heading.selectedText == "什么")
     drag(after, 2, heading, 2, listOf(cell, header, intro))
@@ -74,6 +110,17 @@ private fun crossBlockSelection(panel: ChatPanel, report: File) {
     drag(code, 5, intro, 8)
     check(code.selectedText.startsWith("data.users") && code.selectedText.endsWith("\n${heading.text}\n.numpy()"))
     drag(code, 0, code, 0)
+    cell.ideAction(IdeActions.ACTION_SELECT_ALL)
+    val whole = checkNotNull(cell.selectedText)
+    check(listOf(heading.text, table, intro.text, after.text, code.text, "profile.py#1-3").all { it in whole }) { whole }
+    check(input.selectedText == null && !whole.contains("发送"))
+    for (mask in listOf(KeyEvent.CTRL_DOWN_MASK, KeyEvent.META_DOWN_MASK)) {
+        cell.caretPosition = 0
+        cell.selectByShortcut(mask)
+        cell.ideAction(IdeActions.ACTION_EDITOR_COPY)
+        check(CopyPasteManager.getInstance().getContents<String>(DataFlavor.stringFlavor) == whole)
+    }
+    report.appendText("PASS IDE Select All from a table cell selects the full transcript and excludes the composer\n")
     report.appendText("PASS heading, prose and table drag selection in both directions with tab-separated cells\n")
 }
 
@@ -113,9 +160,37 @@ private fun selectionCheck(pane: JTextPane, report: File) {
     report.appendText("PASS selection at a hard line break excludes the newline\n")
 }
 
+private val longKey = "synthetic-key-".repeat(24)
+
 private fun layoutTree(node: Container) {
     node.doLayout()
     node.components.filterIsInstance<Container>().forEach(::layoutTree)
+}
+
+suspend fun sharedModelDiscovery(report: File) {
+    val config = settings()
+    val noFill = config.chat.address + "/no-fill"
+    val page = SettingsPage()
+    try {
+        service<Settings>().loadState(config.copy(fill = Profile(Backend.COMPATIBLE, noFill, "")))
+        val form = page.createComponent()
+        page.reset()
+        val controls = all(form)
+        val box = controls.filterIsInstance<JComboBox<*>>().single { it.accessibleContext.accessibleName == "行内补全模型" }
+        val status = controls.filterIsInstance<JLabel>()
+        kotlinx.coroutines.withTimeout(4500) { while (status.none { it.text?.contains("无可用补全模型") == true }) delay(50) }
+        check(box.itemCount == 0)
+        controls.filterIsInstance<JTextField>().single { it.text == noFill }.text = config.chat.address
+        kotlinx.coroutines.withTimeout(4500) { while (box.itemCount != 2) delay(50) }
+        check(status.any { it.text?.contains("可选 2 个补全模型") == true })
+        box.selectedIndex = 1
+        page.apply()
+        check(settings().fill.model == "another" && settings().chat == config.chat)
+        report.appendText("PASS no eligible models distinguished from shared-key auto-discovery and independent selection\n")
+    } finally {
+        page.disposeUIResources()
+        service<Settings>().loadState(config)
+    }
 }
 
 fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
@@ -125,26 +200,125 @@ fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
     page.reset()
     check(!page.isModified)
     val controls = all(form)
-    val services = controls.filterIsInstance<JComboBox<*>>().filter { it.getItemAt(0).toString() == "DeepSeek" }
+    val limit = controls.filterIsInstance<JTextField>().single { it.accessibleContext.accessibleName == "行内补全 Token 上限" }
+    val adaptive = controls.filterIsInstance<JCheckBox>().single { it.text == "按上下文自动调低" }
+    check(limit.text == "512" && adaptive.isSelected)
+    for (invalid in listOf("", "0", "-1", "abc", "4097")) {
+        limit.text = invalid
+        check(page.isModified && runCatching { page.apply() }.exceptionOrNull() is ConfigurationException)
+        check(settings() == config)
+    }
+    page.reset()
+    check(!page.isModified && limit.text == "512")
+    limit.text = "384"
+    adaptive.doClick()
+    page.apply()
+    check(!page.isModified && limit.text == "384" && !adaptive.isSelected)
+    check(settings() == config.copy(configured = true, adaptiveFill = false, fillTokenLimit = 384))
+    val persisted = XmlSerializer.serialize(settings())
+    check(XmlSerializer.deserialize(persisted, Config::class.java) == settings())
+    service<Settings>().loadState(config)
+    page.reset()
+    report.appendText("PASS inline token settings validate, save, reset and survive IDE XML serialization\n")
+    val styled = checkNotNull(controls.filterIsInstance<JCheckBox>().find { it.text == "粘贴时保留文本样式" }) {
+        "Missing composer paste preference"
+    }
+    val references = controls.filterIsInstance<JCheckBox>().single { it.text == "将复制的项目代码粘贴为行号链接" }
+    check(styled.isSelected && references.isSelected)
+    styled.doClick()
+    references.doClick()
+    check(page.isModified)
+    page.apply()
+    check(!page.isModified && !styled.isSelected && !references.isSelected)
+    check(XmlSerializer.deserialize(XmlSerializer.serialize(settings()), Config::class.java) == settings())
+    service<Settings>().loadState(config)
+    page.reset()
+    check(styled.isSelected && references.isSelected)
+    report.appendText("PASS paste settings persist and reset independently\n")
+    val services = controls.filterIsInstance<JComboBox<*>>().filter { it.itemCount > 0 && it.getItemAt(0).toString() == "DeepSeek" }
     check(services.map { it.selectedItem.toString() } == listOf("OpenAI", "自定义"))
     val fields = controls.filterIsInstance<JTextField>().filter { it.text.startsWith("https://") }
     check(fields.map { it.text } == listOf(config.chat.address, config.fill.address))
     check(!fields[0].isEditable && fields[1].isEditable)
+    val secrets = controls.filterIsInstance<JPasswordField>()
+    check(secrets.size == 2)
     val root = JRootPane()
     root.contentPane.add(form)
     for (width in listOf(480, 720)) {
         root.setSize(width, 850)
         repeat(4) { layoutTree(root) }
-        for ((picker, address) in services.zip(fields)) {
+        val emptyWidth = form.preferredSize.width
+        val bounds = secrets.map { it.bounds }
+        secrets.forEach { it.text = longKey }
+        repeat(4) { layoutTree(root) }
+        check(form.preferredSize.width == emptyWidth) { "API keys expanded settings from $emptyWidth to ${form.preferredSize.width}" }
+        check(secrets.map { it.bounds } == bounds)
+        check(secrets.all { it.echoCharIsSet() && it.password.contentEquals(longKey.toCharArray()) })
+        val input = SwingUtilities.convertRectangle(limit.parent, limit.bounds, root)
+        val toggle = SwingUtilities.convertRectangle(adaptive.parent, adaptive.bounds, root)
+        check(input.width >= limit.getFontMetrics(limit.font).stringWidth("4096") + limit.insets.left + limit.insets.right)
+        check(input.maxX <= toggle.x && toggle.maxX <= width && toggle.width >= adaptive.preferredSize.width)
+        for ((i, picker) in services.withIndex()) {
+            val address = fields[i]
+            val secret = secrets[i]
             val box = SwingUtilities.convertRectangle(picker.parent, picker.bounds, root)
             val base = SwingUtilities.convertRectangle(address.parent, address.bounds, root)
+            val key = SwingUtilities.convertRectangle(secret.parent, secret.bounds, root)
+            check(key.x == base.x && key.width == base.width) { "Key $key address $base" }
             check(box.x == base.x && box.width == base.width && box.width >= 150 && box.maxX <= width) { "Service $box address $base" }
         }
         val image = BufferedImage(width, 850, BufferedImage.TYPE_INT_RGB)
         val g = image.createGraphics()
         try { root.printAll(g) } finally { g.dispose() }
         ImageIO.write(image, "png", File(report.parentFile, "services-$width.png"))
+        secrets.forEach { it.text = "" }
     }
+    check(!page.isModified)
+    report.appendText("PASS long masked API keys preserve the full value and settings width at 480 and 720px\n")
+    val fill = controls.filterIsInstance<ModelPicker>().last()
+    val fillModels = all(fill).filterIsInstance<JComboBox<*>>().single()
+    val strength = controls.filterIsInstance<EffortPicker>().single()
+    val window = controls.filterIsInstance<JTextField>().single { it.accessibleContext.accessibleName == "上下文长度" }
+    check(!strength.isVisible && window.text == "32768")
+    for (value in listOf("4095", "2097153", "")) {
+        window.text = value
+        check(runCatching { page.apply() }.exceptionOrNull() is ConfigurationException && settings() == config)
+    }
+    window.text = "64000"
+    val models = Catalog.openAIModels(Catalog.parse("""{"data":[{"id":"gpt-image-1"},{"id":"gpt-6.3-astra"},
+        {"id":"text-embedding-3-large"},{"id":"gpt-4o-mini"},{"id":"gpt-4o-audio-preview"}]}""", Backend.COMPATIBLE))
+    services.last().selectedIndex = 1
+    check(fill.setChoices(models, "") == 2 && fillModels.itemCount == 2 && fill.id == "gpt-6.3-astra")
+    check(strength.isVisible && strength.selectedItem == Effort.LOW)
+    strength.selectedItem = Effort.HIGH
+    fill.setChoices(models, fill.id, preserve = true)
+    check(strength.selectedItem == Effort.HIGH)
+    page.apply()
+    check(!page.isModified && strength.selectedItem == Effort.HIGH && settings().target(true).effort == Effort.DEFAULT)
+    check(settings().window(settings().target(true)) == 64000)
+    check(XmlSerializer.deserialize(XmlSerializer.serialize(settings()), Config::class.java) == settings())
+    fill.setChoices(models, fill.id)
+    repeat(3) { layoutTree(root) }
+    val thinking = BufferedImage(root.width, root.height, BufferedImage.TYPE_INT_RGB)
+    val pen = thinking.createGraphics()
+    try { root.printAll(pen) } finally { pen.dispose() }
+    ImageIO.write(thinking, "png", File(report.parentFile, "inline-effort.png"))
+    fillModels.selectedIndex = 1
+    check(fill.id == "gpt-4o-mini" && !strength.isVisible)
+    report.appendText("PASS inline effort minimum, hide, reload and independent saved context window\n")
+    fill.setChoices(models, fill.id, preserve = true)
+    check(fill.id == "gpt-4o-mini")
+    repeat(3) { layoutTree(root) }
+    val screenshot = BufferedImage(root.width, root.height, BufferedImage.TYPE_INT_RGB)
+    val graphics = screenshot.createGraphics()
+    try { root.printAll(graphics) } finally { graphics.dispose() }
+    ImageIO.write(screenshot, "png", File(report.parentFile, "openai-fill.png"))
+    val native = listOf(ModelInfo("blocked", fim = false), ModelInfo("native", fim = true), ModelInfo("unknown"))
+    check(fill.setChoices(native, "blocked", preserve = true) == 2 && fill.id == "native")
+    check(fill.setChoices(native.take(1), "blocked", preserve = true) == 0 && fillModels.itemCount == 0)
+    service<Settings>().loadState(config)
+    page.reset()
+    report.appendText("PASS OpenAI text choices, selection restore and native or unknown completion capabilities\n")
     val chat = services.first()
     val options = (0 until chat.itemCount).map { chat.getItemAt(it).toString() }
     for (backend in listOf(Backend.BAILIAN, Backend.OPENROUTER)) {
@@ -197,6 +371,11 @@ fun verifySetup(report: File) {
         repeat(4) { layoutTree(root) }
         val controls = all(panel)
         val key = controls.filterIsInstance<JPasswordField>().single()
+        val emptyBounds = key.bounds
+        key.text = longKey
+        repeat(3) { layoutTree(root) }
+        check(key.bounds == emptyBounds && key.password.contentEquals(longKey.toCharArray()))
+        key.text = ""
         val address = controls.filterIsInstance<JTextField>().single { it.text == "https://api.deepseek.com" }
         val confirm = controls.filterIsInstance<JButton>().single { it.text == "同意并启用 CodeTwill" }
         val provider = controls.filterIsInstance<JComboBox<*>>().first()
@@ -232,7 +411,7 @@ fun verifySetup(report: File) {
 suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "review") {
     val laf = LafManager.getInstance()
     val initial = laf.currentUIThemeLookAndFeel
-    val input = all(panel).filterIsInstance<JBTextArea>().first()
+    val input = composer(all(panel))
     val selector = all(panel).filterIsInstance<JComboBox<*>>().first { it.accessibleContext.accessibleName == "对话模型" }
     kotlinx.coroutines.withTimeout(5000) { while (selector.itemCount != 2) delay(60) }
     val current = dev.luke.assistant.settings()
@@ -261,6 +440,18 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
     report.appendText("PASS model list loaded and switched without changing completion model\n")
     val root = JRootPane()
     root.contentPane.add(panel)
+    root.setSize(320, 760)
+    repeat(4) { layoutTree(root) }
+    val viewport = input.parent as JViewport
+    input.text = ""
+    input.pasteData("long_identifier".repeat(80))
+    delay(100)
+    repeat(4) { layoutTree(root) }
+    val line = input.getFontMetrics(input.font).height
+    val padding = input.insets.top + input.insets.bottom
+    check(input.width == viewport.width && input.height > viewport.height)
+    check(viewport.height in (7 * line)..(8 * line + padding)) { "Composer height ${viewport.height}, line $line" }
+    report.appendText("PASS long pasted identifiers wrap and scroll inside an eight-line composer at 320px\n")
     input.text = "请继续检查这个跨模块需求，补充错误处理和覆盖边界条件的单元测试。"
     for (theme in listOf(checkNotNull(laf.defaultLightLaf), checkNotNull(laf.defaultDarkLaf))) {
         laf.setCurrentLookAndFeel(theme,false)
@@ -270,12 +461,21 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
         for (w in listOf(320,400,480)) {
             root.setSize(w,760)
             repeat(4) { layoutTree(root) }
-            all(panel).filterIsInstance<JScrollPane>().maxByOrNull { it.height }?.verticalScrollBar?.let { it.value = it.maximum }
+            val bar = all(panel).filterIsInstance<JScrollPane>().maxBy { it.height }.verticalScrollBar
+            val name = prefix + "-" + (if (theme.isDark) "dark" else "light") + "-$w"
+            if (w == 400 && prefix == "answer") {
+                bar.value = 0
+                layoutTree(root)
+                val top = BufferedImage(w,760,BufferedImage.TYPE_INT_RGB)
+                val g = top.createGraphics()
+                try { root.printAll(g) } finally { g.dispose() }
+                ImageIO.write(top, "png", File(report.parentFile, "$name-top.png"))
+            }
+            bar.value = bar.maximum
             layoutTree(root)
             val image = BufferedImage(w,760,BufferedImage.TYPE_INT_RGB)
             val graphics = image.createGraphics()
             try { root.printAll(graphics) } finally { graphics.dispose() }
-            val name = prefix + "-" + (if (theme.isDark) "dark" else "light") + "-$w"
             ImageIO.write(image,"png",File(report.parentFile,"$name.png"))
             val metrics = all(panel).filterIsInstance<JButton>().last { it.accessibleContext.accessibleName == "任务用量与耗时" }
             val action = SwingUtilities.convertRectangle(metrics.parent, metrics.bounds, root)
@@ -285,6 +485,10 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
             check(pos.x >= 0 && pos.x + pos.width <= w && pos.y + pos.height <= 760 && pos.height > 0)
             val model = all(panel).filterIsInstance<JComboBox<*>>().first { it.accessibleContext.accessibleName == "对话模型" }
             val tabs = all(panel).filterIsInstance<JToggleButton>().filter { it.text == "问答" || it.text == "编辑" }
+            val labels = all(panel).filterIsInstance<JLabel>()
+            val author = labels.first { it.text == if (editing) "你 · 编辑" else "你" }
+            val assistant = labels.first { it.text == "CodeTwill" }
+            check(author.font == assistant.font && author.font.isBold && input.font.size == author.font.size)
             check(tabs.size == 2 && tabs.single { it.isSelected }.text == if (prefix == "answer") "问答" else "编辑")
             val add = all(panel).filterIsInstance<JButton>().first { it.accessibleContext.accessibleName == "新建会话" }
             val actions = SwingUtilities.convertRectangle(add.parent, add.bounds, root)
@@ -311,13 +515,27 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
                     check(end.x <= pane.width - pane.insets.right + 1) { "Clipped identifier at $w: $end in ${pane.bounds}" }
                 }
             }
-            report.appendText("PASS " + prefix + " " + theme.name + " sidebar " + w + "px\n")
+            report.appendText("PASS $prefix ${theme.name} sidebar ${w}px, author ${author.font.size}pt, composer ${input.font.size}pt\n")
         }
     }
     laf.setCurrentLookAndFeel(initial,false)
     laf.updateUI()
     if (prefix == "answer") {
-        crossBlockSelection(panel, report)
+        val window = JWindow().apply {
+            focusableWindowState = false
+            contentPane.add(panel)
+            setSize(480, 760)
+            isVisible = true
+        }
+        try {
+            delay(150)
+            window.validate()
+            crossBlockSelection(panel, report)
+        } finally {
+            window.contentPane.remove(panel)
+            root.contentPane.add(panel)
+            window.dispose()
+        }
         selectionCheck(all(panel).filterIsInstance<JTextPane>().single { "NumPy 数组" in it.text }, report)
     }
     root.contentPane.remove(panel)

@@ -47,11 +47,72 @@ private fun model() {
     verify(split.first().id != split.last().id && split.flatMap { it.byMode() } == split)
     verify(localTitle("逐行解释当前文件的代码，包括语法", "app/utils.py") == "逐行解释utils.py的代码")
     verify(shortTitle("<html>") == null && shortTitle("多行\n内容") == null)
-    fun count(files: List<String>, server: Endpoint = e) = Messages.plan(listOf(old), server, files, "?", emptyList(), "test", false).size
+    fun count(files: List<String>, server: Endpoint = e, editing: Boolean = false) = runBlocking {
+        val memory = Messages(listOf(old), server, editing, 4096) { it in files }
+        memory.plan("?", emptyList(), "test").size
+    }
     verify(count(listOf("src/A.kt")) == 4)
     verify(count(emptyList()) == 2)
     verify(count(listOf("src/A.kt"), local) == 2)
-    verify(Messages.plan(listOf(old), e, listOf("src/A.kt"), "?", emptyList(), "test", true).size == 2)
+    verify(count(listOf("src/A.kt"), editing = true) == 2)
+    runBlocking {
+        val many = List(9) { old.copy(prompt = "Q$it") }
+        val memory = Messages(many, e, false, 4096) { true }
+        val turns = memory.plan("latest", emptyList(), "rules")
+        verify(turns.size == 20 && turns[1].content == "Q0" && !memory.compressed)
+        val inputs = listOf("F1 path.kt L1-L50\n" + "A".repeat(9000), "Tool read_file (b)\nF2 b.kt L1-L30\n" + "B".repeat(8000))
+        val smaller = memory.plan("latest", inputs, "rules")
+        verify(memory.compressed && "F1 path.kt" in smaller.last().content && "F2 b.kt" in smaller.last().content)
+        verify(smaller.last().content.endsWith("latest") && smaller.sumOf { Context.units(it.content) + 8 } + memory.output <= 4096)
+        val blocked = Messages(many + old.copy(files = listOf(".env")) + old, e, false, 4096) { it != ".env" }
+        verify(blocked.plan("last", emptyList(), "rules").size == 4)
+
+        val tail = listOf(old.copy(prompt = "Keep the public API", answer = "A".repeat(1200)),
+            old.copy(prompt = "Now use Plan B", answer = "B".repeat(1200)))
+        val tools = List(25) { "Tool read_file ($it)\nF$it a.kt L1-L50\n" + "T".repeat(600) } +
+            "Tool read_file (last)\nF26 target.kt L1-L20\n" + "latest line\n".repeat(30)
+        val trimmed = Messages(tail, e, false, 4096) { true }.plan("go", tools, "rules") { _, _ ->
+            error("Summarized recent instructions before trimming old tool output")
+        }
+        verify(trimmed.drop(1).dropLast(1).map { it.content } == tail.flatMap { listOf(it.prompt, it.answer) })
+        verify(tools.last() in trimmed.last().content)
+        verify(trimmed.sumOf { Context.units(it.content) + 8 } + 2048 <= 4096)
+        val current = "F1 active.kt L1-L200\n" + "current file ".repeat(1000)
+        val shortRead = listOf(current, "Tool search_files (main)\nmain.kt")
+        val available = Messages(emptyList(), e, false, 4096) { true }.plan("go", shortRead, "rules")
+        verify(current.take(3000) in available.last().content && shortRead.last() in available.last().content)
+
+        val long = List(40) { old.copy(prompt = "rule $it", answer = "padding".repeat(260)) } + tail.last()
+        var summaries = 0
+        val compressed = Messages(long, e, false, 4096) { true }
+        val result = compressed.plan("go", emptyList(), "rules") { data, _ ->
+            summaries++
+            verify("rule 0\n" in data.last().content && tail.last().prompt !in data.last().content)
+            verify(data.sumOf { Context.units(it.content) + 8 } + 2048 <= 4096)
+            "inflated".repeat(2000)
+        }
+        verify(summaries == 1 && result.none { "inflated" in it.content } && result.any { "rule 0" in it.content })
+        verify(result[result.lastIndex - 1].content == tail.last().answer)
+        compressed.plan("go", tools, "rules") { _, _ -> error("Repeated summary in one task") }
+        val verbose = tail.last().copy(answer = "detailed explanation ".repeat(1200))
+        val shortened = Messages(listOf(verbose), e, false, 4096) { true }
+            .plan("go", emptyList(), "rules") { _, _ -> error("Lost newest correction") }
+        verify(shortened[1].content == verbose.prompt && shortened[2].content.endsWith("[已压缩]"))
+
+        val saved = Messages(long, e, false, 4096) { true }
+        val first = saved.plan("go", emptyList(), "rules") { _, _ -> "Keep the original goal" }
+        verify(first[1].content.contains("Keep the original goal"))
+        val extended = long + List(6) { old.copy(prompt = "change $it", answer = "unrelated ".repeat(175)) }
+        val resumed = Messages(extended, e, false, 4096) { true }
+        val second = resumed.plan("next", emptyList(), "rules") { data, _ ->
+            verify("Keep the original goal" in data.last().content && "change 0" in data.last().content)
+            verify("rule 0\n" !in data.last().content)
+            "Updated decision"
+        }
+        verify("Updated decision" in second[1].content && second[second.lastIndex - 2].content == "change 5")
+        val expanded = Messages(extended, e, false, 64000) { true }
+        verify(expanded.plan("go", emptyList(), "rules").size == 2 * extended.size + 2 && !expanded.compressed)
+    }
 }
 
 private fun reasoning() {
@@ -72,6 +133,32 @@ private fun reasoning() {
     }
     val gpt = ds.withEffort(Effort.MAX).copy(chat = Profile(Backend.COMPATIBLE, Backend.COMPATIBLE.base, "gpt-6.3-astra"))
     val astra = gpt.target(true)
+    val inline = Infill("fun answer() = ", "\nfun next() = 3", 128)
+    val request = JsonParser.parseString(Client.payload(astra, null, inline)).asJsonObject
+    verify(astra.uri(false).path == "/v1/chat/completions")
+    verify(request.get("max_completion_tokens").asInt == 128 && request["reasoning_effort"].asString == "low")
+    val deeper = JsonParser.parseString(Client.payload(astra.copy(effort = Effort.HIGH), null, inline)).asJsonObject
+    verify(deeper["reasoning_effort"].asString == "high")
+    val independent = gpt.copy(fill = gpt.chat).withFillEffort(Effort.HIGH)
+    verify(independent.target(false).effort == Effort.HIGH && independent.target(true).effort == Effort.DEFAULT)
+    verify(independent.copy(fill = gpt.chat.copy(model = "gpt-5")).target(false).effort == Effort.MINIMAL)
+    verify(independent.copy(fill = gpt.chat.copy(model = "gpt-5.4")).target(false).effort == Effort.NONE)
+    verify(independent.copy(fill = gpt.chat.copy(model = "gpt-4o")).target(false).fillEfforts.isEmpty())
+    verify(ds.target(false).fillEfforts.isEmpty() && runCatching { ds.withFillEffort(Effort.LOW) }.isFailure)
+    verify(gpt.withWindow(astra, 65000).window(astra.copy(model = "gpt-5")) == Context.DEFAULT_WINDOW)
+    verify(!request.has("prompt") && !request.has("suffix") && !request.has("temperature"))
+    val data = JsonParser.parseString(request["messages"].asJsonArray.last().asJsonObject["content"].asString).asJsonObject
+    verify(data["prefix"].asString == inline.prefix && data["suffix"].asString == inline.suffix)
+    val custom = astra.copy(address = "https://example.org/v1")
+    verify(custom.uri(false).path == "/v1/completions" && "messages" !in Client.payload(custom, null, inline))
+    val catalog = Catalog.openAIModels(listOf("gpt-5.4-mini-2026-03-17", "gpt-4.1", "gpt-6.3-astra",
+        "gpt-audio", "gpt-4o-mini-tts", "gpt-image-1", "text-embedding-3-large").map { ModelInfo(it) })
+    verify(catalog.filter { it.canFill }.map { it.id }.toSet() == setOf("gpt-5.4-mini-2026-03-17", "gpt-4.1", "gpt-6.3-astra"))
+    val sse = """data: {"choices":[{"delta":{"content":"42"},"finish_reason":"stop"}]}
+        |data: [DONE]
+        |""".trimMargin()
+    val completed = Client.read(sse.byteInputStream(), astra.backend, true) {}
+    verify(completed.finished && completed.text == "42")
     verify(astra.efforts == listOf(Effort.DEFAULT, Effort.LOW, Effort.MEDIUM, Effort.HIGH, Effort.XHIGH))
     verify(!chat(astra).has("reasoning_effort"))
     val high = gpt.withEffort(Effort.XHIGH)
@@ -91,7 +178,7 @@ private fun reasoning() {
     verify(unknown.efforts == listOf(Effort.DEFAULT) && chat(unknown).has("max_tokens"))
     verify(!chat(unknown).has("reasoning_effort") && !chat(unknown).has("thinking"))
     val ollama = Endpoint(Backend.OLLAMA, Backend.OLLAMA.base, "gpt-5", "chat")
-    verify(ollama.efforts == listOf(Effort.DEFAULT) && chat(ollama).keySet() == setOf("model", "stream", "messages"))
+    verify(ollama.efforts == listOf(Effort.DEFAULT) && chat(ollama)["options"].asJsonObject["num_predict"].asInt == 4096)
 }
 
 private fun guards() {
@@ -103,6 +190,9 @@ private fun guards() {
     verify(!snapshot.matches("src/A.kt", 2, "abcd!"))
     verify(Suggestions.clean("load())", ")",) == "load()")
     verify(Suggestions.clean("    ok()\r\n    pass\n", "") == "    ok()\n    pass")
+    verify(Suggestions.clean("first()\r\n    load());\r\n    repo.lo", ");", capped = true) == "first()\n    load()")
+    verify(Suggestions.clean("loadUs", "", capped = true).isEmpty())
+    verify(Suggestions.clean("load()\n", "", capped = true) == "load()")
     verify(Suggestions.clean("```kt\ncode\n```", "").isEmpty())
     verify(Suggestions.clean("Here is the code:", "").isEmpty())
     verify(Suggestions.replacement("```kotlin\r\n    ok()\r\n```") == "    ok()")
@@ -135,6 +225,35 @@ private fun guards() {
 }
 
 private fun context() {
+    fun limit(before: String, after: String = "", python: Boolean = false) =
+        Context.build(before, after, emptyList(), python).limit
+    verify(limit("return repo.", ";") == 64)
+    verify(limit("customer2?.lo") == 64)
+    verify(limit("items[0].", python = true) == 64)
+    verify(limit("getRepo().load") == 64)
+    verify(limit("return ") == 128)
+    verify(limit("val price = 3.14") == 128)
+    verify(limit("fun sum() {\n    return a + ", "\n}") == 128)
+    verify(limit("public int sum(int x, int y) {\n    ", "\n}") == 256)
+    verify(limit("fun load() {", "}") == 256)
+    verify(limit("async def load(user_id: int) -> str:\n    ", python = true) == 256)
+    verify(limit("class IntQueue {\n    ") == 512)
+    verify(limit("// 实现队列\n    ") == 512)
+    verify(limit("/* Check both fields. */\nfun validate() {\n    ") == 512)
+    verify(limit("# 校验邮箱\n    ", python = true) == 512)
+    verify(limit("# 校验邮箱\ndef validate(email):\n    ", python = true) == 512)
+    verify(limit("# 校验邮箱\n    ", "existing()", python = true) == 128)
+    verify(limit("val url = \"https://example.org\"\n") == 128)
+    val capped = Context.build("fun sum() {\n    ", "\n}", emptyList(), false, maxTokens = 97)
+    val fixed = Context.build("repo.", ";", emptyList(), false, maxTokens = 384, adaptive = false)
+    verify(capped.limit == 97 && fixed.limit == 384)
+    verify(Context.build("repo.", "", emptyList(), false, maxTokens = 1).limit == 1)
+    verify(Context.build("repo.", "", emptyList(), false, maxTokens = 4096, adaptive = false).limit == 4096)
+    val deepSeek = Config().target(false)
+    val ollama = Profile(Backend.OLLAMA, Backend.OLLAMA.base, "coder").endpoint("fill")
+    verify(JsonParser.parseString(Client.payload(deepSeek, null, capped)).asJsonObject["max_tokens"].asInt == 97)
+    verify(JsonParser.parseString(Client.payload(ollama, null, fixed)).asJsonObject
+        .getAsJsonObject("options")["num_predict"].asInt == 384)
     val cases = listOf(
         Triple("class Screen(val repo: UserRepository) { fun load() = repo.", "data/UserRepository.kt",
             "interface UserRepository {\n fun loadUser(id: Long, source: String): User\n}"),
@@ -151,6 +270,7 @@ private fun context() {
         if (file.endsWith("java")) verify(hints.count { it.code.contains("loadUser") } == 2)
         val examples = (1..8).map { Hint("x", "repo.loadUser($it)", true, it) }
         val infill = Context.build("汉".repeat(20000) + prefix, "x".repeat(20000), hints + examples, file.endsWith("py"))
+        verify(infill.limit == 64)
         verify(infill.prefix.endsWith(prefix) && infill.prefix.contains("loadUser("))
         verify(Context.units(infill.prefix) + Context.units(infill.suffix) <= 4096)
         verify(infill.prefix.lines().count { it.contains("repo.loadUser(") } == 2)

@@ -45,6 +45,7 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
     val officialOpenAI get() = backend == Backend.COMPATIBLE && base == Backend.COMPATIBLE.base
     val efforts get() = if (backend == Backend.OPENROUTER && model.startsWith("openai/"))
         Effort.choices(Backend.COMPATIBLE, model) else Effort.choices(backend, model)
+    val fillEfforts get() = if (officialOpenAI) efforts.filterNot { it == Effort.DEFAULT } else emptyList()
     val requiresKey get() = backend == Backend.DEEPSEEK || backend == Backend.BAILIAN || backend == Backend.OPENROUTER || officialOpenAI
     val currency get() = if (backend == Backend.BAILIAN) "CNY" else "USD"
     val gptChat get() = officialOpenAI || (backend == Backend.COMPATIBLE && efforts.size > 1 &&
@@ -82,7 +83,7 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
                 require(chat) { "请独立配置支持前后缀的行内补全模型。" }
                 "/chat/completions"
             }
-            Backend.COMPATIBLE -> if (chat) "/chat/completions" else "/completions"
+            Backend.COMPATIBLE -> if (chat || officialOpenAI) "/chat/completions" else "/completions"
         }
         return URI(validatedBase() + path)
     }
@@ -104,10 +105,11 @@ data class Snapshot(val file: String, val stamp: Long, val text: String, val sta
 
 object Suggestions {
     // Trim overlap with existing code at the cursor, including a closing delimiter.
-    fun clean(raw: String, suffix: String): String {
+    fun clean(raw: String, suffix: String, capped: Boolean = false): String {
         if (raw.isBlank() || raw.contains("```") || raw.contains("<think>")) return ""
         if (Regex("""(?i)^\s*(?:here(?:'s| is) (?:the|an?) |sure[!,]|以下是|这段代码|建议使用|可以这样)""").containsMatchIn(raw)) return ""
-        val text = raw.replace("\r\n", "\n").trimEnd()
+        val complete = if (capped) raw.substringBeforeLast('\n', "") else raw
+        val text = complete.replace("\r\n", "\n").trimEnd()
         val max = minOf(512, text.length, suffix.length)
         for (n in max downTo 1) {
             if (text.regionMatches(text.length - n, suffix, 0, n) &&

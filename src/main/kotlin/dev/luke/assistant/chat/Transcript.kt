@@ -162,7 +162,7 @@ internal class TranscriptScroll(timeline: Stack) : JBScrollPane(timeline) {
 internal fun copyText(text: String) = CopyPasteManager.getInstance().setContents(StringSelection(text))
 
 internal val tint = JBColor(0xE7F0FE, 0x253451)
-private val inlineTint = JBColor(0xE9EBF0, 0x32353C)
+internal val inlineTint = JBColor(0xE9EBF0, 0x32353C)
 private val muted = JBColor(0x565D6B, 0xACB1BE)
 
 internal class RoundedPanel(private val radius: Int, private val fill: () -> Color) : JPanel(BorderLayout()) {
@@ -189,18 +189,75 @@ private fun JTextPane.spaceLines(factor: Float) {
     styledDocument.setParagraphAttributes(0, document.length, style, false)
 }
 
-internal fun Stack.question(prompt: String, edit: Boolean) {
+internal fun sourceStyle(target: String) = SimpleAttributeSet().apply {
+    addAttribute("source", target)
+    StyleConstants.setForeground(this, JBUI.CurrentTheme.Link.Foreground.ENABLED)
+    StyleConstants.setUnderline(this, true)
+}
+
+internal fun JTextPane.navigateSources(jump: (String, Int) -> Unit) {
+    val listener = object : MouseAdapter() {
+        fun link(e: MouseEvent) = styledDocument.getCharacterElement(viewToModel2D(e.point)).attributes.getAttribute("source") as? String
+        override fun mouseMoved(e: MouseEvent) {
+            cursor = Cursor.getPredefinedCursor(if (link(e) == null) Cursor.TEXT_CURSOR else Cursor.HAND_CURSOR)
+        }
+        override fun mouseClicked(e: MouseEvent) {
+            if (!SwingUtilities.isLeftMouseButton(e) || e.clickCount != 1) return
+            val name = link(e) ?: return
+            jump(name.substringBeforeLast(':',name), name.substringAfterLast(':').toIntOrNull() ?: 1)
+        }
+    }
+    addMouseListener(listener)
+    addMouseMotionListener(listener)
+}
+
+private fun sourcePattern(files: List<String>): Regex? {
+    if (files.isEmpty()) return null
+    val paths = files.distinct().sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) }
+    return Regex("""($paths)[:#]([1-9]\d*)(?:-\d+)?""")
+}
+
+private fun compactLinks(spans: List<Span>, link: Regex?): List<Span> {
+    if (link == null) return spans
+    return buildList {
+        for (span in spans) {
+            var offset = 0
+            for (hit in link.findAll(span.text)) {
+                val path = hit.groupValues[1]
+                val line = hit.groupValues[2].toIntOrNull() ?: continue
+                if (offset < hit.range.first) add(span.copy(text = span.text.substring(offset, hit.range.first)))
+                add(span.copy(text = hit.value.substringAfterLast('/'), link = "$path:$line"))
+                offset = hit.range.last + 1
+            }
+            if (offset == 0) add(span)
+            else if (offset < span.text.length) add(span.copy(text = span.text.substring(offset)))
+        }
+    }
+}
+
+internal fun Stack.question(project: Project, prompt: String, edit: Boolean, files: List<String>, jump: (String, Int) -> Unit) {
+    val blocks = if ('|' in prompt && "---" in prompt) parseReply(prompt) else emptyList()
+    val body = if (blocks.any { it is ReplyBlock.TableRow })
+        ReplyView(project, files, jump).apply { show(blocks) }.panel
+    else messagePane().apply {
+        for (span in compactLinks(listOf(Span(prompt)), sourcePattern(files))) {
+            styledDocument.insertString(document.length, span.text, span.link?.let(::sourceStyle))
+        }
+        spaceLines(0.22f)
+        if (files.isNotEmpty()) navigateSources(jump)
+    }
     val bubble = RoundedPanel(12) { tint }.apply {
         border = JBUI.Borders.empty(8, 12, 9, 12)
         add(JLabel(if (edit) "你 · 编辑" else "你").apply {
-            font = JBFont.small().asBold()
+            font = JBFont.label().asBold()
             foreground = JBColor(0x285CAC, 0xA9C9FF)
             border = JBUI.Borders.emptyBottom(4)
         }, BorderLayout.NORTH)
-        add(messagePane().apply { text = prompt; spaceLines(0.22f) })
+        add(body)
     }
     val metrics = bubble.getFontMetrics(UIUtil.getLabelFont())
-    val preferred = prompt.lineSequence().maxOf { metrics.stringWidth(it) } + JBUI.scale(30)
+    val preferred = if (body is JTextPane) body.text.lineSequence().maxOf { metrics.stringWidth(it) } + JBUI.scale(30)
+        else Int.MAX_VALUE
     row(object : JPanel(BorderLayout()) {
         override fun getInsets(): Insets = Insets(0, maxOf(JBUI.scale(26), width - maxOf(preferred, JBUI.scale(88))), 0, 0)
     }.apply {
@@ -214,7 +271,7 @@ internal fun Stack.assistant(model: String, complete: Boolean = true): JLabel {
     row(JPanel(BorderLayout(8, 0)).apply {
         isOpaque = false
         add(JLabel("CodeTwill", IconLoader.getIcon("/icons/assistant.svg", ChatPanel::class.java), SwingConstants.LEFT).apply {
-            font = font.deriveFont(Font.BOLD)
+            font = JBFont.label().asBold()
             iconTextGap = JBUI.scale(6)
         }, BorderLayout.WEST)
         add(detail.apply {
@@ -229,12 +286,17 @@ internal fun Stack.assistant(model: String, complete: Boolean = true): JLabel {
 internal class ReplyView(private val project: Project, private var files: List<String>, private val jump: (String, Int) -> Unit) {
     val panel = Stack()
     private var previous = emptyList<ReplyBlock>()
+    private var links = sourcePattern(files)
 
     private var lastCode: CodeView? = null
     private var lastText: JTextPane? = null
 
     fun show(blocks: List<ReplyBlock>, sources: List<String> = files) {
-        files = sources
+        if (files != sources) {
+            files = sources
+            links = sourcePattern(sources)
+            previous = emptyList()
+        }
         var common = 0
         while (common < minOf(previous.size, blocks.size) && previous[common] == blocks[common]) common++
         if (common == blocks.size && common == previous.size) return
@@ -281,7 +343,7 @@ internal class ReplyView(private val project: Project, private var files: List<S
         panel.repaint()
     }
 
-    private fun tableRow(row: ReplyBlock.TableRow) = JPanel(GridLayout(1, 0)).apply {
+    fun tableRow(row: ReplyBlock.TableRow, compact: Boolean = false) = JPanel(GridLayout(1, 0)).apply {
         isOpaque = row.header
         background = inlineTint
         val rule = JBColor(0xDADFE6, 0x41454D)
@@ -289,7 +351,7 @@ internal class ReplyView(private val project: Project, private var files: List<S
         row.cells.forEachIndexed { i, spans ->
             add(prose(ReplyBlock.Prose(spans, 0, false, "", 0)).apply {
                 border = JBUI.Borders.compound(JBUI.Borders.customLine(rule, 0, if (i == 0) 0 else 1, 0, 0),
-                    JBUI.Borders.empty(5, 8))
+                    if (compact) JBUI.Borders.empty(2, 5) else JBUI.Borders.empty(5, 8))
             })
         }
     }
@@ -300,20 +362,18 @@ internal class ReplyView(private val project: Project, private var files: List<S
         val size = pane.font.size + when (b.heading) { 1 -> 4; 2 -> 2; else -> 0 }
         fun source(start: Int, length: Int, target: String) {
             if (target.substringBeforeLast(':', target) !in files) return
-            val attr = SimpleAttributeSet()
-            attr.addAttribute("source", target)
-            StyleConstants.setForeground(attr, JBUI.CurrentTheme.Link.Foreground.ENABLED)
-            StyleConstants.setUnderline(attr, true)
-            doc.setCharacterAttributes(start, length, attr, false)
+            doc.setCharacterAttributes(start, length, sourceStyle(target), false)
         }
+        val previousSpans = compactLinks(old, links)
+        val spans = compactLinks(b.spans, links)
         var shared = 0
         var offset = 0
-        while (shared < minOf(old.size, b.spans.size) && old[shared] == b.spans[shared]) {
-            offset += old[shared++].text.length
+        while (shared < minOf(previousSpans.size, spans.size) && previousSpans[shared] == spans[shared]) {
+            offset += previousSpans[shared++].text.length
         }
         if (doc.length > offset) doc.remove(offset, doc.length - offset)
-        for (i in shared until b.spans.size) {
-            val span = b.spans[i]
+        for (i in shared until spans.size) {
+            val span = spans[i]
             val style = SimpleAttributeSet()
             StyleConstants.setBold(style, span.bold)
             StyleConstants.setItalic(style, span.italic)
@@ -327,28 +387,11 @@ internal class ReplyView(private val project: Project, private var files: List<S
             if (span.link != null || span.code) source(start, span.text.length, span.link ?: span.text)
         }
         pane.spaceLines(if (b.heading > 0) 0.12f else 0.25f)
-        if (files.isNotEmpty()) {
-            for (match in pathLine.findAll(pane.text)) source(match.range.first, match.value.length, match.value)
-        }
     }
 
     private fun prose(b: ReplyBlock.Prose, pane: JTextPane = messagePane()): JComponent {
         writeText(pane, b)
-        if (files.isNotEmpty()) {
-            val doc = pane.styledDocument
-            val listener = object : MouseAdapter() {
-                fun link(e: MouseEvent) = doc.getCharacterElement(pane.viewToModel2D(e.point)).attributes.getAttribute("source") as? String
-                override fun mouseMoved(e: MouseEvent) {
-                    pane.cursor = Cursor.getPredefinedCursor(if (link(e) == null) Cursor.TEXT_CURSOR else Cursor.HAND_CURSOR)
-                }
-                override fun mouseClicked(e: MouseEvent) {
-                    val name = link(e) ?: return
-                    jump(name.substringBeforeLast(':',name), name.substringAfterLast(':').toIntOrNull() ?: 1)
-                }
-            }
-            pane.addMouseListener(listener)
-            pane.addMouseMotionListener(listener)
-        }
+        if (files.isNotEmpty()) pane.navigateSources(jump)
         if (b.depth == 0 && !b.quote) return pane
         return JPanel(BorderLayout(7,0)).apply {
             isOpaque = false
@@ -371,9 +414,6 @@ internal class ReplyView(private val project: Project, private var files: List<S
         }
     }
 
-    companion object {
-        private val pathLine = Regex("""[\p{L}\w./-]+\.\w+:\d+""")
-    }
 }
 
 private class CodeView(private val project: Project, block: ReplyBlock.Code) {

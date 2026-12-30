@@ -7,7 +7,7 @@ import kotlinx.coroutines.*
 import java.nio.file.Files
 
 data class TaskResult(val text: String, val files: List<String>, val proposal: Proposal?, val complete: Boolean,
-                      val rounds: Int = 0, val reads: Int = 0, val title: String? = null)
+                      val rounds: Int = 0, val reads: Int = 0, val title: String? = null, val compressed: Boolean = false)
 
 class AssistantTask(private val project: Project, private val endpoint: Endpoint, private val editing: Boolean,
                     private val newSession: Boolean = false, private val rates: TokenRates? = null,
@@ -96,10 +96,12 @@ Use only IDs assigned by read_file or attachments. Paths are project-relative. U
             val piece = search.excerpt(it.file, 1, 200, minOf(2400, 8000 / context.size), it)
             if (it.file == focused) "当前文件 @current\n" + piece else piece
         }.toMutableList()
-        val previous = history.takeLast(4).takeLastWhile { it.service == endpoint.base && it.complete && it.edit == editing }
-        val priorFiles = previous.flatMap { it.files }.distinct().filter { path ->
-            !path.startsWith("/") && Privacy(files.root, policy.exclusions).allows(files.root.resolve(path))
+        val privacy = Privacy(files.root, policy.exclusions)
+        val permitted = mutableMapOf<String, Boolean>()
+        val messages = Messages(history, endpoint, editing, settings().window(endpoint)) { path ->
+            permitted.getOrPut(path) { !path.startsWith("/") && privacy.allows(files.root.resolve(path)) }
         }
+        val priorFiles = messages.history.flatMap { it.files }.distinct()
         if (priorFiles.isNotEmpty()) {
             refs += "前文涉及文件 " + priorFiles.take(12).joinToString()
             search.disclosed.addAll(priorFiles)
@@ -119,7 +121,8 @@ Use only IDs assigned by read_file or attachments. Paths are project-relative. U
         }
         fun result(answer: String, proposal: Proposal? = null, stop: String? = null): TaskResult {
             trace.outcome = stop ?: if (!editing) "completed" else if (proposal == null) "no_edits" else "proposed"
-            return TaskResult(answer, search.disclosed.toList(), proposal, stop == null, trace.rounds, search.read.size, title)
+            return TaskResult(answer, search.disclosed.toList(), proposal, stop == null, trace.rounds,
+                search.read.size, title, messages.compressed)
         }
         fun limit(reason: String, stop: String): TaskResult {
             val paths = search.read.values.map { it.path }.ifEmpty { search.disclosed.toList() }
@@ -127,22 +130,37 @@ Use only IDs assigned by read_file or attachments. Paths are project-relative. U
             val details = if (found.isEmpty()) "尚未找到相关文件。" else "已定位到 $found。"
             return result("$reason$details\n目前的信息还不足，请补充具体模块、符号或预期行为。", stop = stop)
         }
-        repeat(maxRounds) { round ->
+        suspend fun validateContext() {
             ensureActive()
             checkPolicy()
             val fresh = Privacy(files.root, policy.exclusions)
             if (search.disclosed.any { !fresh.allows(files.root.resolve(it)) }) throw ServiceProblem("上下文已被排除或移动。")
             if (search.read.values.any { it.target.document.modificationStamp != it.target.snap.stamp ||
                     !it.target.file.isValid || DiskVersion.of(it.target.file) != it.target.disk }) throw ServiceProblem("项目文件已变化，请重试。")
+        }
+        suspend fun summarize(turns: List<Turn>, output: Int): String {
+            progress("正在压缩较早的对话…")
+            val reply = trace.request(turns, output) { firstToken ->
+                Client.stream(endpoint, key, turns = turns, outputLimit = output) { firstToken() }
+            }
+            if (!reply.finished || reply.text.isBlank()) throw ServiceProblem("对话摘要不完整，请重试或调大上下文长度。")
+            validateContext()
+            return reply.text
+        }
+        repeat(maxRounds) {
+            if (trace.rounds >= maxRounds) return@repeat
+            validateContext()
             val nameTurn = newSession && title == null
-            val system = instructions + (if (nameTurn) naming else "") + correction +
-                if (round == maxRounds - 1) "\nFinal turn. Do not request tools." else ""
-            val turns = Messages.plan(previous, endpoint, search.disclosed.toList(), prompt, refs, system, editing)
+            val system = instructions + (if (nameTurn) naming else "") + correction
+            val planned = messages.plan(prompt, refs, system, if (trace.rounds < maxRounds - 1) ::summarize else null)
+            val round = trace.rounds
+            val turns = if (round == maxRounds - 1)
+                listOf(Turn("system", system + "\nFinal turn. Do not request tools.")) + planned.drop(1) else planned
             val stage = if (correction.isNotEmpty()) "正在纠正回复…"
                 else if (endpoint.thinking) "思考中（${endpoint.effort.label}）…"
                 else if (round == 0) "分析需求…" else "已读 " + search.read.size + " 个文件，正在分析…"
             correction = ""
-            progress("第 ${round + 1} 轮 · $stage")
+            progress((if (messages.compressed) "上下文已压缩 · " else "") + "第 ${round + 1} 轮 · $stage")
             val pending = StringBuilder()
             val sources = search.disclosed.toList()
             fun body(raw: String, streaming: Boolean): String {
@@ -157,8 +175,8 @@ Use only IDs assigned by read_file or attachments. Paths are project-relative. U
                 title = heading
                 return content
             }
-            val reply = trace.request(turns, endpoint.outputLimit) { firstToken ->
-                Client.stream(endpoint, key, turns = turns) { part ->
+            val reply = trace.request(turns, messages.output) { firstToken ->
+                Client.stream(endpoint, key, turns = turns, outputLimit = messages.output) { part ->
                     firstToken()
                     if (!editing) {
                         pending.append(part)
@@ -248,7 +266,6 @@ Use only IDs assigned by read_file or attachments. Paths are project-relative. U
                 progress((if (call.name == "read_file") "阅读 " else "搜索 ") + call.query.take(72))
                 val value = trace.tool(call.name) { search.execute(call, focused) }
                 val chunk = "Tool ${call.name} (${call.query})\n$value"
-                if (Context.units((refs + batch + chunk + system + prompt).joinToString("\n\n")) > 15800) return@withContext limit("已达到上下文上限。", "context_limit")
                 batch += chunk
             }
             if (batch.isEmpty()) return@withContext limit("没有新的检索线索。", "no_progress")

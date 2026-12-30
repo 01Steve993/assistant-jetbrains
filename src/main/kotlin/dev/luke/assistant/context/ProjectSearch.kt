@@ -2,6 +2,7 @@ package dev.luke.assistant
 
 import com.google.gson.JsonObject
 import com.intellij.openapi.application.readAction
+import com.intellij.openapi.editor.Document
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.DumbService
 import com.intellij.openapi.project.IndexNotReadyException
@@ -14,8 +15,18 @@ import com.intellij.util.Processor
 import kotlinx.coroutines.*
 
 data class Hit(val file: VirtualFile, val path: String, val line: Int = 1, val excerpt: String = "")
-data class Attachment(val file: VirtualFile, val range: IntRange? = null, val version: Long? = null) {
-    val label get() = file.name + if (range == null) "" else " · 选区"
+data class Attachment(val file: VirtualFile, val range: IntRange? = null, val version: Long? = null,
+                      val lines: IntRange? = null) {
+    val suffix get() = lines?.let { if (it.first == it.last) "#${it.first}" else "#${it.first}-${it.last}" }.orEmpty()
+    val label get() = file.name + suffix
+
+    companion object {
+        fun selection(file: VirtualFile, doc: Document, start: Int, end: Int): Attachment {
+            val first = doc.getLineNumber(start) + 1
+            val last = doc.getLineNumber(end - 1) + 1
+            return Attachment(file, start until end, doc.modificationStamp, first..last)
+        }
+    }
 }
 data class Source(val id: String, val path: String, val target: Target) {
     val ranges = mutableListOf<IntRange>()
@@ -196,7 +207,7 @@ class ProjectSearch(private val files: ProjectFiles) {
         src.ranges += range
         disclosed += path
         val row = snap.text.take(start).count { it == '\n' } + 1
-        val last = row + piece.count { it == '\n' }
+        val last = row + piece.removeSuffix("\n").count { it == '\n' }
         inspected.getOrPut(path) { mutableListOf() } += row..last
         return "${src.id} $path L$row-L$last" +
             (if (start + piece.length < snap.text.length) "（节选）" else "") + "\n" + piece

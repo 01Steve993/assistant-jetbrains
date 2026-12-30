@@ -4,13 +4,19 @@ Effective December 26, 2026 · 2026 年 12 月 26 日生效
 
 Addendum for 0.4.2 · 0.4.2 补充说明 · 2026-12-28
 
+Local development changes for 0.4.8 · 0.4.8 本地开发版变动
+
 ## English
 
 **Who handles your information.** CodeTwill is maintained by 01Steve993. It runs in the IDE and sends requests directly to the inference endpoints you configure. The maintainer operates no inference relay and receives no project code, credentials, prompts, usage analytics or telemetry from the plugin. Providers may process network metadata, requests and responses under their own terms and retention policies, and may charge for usage. Check your provider and your organization's code-sharing rules before enabling the plugin.
 
 **Setup and control.** Supplying an API key or selecting a provider can request a model list from the indicated endpoint. This uses the credential when required, without project code. Model discovery can also run when you open settings or the configured sidebar. Manual connection tests send synthetic examples. Sending project content requires explicit permission, including after upgrading from Assistant. Consent is IDE-wide, including new projects. Revoke it under Settings → Tools → CodeTwill, or restrict individual projects under CodeTwill · 项目隐私. Editing service addresses clears the consent checkbox. Revocation prevents new code requests but cannot recall data already sent.
 
-**Project data.** With consent, inline completion can automatically send text before and after the caret, relative paths and related declarations or examples as you type. Chat and edit requests may include your question, selected text, the active file, pinned files, recently relevant conversation turns, and code discovered by local project searches. These may contain personal data, secrets or unsaved changes. The plugin does not upload the entire repository as a background task. File filters cannot detect every secret. To exclude a whole project, put an empty `.noai` in its root before enabling requests. Use `.aiignore`, `.gitignore` or project settings for more granular exclusions. Do not paste sensitive material in prompts.
+**Project data.** With consent, inline completion can automatically send text before and after the caret, relative paths and related declarations or examples as you type. Chat and edit requests may include your question, selected text, the active file, pinned files, conversation history and summaries, and code discovered by local project searches. These may contain personal data, secrets or unsaved changes. The plugin does not upload the entire repository as a background task. File filters cannot detect every secret. To exclude a whole project, put an empty `.noai` in its root before enabling requests. Use `.aiignore`, `.gitignore` or project settings for more granular exclusions. Do not paste sensitive material in prompts.
+
+**Pasting.** When copying in an IDE editor, CodeTwill can attach a process-local reference to the document, version and selection offsets. The reference contains no extra source text or path. Pasting checks the original text or a matching active selection or unique snippet. When a permitted selection matches, the composer can display a filename and line numbers. The prompt and saved conversation include the project-relative path to distinguish files with the same name. Sending reads the selected snippet under the usual project rules. Other pasted text becomes part of the prompt and can appear in local history. Tables are sent as Markdown.
+
+**Automatic compression.** Only contiguous completed turns from the same mode and service address with permitted file paths are eligible. Long conversations may send older turns and the previous summary to the selected model for an update. This can add one billable request within the six-request task limit. Summaries are reused in memory for the same model. Oversized summaries are discarded in favor of local excerpts. Local history retains the original conversation. Search excerpts are shortened locally.
 
 **Storage and deletion.** The IDE credential store manages API keys. Delete a key in settings for the corresponding endpoint. Model preferences are stored locally, and discovery results are cached in memory for 15 minutes. Chat history is unencrypted local JSON in the IDE system directory under `assistant/`. It can contain prompts, replies, relative paths, service addresses and embedded code. Delete conversations in the sidebar. Removing the plugin may leave local settings or history in place. Contact your model provider about data it has received.
 
@@ -40,13 +46,15 @@ CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经�
 
 问答和编辑在发送或重试时会自动附加当前编辑器中符合隐私规则的文本文件片段，即使问题没有提及该文件。仅切换编辑器不会触发聊天请求。自动附加限于已加载的本地项目文本，文件最多 800,000 字节，文档最多 200,000 个字符。默认从第一行读取，最多 200 行，并受上下文预算限制。手动添加同一文件的选区将替代本轮自动片段，后续模型仍可按需检索允许的其他片段。
 
-问答和编辑均可根据需要从项目中查找文件、搜索文本、查找符号声明和引用、读取部分行。工具只在本机运行，反馈给当前模型的结果可能包含项目相对路径、行号、未保存代码、声明和调用片段。手动添加的选区和文件优先提供给模型，附件也可能成为编辑目标。单个提案最多涉及 12 个文件，最多调用模型 6 轮，每轮约 16,000 个估算输入 token。多轮会重复发送上下文并可能分别计费。
+问答和编辑均可根据需要从项目中查找文件、搜索文本、查找符号声明和引用、读取部分行。工具只在本机运行，反馈给当前模型的结果可能包含项目相对路径、行号、未保存代码、声明和调用片段。手动添加的选区和文件优先提供给模型，附件也可能成为编辑目标。单个提案最多涉及 12 个文件，最多调用模型 6 轮，每轮按模型的上下文预算组织输入和输出。多轮会重复发送上下文并可能分别计费。
 
 问答只读。编辑时自动检索获得的文件标识仅在本轮有效，文本修改依赖已读取的原文范围。创建、重命名、移动和删除需要审阅，删除额外确认。未明确采纳的提案不会写入。每轮请求和实际应用时均复查隐私规则。不运行终端命令。
 
 模型选择器在用户输入密钥后、或打开已配置的侧栏与设置时请求服务商的模型列表。仅发送该地址所需的认证信息，不附带项目代码。成功列表在本机内存缓存 15 分钟。不会轮询所有模型发起计费生成测试。模型的“未验证”标记表示无法从元数据判断前后缀补全能力。
 
-上下文仅续传相同模式和服务地址下近期完整且仍符合路径检查的消息，最多四轮。用户粘贴的内容无法自动判断来源。停用不会撤回已发出的数据。
+上下文仅续传相同模式和服务地址下连续、完整且仍符合路径检查的消息。长会话可能向所选模型发送较早的对话和上次摘要来更新摘要，计入每次任务 6 轮上限并可能产生费用。每个任务至多一次摘要请求。摘要只在内存中供同一模型复用。摘要过长时改用本地摘录，本地历史保留原文。检索片段在本机精简。停用不会撤回已发出的数据。
+
+在 IDE 内复制代码时，插件可以附加仅限进程内使用的文档弱引用、版本和选区位置，不附加文件路径或额外代码。粘贴时会在本机校验来源和原文，缺少来源时可匹配当前选区或唯一代码片段。内容相同且允许引用时，输入框显示文件名和行号。发送时按选区规则读取代码，问题和本地历史中保留项目相对路径以区分同名文件。其他粘贴内容按问题原文处理，无法可靠识别来源，可能保存在本地历史中。表格按 Markdown 文本发送，字体和颜色仅在本地显示。请勿粘贴敏感信息。
 
 ## 0.4.2 新增的数据处理
 

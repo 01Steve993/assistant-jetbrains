@@ -1,6 +1,7 @@
 package sandbox
 
 import com.intellij.openapi.project.Project
+import com.intellij.openapi.components.service
 import dev.luke.assistant.*
 import java.io.File
 
@@ -8,6 +9,37 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     fun task(edit: Boolean, limit: Int = 6) = AssistantTask(project, settings().target(true), edit,
         newSession = true, maxRounds = limit, rates = PriceFields("1", "2", "0.5").rates())
     suspend fun AssistantTask.ask(prompt: String) = run(prompt, emptyList(), emptyList(), null, {}, {})
+
+    val saved = settings()
+    val endpoint = saved.target(true)
+    val past = List(9) { i ->
+        Exchange("Keep rule $i", "old padding ".repeat(112), endpoint.base, endpoint.model, emptyList(), false, true)
+    } + Exchange("Most recent", "Plan B", endpoint.base, endpoint.model, emptyList(), false, true)
+    try {
+        service<Settings>().loadState(saved.withWindow(endpoint, 4096))
+        val first = task(false)
+        val compressed = first.run("Check memory", past, emptyList(), null, {}, {})
+        check(compressed.complete && compressed.compressed && compressed.rounds == 2)
+        check(first.metrics().traces.size == 2 && first.metrics().cost != null)
+        val reused = task(false).run("Check memory again", past, emptyList(), null, {}, {})
+        check(reused.complete && reused.compressed && reused.rounds == 1)
+        check(past.first().answer == "old padding ".repeat(112))
+        val retry = task(false)
+        val interrupted = runCatching {
+            retry.run("Check memory", past.map { it.copy(prompt = "truncated-edit " + it.prompt) }, emptyList(), null, {}, {})
+        }.exceptionOrNull()
+        check(interrupted is ServiceProblem && retry.metrics().rounds == 1)
+        val blocked = past + past.last().copy(files = listOf(".env")) + past.last()
+        val filtered = task(false).run("Check history privacy", blocked, emptyList(), null, {}, {})
+        check(filtered.complete && !filtered.compressed && filtered.rounds == 1)
+        report.appendText("PASS incomplete summaries stop, excluded history blocks reuse of an older digest\n")
+        val failure = task(false)
+        val tooBig = runCatching { failure.ask("超长问题".repeat(2000)) }
+        check(tooBig.exceptionOrNull() is ServiceProblem && failure.metrics().rounds == 0)
+        report.appendText("PASS context summary, billed request, reuse, original history and oversized prompt guard\n")
+    } finally {
+        service<Settings>().loadState(saved)
+    }
 
     val search = ProjectSearch(files)
     val paths = search.execute(ToolCall("search_files", "users.py"))

@@ -4,6 +4,9 @@ import com.intellij.codeInsight.inline.completion.InlineCompletion
 import com.intellij.codeInsight.inline.completion.InlineCompletionEvent
 import com.intellij.codeInsight.inline.completion.editor.InlineCompletionEditorType
 import com.intellij.codeInsight.inline.completion.session.InlineCompletionContext
+import com.intellij.codeInsight.lookup.LookupArranger
+import com.intellij.codeInsight.lookup.LookupElementBuilder
+import com.intellij.codeInsight.lookup.LookupManager
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.editor.Editor
@@ -42,8 +45,23 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
     report.appendText("PASS native document-change trigger and debounce\n")
     handler.cancel()
     check(editor.document.text == before)
-    show(false)
-    WriteCommandAction.runWriteCommandAction(editor.project) { handler.insert() }
+    val manager = LookupManager.getInstance(checkNotNull(editor.project))
+    val lookup = manager.createLookup(editor, arrayOf(LookupElementBuilder.create("loadUser")), "",
+        LookupArranger.DefaultArranger())
+    try {
+        check(LookupManager.getActiveLookup(editor) === lookup)
+        show(true)
+        check(LookupManager.getActiveLookup(editor) === lookup)
+        handler.cancel()
+        check(editor.document.text == before)
+        show(false)
+        check(LookupManager.getActiveLookup(editor) === lookup)
+        report.appendText("PASS automatic and manual suggestions with an active IDE lookup\n")
+        WriteCommandAction.runWriteCommandAction(editor.project) { handler.insert() }
+        check(LookupManager.getActiveLookup(editor) == null)
+    } finally {
+        LookupManager.getActiveLookup(editor)?.hideLookup(true)
+    }
     check(editor.document.text == before.take(offset) + "load()" + before.drop(offset))
     if (installed) InlineCompletion.remove(editor)
     life.cancel()

@@ -9,11 +9,19 @@ import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
 
-data class ModelInfo(val id: String, val name: String = id, val fim: Boolean? = null, val tariff: Tariff? = null) {
+data class ModelInfo(val id: String, val name: String = id, val fim: Boolean? = null, val tariff: Tariff? = null,
+                     val chatFill: Boolean = false) {
+    val canFill get() = fim != false || chatFill
     override fun toString() = name
 }
 
 object Catalog {
+    // /models also contains embeddings, images, audio and other non-chat endpoints.
+    private val textModel = Regex("""(?:gpt-\d+(?:\.\d+)?o?|o\d+)(?:-(?:mini|nano|astra|sol|terra|luna|turbo|chat|latest))*(?:-\d{4}-\d{2}-\d{2})?""")
+    fun openAIModels(entries: List<ModelInfo>) = entries
+        .sortedByDescending { Effort.choices(Backend.COMPATIBLE, it.id).size > 1 }
+        .map { it.copy(fim = false, chatFill = textModel.matches(it.id)) }
+
     private data class Entry(val fingerprint: List<Byte>, val at: Long, val list: List<ModelInfo>)
     private val cache = mutableMapOf<String, Entry>()
     private val lock = Mutex()
@@ -104,10 +112,7 @@ object Catalog {
                 number++
             } while (true)
             val entries = pages.distinctBy { it.id }
-            val choices = if (e.officialOpenAI) entries
-                .sortedByDescending { Effort.choices(e.backend, it.id).size > 1 }
-                .map { it.copy(fim = it.fim ?: false) }
-                else entries
+            val choices = if (e.officialOpenAI) openAIModels(entries) else entries
             ensureActive()
             cache[cacheKey] = Entry(fingerprint, System.nanoTime(), choices)
             choices

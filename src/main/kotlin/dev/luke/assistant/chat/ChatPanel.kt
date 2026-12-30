@@ -32,6 +32,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.awt.*
 import javax.swing.*
+import javax.swing.text.DefaultStyledDocument
+import javax.swing.text.StyledDocument
 
 class ChatFactory : ToolWindowFactory {
     override fun createToolWindowContent(project: Project, toolWindow: ToolWindow) {
@@ -78,7 +80,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private var session = Conversation()
     private var task: Job? = null
     private var ready = false
-    private data class Draft(val text: String, val attachments: List<Attachment>)
+    private data class Draft(val document: StyledDocument, val attachments: List<Attachment>)
     private val drafts = mutableMapOf<String, Draft>()
     private val attachments = mutableListOf<Attachment>()
     private var focused: VirtualFile? = null
@@ -91,17 +93,12 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private val transcript = TranscriptScroll(timeline)
     private var lastTurnStart = 0
     private val chips = Stack()
-    private val input = JBTextArea(2, 1).apply {
-        lineWrap = true
-        wrapStyleWord = true
-        border = JBUI.Borders.empty(7, 8)
-        accessibleContext.accessibleName = "输入问题或修改需求"
-    }
+    private val input = Composer(project, ::copiedSelection, ::jump)
     private val inputScroll = JBScrollPane(input).apply {
         border = JBUI.Borders.empty()
         isOpaque = false
         viewport.isOpaque = false
-        input.isOpaque = false
+        horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
     }
     private val status = JLabel().apply { foreground = UIUtil.getContextHelpForeground() }
     private val modes = ModeTabs(::selectMode)
@@ -152,7 +149,16 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 service<Settings>().loadState(current.copy(editModels = current.editModels - endpoint.base))
             }
         }
-        if (endpoint.model.isNotBlank()) popup.add("自定义模型单价…").addActionListener { showPrices(this, endpoint) }
+        if (endpoint.model.isNotBlank()) {
+            popup.add("当前模型上下文长度…").addActionListener {
+                val entry = JOptionPane.showInputDialog(this, "${endpoint.model} 的上下文长度（Token，含回复预留）\n长会话自动摘要可能产生模型费用。",
+                    config.window(endpoint)) ?: return@addActionListener
+                val size = entry.trim().toIntOrNull()
+                if (size == null || size !in Context.windowLimits) notice("上下文长度应在 ${Context.windowLimits} 之间。")
+                else service<Settings>().loadState(settings().withWindow(endpoint, size))
+            }
+            popup.add("自定义模型单价…").addActionListener { showPrices(this, endpoint) }
+        }
         popup.add("只读 MCP 服务…").addActionListener { showMcpDialog(project, this, scope) }
         popup.add("补全状态").addActionListener { notice(project.service<InlineState>().last) }
         popup.add("删除会话…").addActionListener { deleteSession() }
@@ -213,16 +219,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         footer.add(composer)
         footer.add(status, BorderLayout.SOUTH)
         add(footer, BorderLayout.SOUTH)
-        input.document.onChange {
-            SwingUtilities.invokeLater {
-                send.repaint()
-                val lineHeight = input.getFontMetrics(input.font).height
-                val padding = input.insets.top + input.insets.bottom
-                val h = (input.preferredSize.height - padding).coerceIn(2 * lineHeight, 8 * lineHeight)
-                inputScroll.preferredSize = Dimension(1, h + padding)
-                inputScroll.revalidate()
-            }
-        }
+        input.addComponentListener(object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = sizeInput()
+        })
         input.addInputMethodListener(object : InputMethodListener {
             override fun caretPositionChanged(event: InputMethodEvent) {}
             override fun inputMethodTextChanged(event: InputMethodEvent) {
@@ -238,6 +237,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         for (mask in listOf(0,KeyEvent.CTRL_DOWN_MASK,KeyEvent.META_DOWN_MASK))
             key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, mask),"send") { if (task == null) start() }
         key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER,KeyEvent.SHIFT_DOWN_MASK),"newline") { input.replaceSelection("\n") }
+        for (mask in listOf(KeyEvent.CTRL_DOWN_MASK, KeyEvent.META_DOWN_MASK))
+            key(KeyStroke.getKeyStroke(KeyEvent.VK_V, mask), "paste") { input.paste() }
         key(KeyStroke.getKeyStroke('@'),"mention") {
             if (input.caretPosition == 0 || input.text[input.caretPosition - 1].isWhitespace()) search()
             else input.replaceSelection("@")
@@ -282,8 +283,28 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             }
         }
     }
+    private var inputUpdatePending = false
+    private fun inputChanged() {
+        if (inputUpdatePending) return
+        inputUpdatePending = true
+        SwingUtilities.invokeLater {
+            inputUpdatePending = false
+            input.refreshReferences()
+            sizeInput()
+        }
+    }
+    private fun sizeInput() {
+        send.repaint()
+        val line = input.getFontMetrics(input.font).height
+        val padding = input.insets.top + input.insets.bottom
+        val height = (input.preferredSize.height - padding).coerceIn(2 * line, 8 * line) + padding
+        if (inputScroll.preferredSize.height != height) {
+            inputScroll.preferredSize = Dimension(1, height)
+            inputScroll.parent.revalidate()
+        }
+    }
     private fun updateHint() {
-        input.emptyText.text = if (session.editing) "描述要修改的功能，自动查找相关文件…" else "询问项目，或用 @ 引用文件…"
+        input.hint = if (session.editing) "描述要修改的功能，自动查找相关文件…" else "询问项目，或用 @ 引用文件…"
     }
     private fun updateModel() {
         val c = settings()
@@ -359,7 +380,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun switch(item: Conversation) {
         if (session in sessions) {
             if (item === session) return
-            if (input.text.isNotEmpty() || attachments.isNotEmpty()) drafts[session.id] = Draft(input.text, attachments.toList())
+            if (input.document.length > 0 || attachments.isNotEmpty()) drafts[session.id] = Draft(input.styledDocument, attachments.toList())
         }
         transcript.stopFollowing()
         sessions.remove(item)
@@ -368,7 +389,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         session = item
         if (changedMode) updateModel()
         val draft = drafts.remove(item.id)
-        input.text = draft?.text.orEmpty()
+        input.styledDocument = draft?.document ?: DefaultStyledDocument().apply {
+            onChange(::inputChanged)
+        }
+        input.caretPosition = input.document.length
+        sizeInput()
         modes.select(item.editing)
         attachments.clear()
         attachments.addAll(draft?.attachments.orEmpty())
@@ -397,17 +422,53 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 val doc = FileDocumentManager.getInstance().getDocument(hit.file) ?: return@chooseContext
                 val start = doc.getLineStartOffset((hit.line - 4).coerceIn(0, doc.lineCount - 1))
                 val end = doc.getLineEndOffset((hit.line + 50).coerceAtMost(doc.lineCount - 1))
-                addRef(Attachment(hit.file, start until end, doc.modificationStamp))
+                if (end > start) addRef(Attachment.selection(hit.file, doc, start, end))
             }
         }
+    }
+    private fun copiedSelection(text: String, origin: SourceOrigin?): CodeReference? {
+        if (project.basePath == null || !project.policy().enabled || text.isBlank()) return null
+        val editor = FileEditorManager.getInstance(project).selectedTextEditor
+        val doc = if (origin != null) {
+            if (origin.project.get() !== project) return null
+            origin.document.get()?.takeIf { it.modificationStamp == origin.stamp } ?: return null
+        } else editor?.document ?: return null
+        val file = FileDocumentManager.getInstance().getFile(doc) ?: return null
+        if (!file.isValid || !file.isInLocalFileSystem || doc.textLength > 200000) return null
+        val content = doc.immutableCharSequence
+        val start: Int
+        val end: Int
+        if (origin != null) {
+            start = origin.start
+            end = origin.end
+            if (start < 0 || end > content.length || end <= start || content.subSequence(start, end).toString() != text) return null
+            if (!com.intellij.openapi.roots.ProjectFileIndex.getInstance(project).isInContent(file) ||
+                !Privacy(java.nio.file.Path.of(project.basePath!!), project.policy().exclusions).allows(file.toNioPath())) return null
+        } else {
+            if (file != focused || editor == null || editor.caretModel.caretCount != 1) return null
+            val selection = editor.selectionModel
+            if (selection.hasSelection() && selection.selectedText == text) {
+                start = selection.selectionStart
+                end = selection.selectionEnd
+            } else {
+                // Some system clipboards only keep text. Never guess between duplicate fragments.
+                if (text.trim().length < 8) return null
+                start = content.indexOf(text)
+                if (start < 0 || start != content.lastIndexOf(text)) return null
+                end = start + text.length
+                if ('\n' !in text && (start != doc.getLineStartOffset(doc.getLineNumber(start)) ||
+                    end != doc.getLineEndOffset(doc.getLineNumber(end)))) return null
+            }
+        }
+        return CodeReference(ProjectFiles(project, project.policy()).relative(file), Attachment.selection(file, doc, start, end))
     }
     fun attach(editor: Editor) {
         if (!ready) { pendingEditor = editor; return }
         if (editor.isDisposed) return
         val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return notice("文件尚未保存。")
         val m = editor.selectionModel
-        val selection = if (m.hasSelection()) m.selectionStart until m.selectionEnd else null
-        addRef(Attachment(file, selection, if (selection != null) editor.document.modificationStamp else null))
+        addRef(if (m.hasSelection()) Attachment.selection(file, editor.document, m.selectionStart, m.selectionEnd)
+            else Attachment(file))
     }
     fun selectEditable(chosen: List<VirtualFile>) {
         if (chosen.isEmpty() || task != null) return
@@ -428,14 +489,16 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
 
     private fun updateCurrent() {
         focusCheck?.cancel()
-        focused = null
-        refreshChips()
-        if (!ready || !settings().configured || project.basePath == null) return
-        val file = editorFile() ?: return
+        val file = if (ready && settings().configured && project.basePath != null) editorFile() else null
+        if (file != focused) {
+            focused = null
+            refreshChips()
+        }
+        if (file == null) return
         focusCheck = scope.launch {
             val allowed = withContext(Dispatchers.IO) { ProjectFiles(project, project.policy()).canAttach(file) }
-            if (allowed && editorFile() == file) {
-                focused = file
+            if (editorFile() == file) {
+                focused = file.takeIf { allowed }
                 refreshChips()
             }
         }
@@ -448,10 +511,19 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         fun chip(a: Attachment, automatic: Boolean) {
             chips.row(RoundedPanel(7) { if (automatic) tint else UIUtil.getPanelBackground() }.apply {
                 border = JBUI.Borders.empty(0, 8, 0, 4)
-                add(JLabel(" " + a.label, a.file.fileType.icon, SwingConstants.LEADING).apply {
-                    toolTipText = a.file.path
-                    putClientProperty("html.disable", true)
-                })
+                val label = if (a.lines == null) JLabel(" " + a.label, a.file.fileType.icon, SwingConstants.LEADING)
+                else JButton(" " + a.label, a.file.fileType.icon).apply {
+                    horizontalAlignment = SwingConstants.LEADING
+                    isContentAreaFilled = false
+                    border = JBUI.Borders.empty()
+                    foreground = JBUI.CurrentTheme.Link.Foreground.ENABLED
+                    addActionListener {
+                        if (a.file.isValid) OpenFileDescriptor(project, a.file, a.lines.first - 1, 0).navigate(true)
+                    }
+                }
+                label.putClientProperty("html.disable", true)
+                label.toolTipText = a.file.path
+                add(label)
                 val end = JPanel(BorderLayout(4,0)).apply { isOpaque = false }
                 if (a.file == current) end.add(JLabel("当前文件").apply {
                     foreground = JBColor(0x285CAC, 0xA9C9FF)
@@ -481,13 +553,18 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
     private fun heading(text: String) = JLabel(text).apply { font = font.deriveFont(Font.BOLD) }
     private fun detail(item: Exchange): String {
-        if (item.rounds <= 1 && item.reads == 0) return ""
-        val source = if (item.reads > 0) "已读取 ${item.reads} 个文件" else "已检索项目"
+        if (item.rounds <= 1 && item.reads == 0 && !item.compressed) return ""
+        val source = when {
+            item.compressed && item.reads == 0 -> "上下文已压缩"
+            item.compressed -> "上下文已压缩 · 已读取 ${item.reads} 个文件"
+            item.reads > 0 -> "已读取 ${item.reads} 个文件"
+            else -> "已检索项目"
+        }
         return "$source · ${item.rounds} 轮请求"
     }
 
     private fun answerActions(item: Exchange) {
-        val actions = strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyText(item.answer) },
+        val actions = strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyAnswer(item.answer) },
             iconButton("重试", AllIcons.Actions.Refresh) { start(item) })
         item.metrics?.let { actions.add(metricsButton(it, item.edit)) }
         timeline.row(actions, 5)
@@ -517,7 +594,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             }, 6)
         } else session.items.forEach { item ->
             lastTurnStart = timeline.componentCount
-            timeline.question(item.prompt, item.edit)
+            timeline.question(project, item.prompt, item.edit, item.files, ::jump)
             timeline.assistant(item.model, item.complete)
             val summary = detail(item)
             if (summary.isNotEmpty()) {
@@ -577,7 +654,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
 
     private fun start(retry: Exchange? = null) {
         if (!ready || task != null || !settings().canSendCode()) return
-        val question = retry?.prompt ?: input.text.trim()
+        val (question, links) = if (retry == null) input.question() else retry.prompt to retry.references.orEmpty()
         if (question.isBlank()) return notice("请先输入问题或需求。")
         val edit = retry?.edit ?: session.editing
         val config = settings()
@@ -586,9 +663,13 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             return notice("请先选择当前 OpenRouter 密钥可用的模型。")
         if ((proposal?.count ?: 0) > 0 && JOptionPane.showConfirmDialog(this,
             "新请求将丢弃本轮尚未处理的建议，已采纳内容保留。","CodeTwill",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
+        val selections = links.map { it.attachment }
+        val refs = selections + attachments.filterNot { a ->
+            a in selections || (a.range == null && selections.any { it.file == a.file })
+        }
+        if (refs.size > 12) return notice("一次最多添加 12 项上下文。")
         clearReview(); refreshReview()
         val current = editorFile()
-        val refs = attachments.toList()
         val index = session.items.indexOfFirst { it === retry }
         val replaceLast = index >= 0 && index == session.items.lastIndex
         val prior = if (index < 0) session.items.toList() else session.items.take(index)
@@ -605,7 +686,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             while (timeline.componentCount > lastTurnStart) timeline.remove(timeline.componentCount - 1)
         }
         lastTurnStart = timeline.componentCount
-        timeline.question(question, edit)
+        timeline.question(project, question, edit, retry?.files ?: links.map { it.path }, ::jump)
         val author = timeline.assistant(endpoint.model)
         val statusRow = timeline.row(progress, 5)
         timeline.row(answer.panel)
@@ -647,7 +728,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 if (first) session.title = x.title ?: session.title ?: localTitle(question, x.files.firstOrNull())
                 val metrics = agent.metrics()
                 val record = Exchange(question, x.text, endpoint.base, endpoint.model, x.files, edit, x.complete,
-                    metrics.rounds, x.reads, metrics)
+                    metrics.rounds, x.reads, metrics, x.compressed)
+                record.references = links
                 if (replaceLast) session.items[index] = record else session.items += record
                 try {
                     val blocks = withContext(NonCancellable) {

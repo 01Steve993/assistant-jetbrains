@@ -1,5 +1,7 @@
 package dev.luke.assistant
 
+import com.intellij.openapi.ide.CopyPasteManager
+import com.intellij.openapi.util.text.StringUtil
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
 import java.awt.Container
@@ -7,6 +9,8 @@ import java.awt.Cursor
 import java.awt.Dimension
 import java.awt.Point
 import java.awt.Rectangle
+import java.awt.datatransfer.DataFlavor
+import java.awt.datatransfer.StringSelection
 import java.awt.event.FocusEvent
 import java.awt.event.MouseEvent
 import javax.swing.*
@@ -14,6 +18,7 @@ import javax.swing.text.AbstractDocument
 import javax.swing.text.DefaultCaret
 import javax.swing.text.LabelView
 import javax.swing.text.Position
+import javax.swing.text.StyleConstants
 import javax.swing.text.StyledEditorKit
 import javax.swing.text.View
 import javax.swing.text.ViewFactory
@@ -21,7 +26,7 @@ import javax.swing.text.ViewFactory
 internal fun messagePane(): JTextPane = MessagePane()
 
 // Let Swing wrap long identifiers inside narrow cells without changing the text.
-private class MessageEditorKit : StyledEditorKit() {
+internal open class MessageEditorKit : StyledEditorKit() {
     private val views = ViewFactory { element ->
         if (element.name != AbstractDocument.ContentElementName) super.getViewFactory().create(element)
         else object : LabelView(element) {
@@ -31,7 +36,7 @@ private class MessageEditorKit : StyledEditorKit() {
     override fun getViewFactory() = views
 }
 
-private class MessagePane : JTextPane() {
+internal class MessagePane : JTextPane() {
     private val selection = MessageCaret()
 
     init {
@@ -41,7 +46,12 @@ private class MessagePane : JTextPane() {
         font = UIUtil.getLabelFont()
         border = JBUI.Borders.empty()
         caret = selection
+        transferHandler = object : TransferHandler() {
+            override fun getSourceActions(c: JComponent) = COPY
+            override fun createTransferable(c: JComponent) = selection.clipboardContent()
+        }
         cursor = Cursor.getPredefinedCursor(Cursor.TEXT_CURSOR)
+        bindSelectAll()
     }
 
     override fun updateUI() {
@@ -51,9 +61,15 @@ private class MessagePane : JTextPane() {
 
     override fun getSelectedText() = selection.joinedText() ?: super.getSelectedText()
 
+    override fun selectAll() {
+        val transcript = SwingUtilities.getAncestorOfClass(TranscriptScroll::class.java, this) as? TranscriptScroll
+        if (transcript == null) return super.selectAll()
+        transcript.stopFollowing()
+        selection.selectTranscript(transcript.viewport.view as JComponent)
+    }
+
     override fun copy() {
-        val text = selection.joinedText() ?: return super.copy()
-        copyText(text)
+        selection.clipboardContent()?.let { CopyPasteManager.getInstance().setContents(it) }
     }
 
     override fun getScrollableTracksViewportWidth() = true
@@ -63,6 +79,20 @@ private class MessagePane : JTextPane() {
         super.setBounds(x, y, width, height)
         if (resized) revalidate()
     }
+}
+
+internal val markdownFlavor = DataFlavor("text/markdown;class=java.lang.String", "Markdown")
+
+internal fun copyAnswer(answer: String) =
+    CopyPasteManager.getInstance().setContents(ReplySelection(answer, answer, markdownFlavor))
+
+private class ReplySelection(text: String, private val rich: String,
+                             private val format: DataFlavor = DataFlavor.fragmentHtmlFlavor) : StringSelection(text) {
+    override fun getTransferDataFlavors() = super.getTransferDataFlavors() + format
+    override fun isDataFlavorSupported(flavor: DataFlavor) =
+        flavor == format || super.isDataFlavorSupported(flavor)
+    override fun getTransferData(flavor: DataFlavor) =
+        if (flavor == format) rich else super.getTransferData(flavor)
 }
 
 private class MessageCaret : DefaultCaret() {
@@ -99,6 +129,8 @@ private class MessageCaret : DefaultCaret() {
     }
 
     override fun mouseReleased(e: MouseEvent) {
+        // Swing throttles drag events outside a visible text pane. Finish at the actual release point.
+        if (areas.isNotEmpty() && SwingUtilities.isLeftMouseButton(e)) moveCaret(e)
         areas = emptyList()
         super.mouseReleased(e)
     }
@@ -119,7 +151,7 @@ private class MessageCaret : DefaultCaret() {
 
     override fun moveCaret(e: MouseEvent) {
         val origin = component as MessagePane
-        if (e.id == MouseEvent.MOUSE_DRAGGED) {
+        if (e.id == MouseEvent.MOUSE_DRAGGED || e.id == MouseEvent.MOUSE_RELEASED) {
             isSelectionVisible = true
             val scroll = SwingUtilities.getAncestorOfClass(TranscriptScroll::class.java, origin) as? TranscriptScroll
             scroll?.stopFollowing()
@@ -167,7 +199,7 @@ private class MessageCaret : DefaultCaret() {
             range = (minOf(startIndex, endIndex)..maxOf(startIndex, endIndex)).map { areas[it].first }
             moveDot(if (startIndex < endIndex) origin.document.length else 0)
             for (pane in range) if (pane !== origin && pane !== target) {
-                pane.selectAll()
+                pane.select(0, pane.document.length)
                 pane.caret.isSelectionVisible = true
             }
         }
@@ -177,12 +209,42 @@ private class MessageCaret : DefaultCaret() {
         return true
     }
 
-    fun joinedText(): String? {
-        if (range.isEmpty()) return null
-        return buildString {
-            for ((i, pane) in range.withIndex()) {
-                if (i > 0) append(if (pane.parent === range[i-1].parent) '\t' else '\n')
-                append(pane.document.getText(pane.selectionStart, pane.selectionEnd - pane.selectionStart))
+    fun selectTranscript(view: JComponent) {
+        clearRange()
+        val panes = hitAreas(view).map { it.first }
+        for (pane in panes) {
+            pane.select(0, pane.document.length)
+            pane.caret.isSelectionVisible = true
+        }
+        range = panes
+    }
+
+    fun joinedText(): String? = if (range.isEmpty()) null else selectedContent(false)
+
+    fun clipboardContent(): ReplySelection? {
+        val plain = component.selectedText ?: return null
+        return ReplySelection(plain, "<html><body>" + selectedContent(true) + "</body></html>")
+    }
+
+    private fun selectedContent(html: Boolean) = buildString {
+        for ((i, pane) in range.ifEmpty { listOf(component as MessagePane) }.withIndex()) {
+            if (i > 0) append(if (pane.parent === range[i-1].parent) "\t" else if (html) "<br>" else "\n")
+            val doc = pane.styledDocument
+            var start = pane.selectionStart
+            if (!html) {
+                append(doc.getText(start, pane.selectionEnd - start))
+                continue
+            }
+            while (start < pane.selectionEnd) {
+                val run = doc.getCharacterElement(start)
+                val end = minOf(run.endOffset, pane.selectionEnd)
+                var text = StringUtil.escapeXmlEntities(doc.getText(start, end - start)).replace("\n", "<br>")
+                val style = run.attributes
+                if (StyleConstants.isBold(style)) text = "<b>$text</b>"
+                if (StyleConstants.isItalic(style)) text = "<i>$text</i>"
+                if (style.isDefined(StyleConstants.Background)) text = "<code>$text</code>"
+                append(text)
+                start = end
             }
         }
     }

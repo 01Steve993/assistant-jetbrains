@@ -10,6 +10,7 @@ import com.intellij.openapi.application.EDT
 import com.intellij.platform.ide.progress.runWithModalProgressBlocking
 import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.components.JBTextField
+import com.intellij.ui.components.fields.IntegerField
 import com.intellij.util.ui.FormBuilder
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -26,14 +27,22 @@ data class Profile(var backend: Backend = Backend.DEEPSEEK, var address: String 
 data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), var share: Boolean = true,
                   var enabled: Boolean = true, var configured: Boolean = false,
                   var efforts: Map<String, Effort> = emptyMap(), var dataConsent: Boolean = false,
-                  var editModels: Map<String, String> = emptyMap(), var prices: Map<String, PriceFields> = emptyMap()) {
+                  var editModels: Map<String, String> = emptyMap(), var prices: Map<String, PriceFields> = emptyMap(),
+                  var fillTokenLimit: Int = Context.DEFAULT_FILL_LIMIT, var adaptiveFill: Boolean = true,
+                  var pasteWithStyle: Boolean = true, var pasteAsReference: Boolean = true,
+                  var contextWindows: Map<String, Int> = emptyMap()) {
     fun canSendCode() = configured && dataConsent
 
     private val Endpoint.preferenceKey get() = "$base|$model"
 
     fun target(chatting: Boolean): Endpoint {
         val e = chat.endpoint("chat")
-        if (!chatting) return fill.endpoint(if (share && fill.endpoint("").base == e.base) "chat" else "fill")
+        if (!chatting) {
+            val endpoint = fill.endpoint(if (share && fill.endpoint("").base == e.base) "chat" else "fill")
+            val levels = endpoint.fillEfforts
+            val level = efforts["inline|${endpoint.preferenceKey}"]?.takeIf { it in levels } ?: levels.firstOrNull()
+            return if (level == null) endpoint else endpoint.copy(effort = level)
+        }
         val saved = efforts[e.preferenceKey] ?: return e
         return if (saved in e.efforts) e.copy(effort = saved) else e
     }
@@ -49,6 +58,21 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
 
     fun withModel(model: String, editing: Boolean) = if (editing)
         copy(editModels = editModels + (target(true).base to model)) else copy(chat = chat.copy(model = model))
+
+    fun withFillEffort(level: Effort): Config {
+        val e = target(false)
+        require(level in e.fillEfforts)
+        val key = "inline|${e.preferenceKey}"
+        return copy(efforts = if (level == e.fillEfforts.first()) efforts - key else efforts + (key to level))
+    }
+
+    fun window(e: Endpoint) = contextWindows[e.preferenceKey] ?: Context.DEFAULT_WINDOW
+
+    fun withWindow(e: Endpoint, size: Int): Config {
+        require(size in Context.windowLimits)
+        return copy(contextWindows = if (size == Context.DEFAULT_WINDOW) contextWindows - e.preferenceKey
+            else contextWindows + (e.preferenceKey to size))
+    }
 
     fun withEffort(effort: Effort, editing: Boolean = false): Config {
         val e = forMode(editing)
@@ -107,19 +131,21 @@ internal enum class ServiceOption(val backend: Backend) {
     }
 }
 
-private class ServerForm(val chatting: Boolean) {
+private class ServerForm(val chatting: Boolean, options: FormBuilder.() -> Unit = {}) {
     val provider = JComboBox(ServiceOption.entries.filter { chatting || it !in listOf(ServiceOption.BAILIAN, ServiceOption.OPENROUTER) }.toTypedArray())
     val base = JBTextField()
     val model = ModelPicker(!chatting)
     val manual = JButton("高级…")
-    val secret = JPasswordField()
+    val secret = JPasswordField(13)
     val clear = JCheckBox("删除已保存的密钥")
     val test = JButton(if (chatting) "测试聊天" else "测试补全")
     val result = JLabel(" ")
     val panel = FormBuilder.createFormBuilder()
         .addLabeledComponent(JLabel("服务").apply { labelFor = provider }, JPanel(BorderLayout()).apply { add(provider) })
         .addLabeledComponent("API 基础地址", base)
-        .addLabeledComponent("密钥（留空保留）", secret).addLabeledComponent("模型", model)
+        .addLabeledComponent(JLabel("密钥（留空保留）").apply { labelFor = secret }, JPanel(BorderLayout()).apply { add(secret) })
+        .addLabeledComponent("模型", model)
+        .apply(options)
         .addComponent(clear).addComponent(JPanel(FlowLayout(FlowLayout.LEADING, 0, 2)).apply {
             add(test); add(manual); add(result)
         }).panel
@@ -129,7 +155,7 @@ private class ServerForm(val chatting: Boolean) {
             val id = JOptionPane.showInputDialog(panel, "手动指定模型 ID", model.id)?.trim()
             if (!id.isNullOrEmpty() && id.none { it.isISOControl() || it == '<' }) model.reset(id)
         }
-        panel.border = BorderFactory.createTitledBorder(if (chatting) "侧栏聊天与编辑" else "行内补全 · 需要支持前后缀的接口")
+        panel.border = BorderFactory.createTitledBorder(if (chatting) "侧栏聊天与编辑" else "行内补全")
         provider.addActionListener {
             val service = provider.selectedItem as ServiceOption
             manual.isEnabled = service != ServiceOption.OPENROUTER
@@ -161,16 +187,76 @@ private class ServerForm(val chatting: Boolean) {
 }
 
 class SettingsPage : Configurable {
-    private val chat = ServerForm(true)
-    private val fill = ServerForm(false)
+    private val styledPaste = JCheckBox("粘贴时保留文本样式").apply {
+        toolTipText = "保留表格、粗体、斜体、下划线等，字号跟随输入框。表格以 Markdown 发送。"
+    }
+    private val referencePaste = JCheckBox("将复制的项目代码粘贴为行号链接").apply {
+        toolTipText = "识别编辑器复制的代码和原始行号。右键可临时粘贴原文。"
+    }
+    private val window = IntegerField("上下文长度", Context.windowLimits.first, Context.windowLimits.last).apply {
+        columns = 8
+        isCanBeEmpty = false
+        accessibleContext.accessibleName = "上下文长度"
+        toolTipText = "当前模型的总 Token 预算，含回复预留。自动压缩可能调用一次模型并产生费用，保留本地原文。"
+    }
+    private val chat = ServerForm(true) {
+        addLabeledComponent(JLabel("上下文长度").apply { labelFor = window }, JPanel(FlowLayout(FlowLayout.LEADING, 0, 0)).apply {
+            add(window)
+            add(JLabel("  Token · 自动压缩"))
+        })
+        addComponent(referencePaste)
+        addComponent(styledPaste)
+    }
+    private val limit = IntegerField("行内补全 Token 上限", Context.fillLimits.first, Context.fillLimits.last).apply {
+        columns = 6
+        isCanBeEmpty = false
+        accessibleContext.accessibleName = "行内补全 Token 上限"
+        toolTipText = "每次行内补全最多生成 1–4096 个 Token，仅影响行内补全。"
+    }
+    private val adaptive = JCheckBox("按上下文自动调低").apply {
+        toolTipText = "根据代码选择 64、128、256 或 512，最多使用左侧上限。取消勾选后使用固定上限。"
+    }
+    private val strength = EffortPicker {}.apply {
+        accessibleContext.accessibleName = "行内补全思考强度"
+        toolTipText = "仅影响行内补全。默认使用该模型最低档位，较高档位可能增加延迟和用量。"
+    }
+    private val strengthLabel = JLabel("思考强度").apply { labelFor = strength }
+    private val fill = ServerForm(false) {
+        addLabeledComponent(strengthLabel, strength)
+        addLabeledComponent(JLabel("Token 上限").apply { labelFor = limit }, JPanel(FlowLayout(FlowLayout.LEADING, 0, 0)).apply {
+            add(limit)
+            add(Box.createHorizontalStrut(com.intellij.util.ui.JBUI.scale(8)))
+            add(adaptive)
+        })
+    }
     private val share = JCheckBox("地址相同时复用聊天密钥")
-    private val consent = JCheckBox("允许向所选服务发送问题、近期对话、相对路径和相关代码")
+    private val consent = JCheckBox("允许向所选服务发送问题、会话历史、相对路径和相关代码")
     private val enable = JCheckBox("启用行内补全（输入停顿后自动请求）")
     private var scope: CoroutineScope? = null
+    private var loadedChat: Profile? = null
+    private var loadedFill: Profile? = null
     override fun getDisplayName() = "CodeTwill"
 
     override fun createComponent(): JComponent {
         scope = CoroutineScope(SupervisorJob() + Dispatchers.EDT)
+        chat.model.onSelectionChanged = {
+            val profile = chat.profile()
+            if (profile.model.isNotEmpty() && profile != loadedChat) {
+                loadedChat = profile
+                window.value = settings().window(profile.endpoint("chat"))
+            }
+        }
+        fill.model.onSelectionChanged = {
+            val profile = fill.profile()
+            if (profile != loadedFill) {
+                loadedFill = profile
+                val e = settings().copy(fill = profile).target(false)
+                strength.setLevels(e.fillEfforts, e.effort)
+                strength.isVisible = e.fillEfforts.isNotEmpty()
+                strengthLabel.isVisible = strength.isVisible
+                fill.panel.revalidate()
+            }
+        }
         share.addActionListener { updateKeys(); discover(fill) }
         for (form in listOf(chat, fill)) {
             form.base.document.onChange {
@@ -200,8 +286,11 @@ class SettingsPage : Configurable {
         // Loading or clearing a key must not erase the saved preference or expose it as a choice.
         if (profile.backend == Backend.OPENROUTER && saved.chat.backend == profile.backend &&
             profile.model.isBlank() && chat.change().isNullOrEmpty()) profile.model = saved.chat.model
-        return saved.copy(chat = profile, fill = fill.profile(), share = share.isSelected,
-            enabled = enable.isSelected, configured = true, dataConsent = consent.isSelected)
+        val c = saved.copy(chat = profile, fill = fill.profile(), share = share.isSelected,
+            enabled = enable.isSelected, configured = true, dataConsent = consent.isSelected,
+            pasteWithStyle = styledPaste.isSelected, pasteAsReference = referencePaste.isSelected)
+        val level = strength.selectedItem as? Effort
+        return if (level != null && level in c.target(false).fillEfforts) c.withFillEffort(level) else c
     }
     private fun updateKeys() {
         val own = config().target(false).credentialId != "chat"
@@ -212,13 +301,14 @@ class SettingsPage : Configurable {
         val e = config().target(form.chatting)
         val source = if (e.credentialId == "chat") chat else fill
         val override = source.change()
-        val saved = settings().target(form.chatting)
+        val saved = settings()
         if (source.clear.isSelected || (!refresh && override == null && e.backend != Backend.OLLAMA &&
-                    (!settings().configured || e.keyId != saved.keyId))) {
+                    (!saved.configured || e.keyId != saved.target(source.chatting).keyId))) {
             form.model.reset(if (e.backend == Backend.OPENROUTER) "" else form.model.id)
             return
         }
-        form.model.load(active, e, override, refresh, settings().configured && e.keyId == saved.keyId && override == null)
+        val preserve = saved.configured && e.keyId == saved.target(form.chatting).keyId && override == null
+        form.model.load(active, e, override, refresh, preserve)
     }
     private fun test(form: ServerForm) {
         val e = config().target(form.chatting)
@@ -244,9 +334,14 @@ class SettingsPage : Configurable {
     }
 
     override fun isModified() = config().copy(configured = settings().configured) != settings() ||
+        window.text != settings().window(config().target(true)).toString() ||
+        limit.text != settings().fillTokenLimit.toString() || adaptive.isSelected != settings().adaptiveFill ||
         chat.change() != null || (fill.secret.isEnabled && fill.change() != null)
     override fun apply() {
-        val c = config()
+        limit.validateContent()
+        window.validateContent()
+        val c = config().copy(fillTokenLimit = limit.value, adaptiveFill = adaptive.isSelected)
+            .let { it.withWindow(it.target(true), window.value) }
         try {
             c.target(true).uri(true)
             if (c.enabled) c.target(false).uri(false)
@@ -264,7 +359,14 @@ class SettingsPage : Configurable {
     }
     override fun reset() {
         val c = settings()
+        loadedChat = c.chat
+        loadedFill = null
+        window.value = c.window(c.target(true))
         chat.reset(c.chat); fill.reset(c.fill); share.isSelected = c.share; enable.isSelected = c.enabled
+        limit.value = c.fillTokenLimit
+        adaptive.isSelected = c.adaptiveFill
+        styledPaste.isSelected = c.pasteWithStyle
+        referencePaste.isSelected = c.pasteAsReference
         consent.isSelected = c.dataConsent
         updateKeys()
         discover(chat); discover(fill)

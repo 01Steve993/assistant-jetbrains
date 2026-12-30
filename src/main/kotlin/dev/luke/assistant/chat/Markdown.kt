@@ -19,7 +19,8 @@ sealed interface ReplyBlock {
     data object Divider : ReplyBlock
 }
 
-fun parseReply(body: String, streaming: Boolean = false): List<ReplyBlock> {
+fun parseReply(body: String, streaming: Boolean = false,
+               onTable: ((Int, Int, List<ReplyBlock.TableRow>) -> Unit)? = null): List<ReplyBlock> {
     val source: CharSequence = body.replace("\r\n", "\n")
     val parser = MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken.NonCancellable)
     val tree = parser.buildMarkdownTreeFromString(source)
@@ -76,6 +77,7 @@ fun parseReply(body: String, streaming: Boolean = false): List<ReplyBlock> {
     fun visit(n: ASTNode, quote: Boolean = false, marker: String = "", depth: Int = 0) {
         when (n.type) {
             GFM.TABLE -> {
+                val first = blocks.size
                 val header = n.children.first { it.type == GFM.HEADER }
                 val columns = header.children.count { it.type == GFMToken.CELL }
                 for (row in n.children) {
@@ -86,6 +88,7 @@ fun parseReply(body: String, streaming: Boolean = false): List<ReplyBlock> {
                     }
                     if (values.isNotEmpty()) blocks += ReplyBlock.TableRow(values, row == header)
                 }
+                onTable?.invoke(n.startOffset, n.endOffset, blocks.subList(first, blocks.size).filterIsInstance<ReplyBlock.TableRow>())
             }
             Block.CODE_FENCE -> {
                 val lang = n.children.find { it.type == Token.FENCE_LANG }?.raw()?.trim()?.substringBefore(' ').orEmpty()

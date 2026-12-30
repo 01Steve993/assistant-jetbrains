@@ -14,6 +14,11 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 class Model(BaseHTTPRequestHandler):
     def do_GET(self):
+        if self.path == "/v1/no-fill/models":
+            self.send_response(200)
+            self.end_headers()
+            self.wfile.write(b'{"data":[{"id":"no-fill","capabilities":{"fim":false}}]}')
+            return
         assert self.path == "/v1/models"
         self.send_response(200)
         self.end_headers()
@@ -30,6 +35,9 @@ class Model(BaseHTTPRequestHandler):
             assert "max_completion_tokens" in body and "max_tokens" not in body and "thinking" not in body
             if "逐行解释当前文件" in prompt:
                 assert body["reasoning_effort"] == "high" and naming
+                assert "F1 app/profile.py L1-L3" in prompt and "def profile" not in prompt
+                assert prompt.split("用户要求")[-1].strip().startswith("app/profile.py#1-3 逐行解释")
+                assert prompt.count("UserRepository") == 1
             if "Where is the repository" in prompt or "Edit this file" in prompt or "New test" in prompt:
                 assert body["reasoning_effort"] == "low"
             if "逐行解释当前文件" in prompt or "滚动回归" in prompt:
@@ -56,7 +64,23 @@ class Model(BaseHTTPRequestHandler):
                 send_piece("\n\n| 行 | 说明 |\n|---|---|\n| `import` | 引入用户仓库类 |\n\n1. **`UserRepository`** 负责读取用户信息，返回当前用户的数据。\n2. 调用 `load_user` 时，用编号筛选结果。\n\n实现细节见 `app/profile.py:1`。","stop")
                 self.wfile.write(b"data: [DONE]\n\n")
                 return
-            if "Six turns" in prompt:
+            if "CodeTwill conversation summary" in messages[0]["content"]:
+                assert "Keep rule 0" in prompt and "Most recent" not in prompt
+                assert body["max_completion_tokens"] <= 2048
+                data = "Always use rule zero."
+            elif "Check history privacy" in prompt:
+                assert len(messages) == 4 and messages[-2]["content"] == "Plan B"
+                data = "Filtered."
+            elif "请核对表格" in prompt:
+                assert "| 条件 | 说明 |\n| --- | --- |\n| 不要求梯度 | requires_grad=False |\n| 在 CPU 上 | 先调用 .cpu() |" in prompt
+                assert "\ufffc" not in prompt
+                data = "表格收到"
+            elif "Check memory" in prompt:
+                assert any("Always use rule zero." in m["content"] for m in messages[:-1])
+                assert messages[-2]["content"] == "Plan B" and messages[-3]["content"] == "Most recent"
+                assert body["max_completion_tokens"] == 2048
+                data = "Memory verified."
+            elif "Six turns" in prompt:
                 data = {"tools":[{"tool":"search_files","query":"entry" + str(prompt.count("Tool search_files"))}]}
             elif "Repeat tool" in prompt:
                 item = {"tool":"search_files","query":"entry"}
@@ -118,6 +142,11 @@ class Model(BaseHTTPRequestHandler):
                     data = {"summary":"### 调整两个文件中的默认值\n- 更新了 `first.py` 和 `second.py` 的声明。\n- 保留手动编辑和原来的注释。\n```python\na = 1000\nb = 2000\n```", "edits":[
                         {"op":"modify","id":i,"before":"= "+v,"after":"= "+v+"000"}
                         for i in ("F2", "F3") for v in ("1","2")]}
+            elif "Compare source links" in prompt:
+                assert "app/point.py#1 data/point.py#1 Compare source links" in prompt
+                assert "F1 app/point.py L1-L1" in prompt and "F2 data/point.py L1-L1" in prompt
+                assert "app_value = 1" in prompt and "data_value = 2" in prompt
+                data = "# Compare sources\n\nSee `data/point.py:1` and `app/point.py:1`."
             elif "Where is the repository" in prompt:
                 assert not edit and "当前文件 @current" in prompt and "repo." in prompt
                 if "Tool find_symbol" not in prompt:
@@ -167,7 +196,17 @@ class Model(BaseHTTPRequestHandler):
             assert "reasoning_effort" not in body and "thinking" not in body
             assert "repo." in body["prompt"] and "suffix" in body
             assert "loadUser(" in body["prompt"] or "load_user(" in body["prompt"]
-            answer = b'data: {"choices":[{"text":"load()","finish_reason":"stop"}]}\n\ndata: [DONE]\n\n'
+            expected = {"fixed-limit": 384, "small-limit": 40}.get(body["model"], 64)
+            assert body["max_tokens"] == expected, (body["max_tokens"], expected)
+            text, reason = {
+                "capped": ("load()\r\n    repo.lo", "length"),
+                "capped-line": ("loadUs", "length"),
+                "interrupted": ("load()\n    repo.lo", None),
+                "filtered": ("load()\n    repo.lo", "content_filter"),
+            }.get(body["model"], ("load()", "stop"))
+            answer = ("data: " + json.dumps({"choices": [{"text": text, "finish_reason": reason}]}) + "\n\n").encode()
+            if reason:
+                answer += b"data: [DONE]\n\n"
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
@@ -193,6 +232,9 @@ def fixture(root, code):
     suffix = {"AI": "android", "IU": "idea", "PY": "pycharm"}[code]
     dest = root / "sample"
     shutil.copytree(project / "fixtures" / suffix, dest)
+    if code == "PY":
+        (dest / "app/point.py").write_text("app_value = 1\n")
+        (dest / "data/point.py").write_text("data_value = 2\n")
     for name in ("data/first.py", "app/second.py"):
         (dest / name).write_text("a = 1\n# stable\n# unchanged\nb = 2\n")
     for name in ("old", "obsolete", "moving", "caller"):

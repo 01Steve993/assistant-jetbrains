@@ -75,6 +75,19 @@ suspend fun editorTest(report: File) {
     check(result.singleOrNull()?.text == "load()") { project.service<InlineState>().last + " got " + result }
     report.appendText("PASS inline suggestion through real editor and loopback model\n")
     val approved = settings()
+    suspend fun completion(model: String, config: Config = approved): List<String> {
+        service<Settings>().loadState(config.copy(fill = profile.copy(model = model)))
+        return provider.getSuggestion(request).getVariants().single().elements.toList().map { it.text }
+    }
+    check(completion("fixed-limit", approved.copy(adaptiveFill = false, fillTokenLimit = 384)) == listOf("load()"))
+    check(completion("small-limit", approved.copy(fillTokenLimit = 40)) == listOf("load()"))
+    check("上限 40" in project.service<InlineState>().last)
+    report.appendText("PASS inline requests honor adaptive ceiling and fixed output limit\n")
+    check(completion("capped") == listOf("load()")) { "Lost complete line at the output limit" }
+    check(completion("capped-line").isEmpty())
+    check(completion("interrupted").isEmpty())
+    check(completion("filtered").isEmpty())
+    report.appendText("PASS only complete lines survive the token limit, no suggestions on disconnect or filtering\n")
     service<Settings>().loadState(approved.copy(dataConsent = false))
     check(provider.getSuggestion(request) == com.intellij.codeInsight.inline.completion.suggestion.InlineCompletionSuggestion.Empty)
     val denied = runCatching {
@@ -87,6 +100,8 @@ suspend fun editorTest(report: File) {
     withContext(Dispatchers.EDT) { editor.caretModel.moveToOffset(offset - 1) }
     check(stale.getVariants().single().elements.toList().isEmpty())
     report.appendText("PASS moved caret discarded\n")
+    composerTest(project, editor, report)
+    withContext(Dispatchers.EDT) { sharedModelDiscovery(report) }
     DumbService.getInstance(project).runInDumbMode("Assistant search fixture") {
         check(DumbService.isDumb(project))
         val search = ProjectSearch(fs)

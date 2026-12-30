@@ -11,7 +11,7 @@ import java.awt.GridBagLayout
 import javax.swing.*
 
 private fun noticeText(completion: Boolean) =
-    "问答和编辑会向所选服务发送问题、近期对话、相对路径和相关代码。" +
+    "问答和编辑会发送问题、会话历史、相对路径和相关代码。长对话可能调用所选模型生成摘要。" +
         (if (completion) "行内补全会在输入时自动发送代码。" else "") +
         "授权适用于所有项目，可在设置中撤回或按项目禁用。模型使用可能计费。"
 
@@ -55,11 +55,11 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
                     val choices = Catalog.list(p.endpoint("chat"), key, force)
                     ensureActive()
                     chat.setChoices(choices, p.backend.defaultModel)
-                    fill.setChoices(choices, p.backend.defaultModel)
+                    val completions = fill.setChoices(choices, p.backend.defaultModel)
                     result.text = when {
                         choices.isEmpty() -> "当前服务没有可用模型"
                         fill.id.isEmpty() -> "仅启用对话和编辑，可在设置中另配补全"
-                        else -> "已获取 " + choices.size + " 个模型"
+                        else -> "对话 ${choices.size} 个模型 · 补全 $completions 个"
                     }
                     if (chat.id.isEmpty()) return@launch
                     confirm.isEnabled = true
