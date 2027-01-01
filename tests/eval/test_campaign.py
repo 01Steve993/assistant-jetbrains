@@ -1,5 +1,8 @@
 """Release protocol regressions. These never send a network request."""
 from decimal import Decimal
+import json
+import runpy
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import sys
 import unittest
@@ -42,6 +45,41 @@ class Protocol(unittest.TestCase):
         self.assertFalse(report.gate(a, dict(candidate, latency=dict(total=121)))["latency"])
         self.assertFalse(report.gate(a, dict(candidate, overall=dict(candidate["overall"], costPerSuccess=None)),
                                      auto=True)["preservesAndSaves"])
+
+    def test_default_forecast_and_pressure_use_distinct_reasoning_settings(self):
+        sample_bank = runpy.run_path("benchmarks/release-1.0/estimate.py")["sample_bank"]
+        primary, stress = sample_bank()
+        fixed = [t for (suite, arm, _), tasks in primary.items() if (suite, arm) == ("release", "fixed") for t in tasks]
+        self.assertEqual(len(fixed), 72)
+        self.assertEqual({s["effort"] for t in fixed for s in t}, {"DEFAULT"})
+        extra = [t for (arm, _), tasks in stress.items() if arm == "fixed" for t in tasks]
+        self.assertEqual({s["effort"] for t in extra for s in t}, {"MAX"})
+
+    def test_unrecorded_request_kinds_and_repairs_are_not_measured_zeroes(self):
+        trace = dict(model="first", effort="DEFAULT", durationMs=20)
+        item = dict(toolCalls=1, duplicates=0, durationMs=41, traces=[trace, trace.copy()])
+        data = report.measurements([dict(passed=True, metrics=item)])
+        self.assertEqual(data["kinds"]["unknown"], 2)
+        self.assertIsNone(data["repairs"])
+        item["traces"][0] = dict(trace, kind="INITIAL")
+        item["traces"][1] = dict(trace, kind="CONTEXT")
+        data = report.measurements([dict(passed=True, metrics=item)])
+        self.assertEqual(data["repairs"], 0)
+        self.assertEqual(data["kinds"]["CONTEXT"], 1)
+
+    def test_release_cannot_credit_edits_without_scoring_evidence(self):
+        case = dict(id="a", group="refactor", passed=True, metrics=dict(outcome="proposed", rounds=1,
+                    toolCalls=0, durationMs=10, traces=[dict(tools=[])]))
+        payload = dict(suite="routing", split="release", suiteVersion="v", mode="offline", backend="scripted",
+                       maxRounds=6, pluginSha256="1" * 64, model="fixed", effort="low", cases=[case])
+        with TemporaryDirectory() as folder:
+            path = Path(folder) / "test.json"
+            path.write_text(json.dumps(payload))
+            with self.assertRaises(ValueError):
+                report.compare["read_report"](path)
+            case["checks"] = dict(behavior=True, missed=[])
+            path.write_text(json.dumps(payload))
+            report.compare["read_report"](path)
 
     def test_paired_bootstrap_never_reassigns_repeats_to_other_tasks(self):
         both = [(1, 1, "src"), (0, 0, "src"), (1, 1, "other")]

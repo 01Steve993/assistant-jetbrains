@@ -18,13 +18,13 @@
 ## 授权前看什么
 
 1. 核对修改范围。临时副本会复制当前项目允许的本地文件，包含未提交、未跟踪及未保存的可用内容，并叠加候选修改。检查排除规则、文件上限和依赖。项目过大、工具链缺失或配置不能映射时，请看具体原因。
-2. 核对工作目录和完整参数。插件可从选中的简单 Gradle 测试配置提取任务，也会按工程结构建议 Gradle、Maven、unittest 或 pytest。运行的是独立命令，原 IDE 配置的前置步骤、环境变量和自定义运行器不会自动复制。需要指定命令时逐行填写参数，避免拼接、重定向和密钥。只批准理解且可信的程序。
+2. 核对工作目录和完整参数。插件只在任务与受影响模块一致时复用已选的简单 Gradle 测试配置，也会按工程结构建议 Gradle、Maven、unittest 或 pytest。运行的是独立命令，原 IDE 配置的前置步骤、环境变量和自定义运行器不会自动复制。需要指定命令时逐行填写参数，避免拼接、重定向和密钥。只批准理解且可信的程序。
 3. 核对副作用。**临时副本只隔离插件写入的工程内容。** 构建、测试、解释器、项目脚本仍有本机用户权限，可能写入其他目录、访问网络或产生费用。进程使用有限的环境变量和独立临时目录，未必具备平常的依赖缓存。隐私排除规则无法限制你授权的进程。
-4. 决定是否运行。默认逐次确认。仅符合条件的标准 Python 测试允许在本项目打开期间记住同一副本快照、程序、工作目录和参数的授权。「更多 → 撤销测试授权」可清除。涉及实际工程、项目脚本或非标准参数的命令均需单独确认。运行期间可以停止，外部程序已经造成的副作用可能保留。
+4. 决定是否运行。默认逐次确认。仅符合条件的标准 Python 测试允许在本项目打开期间记住同一副本快照、程序、工作目录和参数的授权。「更多 → 撤销测试授权」可清除。涉及实际工程、项目脚本或非标准参数的命令均需单独确认。运行期间可以停止，也可从菜单撤销授权。插件尝试结束启动程序及其子进程。主动脱离进程组的后台程序可能需要单独处理，外部副作用可能保留。
 
 ## 怎样看结果
 
-- 「测试通过」需要对应测试程序的有效执行证据。Gradle 和 Maven 查看更新的测试报告，Python 检查识别的测试摘要。退出码 0、仅编译、零测试和没有可识别测试证据的普通程序分别显示。结论仅覆盖这次命令实际运行的范围。
+- 「测试通过」需要对应测试程序的有效执行证据。Gradle 和 Maven 只统计本次测试范围内有更新、计数与用例符合的标准 XML 报告。Python 检查对应测试程序的结束摘要。跳过的测试不计入通过数量。退出码 0、仅编译、零测试和没有可识别测试证据的普通程序分别显示。结论仅覆盖这次命令实际运行的范围。
 - 失败后展开验证记录，核对测试数量、退出状态、精简诊断和未验证项。受控修正只接收必要错误类别与核对过的位置。单任务最多 6 次模型请求，其中最多 2 次有证据的纠正。新候选要重新检查。超时、取消、缺少环境或没有新证据时不会无限重试。
 - 改动文件、修改采纳组合或切换验证范围后，旧结论不能代替新验证。已采纳的内容不会自动覆盖。需要进一步修改时审阅新的 Diff。删除仍要单独确认。IDE 撤销只处理插件采纳的修改。
 - 重新打开会话可查看历史结论，不能恢复旧命令或授权。中断后可通过「更多 → 检查验证副本…」查看残留位置，先确认没有活动检查，再处理本机残留文件。
@@ -41,6 +41,6 @@ Choose **编辑** to work on a change. The local planner prefers a temporary cop
 
 Review the proposed files, executable, arguments, working directory and scope before running a check. A compatible Gradle configuration contributes a task name only. IDE hooks, custom environments and dependencies may be unavailable. You can specify a program with one argument per line. No implicit switch to your working tree. A working-tree check requires explicit approval and may first ask to save listed documents.
 
-**The temporary copy does not confine the process.** It includes eligible local files, unsaved text and proposed edits. Project scripts can access external files and networks, incur costs or change state outside IDE undo. Run only trusted code. Only eligible standard Python tests can reuse an identical copy approval during the open project session. Revoke in **更多 → 撤销测试授权**. Use **更多 → 检查验证副本…** to locate possible leftovers after interruptions.
+**The temporary copy does not confine the process.** It includes eligible local files, unsaved text and proposed edits. Project scripts can access external files and networks, incur costs or change state outside IDE undo. Run only trusted code. Only eligible standard Python tests can reuse an identical copy approval during the open project session. Revoke in **更多 → 撤销测试授权**. Stopping targets the launcher and its workers. Detached processes and external side effects may survive. Use **更多 → 检查验证副本…** to locate possible leftovers after interruptions.
 
 Review the scope and evidence. A successful exit alone does not establish that any tests ran. A failed check may inform a revised diff. A changed selection or file invalidates the earlier result. Review each revision before applying it. Restoring a conversation never replays commands. For rollback, back up local history and IDE settings, stop ongoing work and install the previous 0.6.0 ZIP from disk. The older version ignores the new fields and can drop them when saving.

@@ -28,12 +28,18 @@ internal class ProjectChanges(project: Project) : Disposable {
         EditorFactory.getInstance().eventMulticaster.addDocumentListener(object : DocumentListener {
             override fun documentChanged(event: DocumentEvent) {
                 val file = FileDocumentManager.getInstance().getFile(event.document) ?: return
-                if (file.isInLocalFileSystem && affects(file.path)) changes.update { it + 1 }
+                if (file.isInLocalFileSystem && affects(file.path)) {
+                    changes.update { it + 1 }
+                    project.getServiceIfCreated(InlineState::class.java)?.invalidateVisible(event.document)
+                }
             }
         }, this)
         project.messageBus.connect(this).subscribe(VirtualFileManager.VFS_CHANGES, object : BulkFileListener {
             override fun before(events: List<VFileEvent>) {
-                if (events.any { affects(it.path) }) changes.update { it + 1 }
+                if (events.any { affects(it.path) }) {
+                    changes.update { it + 1 }
+                    project.getServiceIfCreated(InlineState::class.java)?.invalidateVisible()
+                }
             }
 
             override fun after(events: List<VFileEvent>) {

@@ -1,6 +1,7 @@
 """Run CodeTwill tasks in a private PyCharm profile with synthetic source files only."""
 import argparse
 import getpass
+import itertools
 import hashlib
 import json
 import os
@@ -103,6 +104,9 @@ class Replay(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
         dropped = body["model"] == "dropped"
+        if self.server.drop_first:
+            dropped = next(self.server.requests) == 0
+            time.sleep(0.15 if dropped else 0.7)
         frames = [{"choices": [{"delta": {"content": text[:4] if dropped else text},
                                 "finish_reason": None if dropped else "stop"}]}]
         if body["model"] != "unmetered":
@@ -128,7 +132,7 @@ def arguments():
     parser.add_argument("--list-models", action="store_true", help="只获取目录，不提交推理请求")
     parser.add_argument("--verify-models", action="store_true", help="单独验证最多 6 个 OpenRouter 模型，每个发送一次短测试，可能计费")
     parser.add_argument("--workspace", help="百炼北京的业务空间 ID，可省略")
-    parser.add_argument("--replay", choices=["scripted", "mirror", "alternative", "faulty", "unmetered", "dropped"], action="append",
+    parser.add_argument("--replay", choices=["scripted", "mirror", "alternative", "faulty", "unmetered", "dropped", "dropped-first"], action="append",
                         help="离线回放正确、故意错误或缺失用量的响应。可重复传入")
     parser.add_argument("--effort", choices="default none minimal low medium high xhigh max".split())
     parser.add_argument("--effort-map", type=Path, help="OpenRouter 开发卷固定模型档位，JSON 对象中每个模型对应一组档位")
@@ -552,6 +556,8 @@ def run(args, root, stack):
         print("离线回放，响应、价格与 token 用量均为模拟值。", flush=True)
         server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Replay))
         server.suite = bank
+        server.drop_first = "dropped-first" in args.models
+        server.requests = itertools.count()
         threading.Thread(target=server.serve_forever, daemon=True).start()
         stack.callback(server.shutdown)
         props.append(f"-Deval.port={server.server_port}")

@@ -32,7 +32,16 @@ internal fun editPlan(prompt: String, risk: Risk, preference: VerifyMode, propos
         if (risk == Risk.HIGH) "检查边界和调用契约，生成关联修改" else "沿用同包风格，生成必要修改",
         "核对测试范围和未验证项，交给我审阅"
     )
-    return EditPlan(reason != null, mode, reason ?: "局部修改可先审阅", steps.joinToString("\n"))
+    val scope = buildString {
+        append(reason ?: "局部修改可先审阅")
+        if (files.isNotEmpty()) {
+            for (file in files) {
+                append("\n").append(file.label)
+                if (file.group != null) append("（关联修改）")
+            }
+        }
+    }
+    return EditPlan(reason != null, mode, scope, steps.joinToString("\n"))
 }
 
 internal data class ModelCommand(val purpose: String, val command: RunCommand) {

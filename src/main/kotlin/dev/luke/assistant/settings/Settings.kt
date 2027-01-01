@@ -108,17 +108,27 @@ class Settings : PersistentStateComponent<Config> {
     private val config = MutableStateFlow(Config())
     internal val updates: StateFlow<Config> get() = config
     override fun getState() = config.value
-    override fun loadState(state: Config) { config.value = state }
+    override fun loadState(state: Config) {
+        val old = config.value
+        config.value = state
+        if (old.enabled != state.enabled || old.canSendCode() != state.canSendCode() ||
+            old.fillTokenLimit != state.fillTokenLimit || old.adaptiveFill != state.adaptiveFill ||
+            old.target(false) != state.target(false)) invalidateInlineSessions()
+    }
 }
 
 data class Policy(var enabled: Boolean = true, var smart: Boolean = true, var exclusions: String = "",
                   var verification: VerifyMode = VerifyMode.SMART)
 @Service(Service.Level.PROJECT)
 @State(name = "AssistantProject", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
-class ProjectSettings : PersistentStateComponent<Policy> {
+class ProjectSettings(private val project: Project) : PersistentStateComponent<Policy> {
     @Volatile private var policy = Policy()
     override fun getState() = policy
-    override fun loadState(state: Policy) { policy = state }
+    override fun loadState(state: Policy) {
+        val old = policy
+        policy = state
+        if (state != old) project.getServiceIfCreated(InlineState::class.java)?.invalidateVisible()
+    }
 }
 
 fun settings() = service<Settings>().state
@@ -129,6 +139,7 @@ object Keys {
     suspend fun read(e: Endpoint) = withContext(Dispatchers.IO) { PasswordSafe.instance.getPassword(attr(e)).orEmpty() }
     suspend fun write(e: Endpoint, value: String?) = withContext(Dispatchers.IO) {
         PasswordSafe.instance.setPassword(attr(e), value)
+        if (e.keyId == settings().target(false).keyId) invalidateInlineSessions()
         if (e.backend == Backend.OPENROUTER) openRouterChanges.emit(Unit)
     }
 }

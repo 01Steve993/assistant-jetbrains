@@ -40,7 +40,8 @@ migrate("py", "named-increment", "price_adjust", True, "订单调整项拆为具
           "return price_adjust(base, discount=saving)", "return price_adjust(base, postage=saving)",
           [("8, 12", 0), ("10, 2", 8)]),
          ("freight", "(base, fee)", "return price_adjust(base, fee)", "return price_adjust(base, postage=fee)",
-          "return price_adjust(base, discount=fee)", [("2, 7", 9), ("0, 1", 1)])])
+          "return price_adjust(base, discount=fee)", [("2, 7", 9), ("0, 1", 1)])],
+        extra="try:\n    @api(3, 1)\nexcept TypeError:\n    pass\nelse:\n    raise AssertionError()")
 
 migrate("py", "decoded-pairs", "split_caption", False, "标题从纯值迁移为二元组",
         "把参数 text 按第一个冒号拆成 (标题, 正文) 二元组。没有冒号时正文为空，保留空白。展示入口只取正文。",

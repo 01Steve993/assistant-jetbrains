@@ -13,7 +13,8 @@ import java.util.UUID
 data class Exchange(val prompt: String, val answer: String, val service: String, val model: String,
                     val files: List<String>, val edit: Boolean, val complete: Boolean,
                     val rounds: Int = 0, val reads: Int = 0, var metrics: TaskMetrics? = null,
-                    val compressed: Boolean = false, val uploads: Int = 0, var checkpoint: String? = null) {
+                    val compressed: Boolean = false, val uploads: Int = 0, var checkpoint: String? = null,
+                    val reviewRepair: Boolean = false) {
     @Transient internal var summary: Summary? = null
     @Transient internal var references: List<CodeReference>? = null
     @Transient internal var execution: List<Attempt>? = null

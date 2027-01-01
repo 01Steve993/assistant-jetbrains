@@ -41,7 +41,11 @@ class Privacy(root: Path, private val extra: String = "") {
             if (file.toRealPath() != real.resolve(base.relativize(file))) return false
         }
         val relative = base.relativize(file)
-        if (relative.any { ignoresDirectory(it.toString()) || privateName.matches(it.toString()) }) return false
+        // A literal backslash on Unix cannot be represented by our portable project paths.
+        if (relative.any { part ->
+                val name = part.toString()
+                '\\' in name || name.any(Char::isISOControl) || ignoresDirectory(name) || privateName.matches(name)
+            }) return false
         var dir = base
         for (part in relative) {
             if (new && Files.exists(dir, NOFOLLOW_LINKS) && (!Files.isDirectory(dir, NOFOLLOW_LINKS) || dir.toRealPath() != real.resolve(base.relativize(dir)))) return false

@@ -62,6 +62,15 @@ class Acceptance(unittest.TestCase):
         files[t["clientPaths"][0]] = "from x import split_caption as read\ndef caption_body(text):\n    return read(text)[1]"
         self.assertFalse(checks._conventions(t, files))
 
+    def test_migrated_options_must_be_keyword_only(self):
+        import routing_checks as checks
+        t = bank.cases["py-named-increment"]
+        files = checks._apply(t["edits"])
+        key = t["edits"][0]["path"]
+        self.assertIsNone(checks.grade(t["id"], files, "")[0])
+        files[key] = files[key].replace("base, *, discount", "base, discount")
+        self.assertEqual(checks.grade(t["id"], files, "")[0], "test_failure")
+
     def test_public_recovery_checks_reproduce_the_reported_failure(self):
         import routing_checks as checks
         for language in ("python", "java", "kotlin"):

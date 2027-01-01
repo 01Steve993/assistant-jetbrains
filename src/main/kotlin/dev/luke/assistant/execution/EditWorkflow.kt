@@ -44,7 +44,8 @@ internal class EditWorkflow(
     var notice = ""
         private set
     private var fence: RepairScope? = null
-    private var test: RunCommand? = null
+    private var test: TestSuggestion? = null
+    private var scopeReviewed: String? = null
     private val failures = mutableSetOf<String>()
     private var checked = 0
     private lateinit var prompt: String
@@ -112,25 +113,37 @@ internal class EditWorkflow(
 
     suspend fun inspect(proposal: Proposal): Correction? {
         val draft = editPlan(prompt, risk, preference, proposal)
-        if (draft.review && plan?.review == false) {
-            val approved = review(draft)
+        val previous = checkNotNull(plan)
+        val scoped = if (previous.review) draft.copy(review = true, steps = previous.steps, mode = previous.mode) else draft
+        val expanded = if (scopeReviewed != null) scopeReviewed != scoped.reason else
+            !previous.review || scoped.mode == VerifyMode.AFTER || proposal.files.size > 1 ||
+                proposal.files.any { it.op != Operation.MODIFY }
+        // A single modification in the pre-approved copy flow will be shown with its test command.
+        if (scoped.review && expanded) {
+            val approved = review(scoped)
             plan = approved
-            if (approved.steps != draft.steps)
+            scopeReviewed = scoped.reason
+            if (approved.steps != scoped.steps)
                 return Correction(RoundIssue.PLAN_CHANGED, "The user adjusted the plan. Regenerate the proposal for the approved plan.")
+        } else {
+            plan = scoped
+            scopeReviewed = scoped.reason
         }
+        if (scoped.review) progress("核对范围 · ${scoped.reason}")
         if (plan?.mode != VerifyMode.BEFORE) {
             notice = "采纳后可在当前工程验证"
             return null
         }
-        val command = test ?: verifier.suggest(proposal).let { suggestion ->
-            suggestion.command ?: ui.configure(suggestion.origin)
-        }
+        val suggestion = test ?: verifier.suggest(proposal)
+        val command = suggestion.command ?: ui.configure(suggestion.origin)
         if (command == null) {
             notice = "未运行验证，可在审阅时选择命令"
             return null
         }
-        test = command
-        val result = run(command, RunSite.COPY, proposal, if (checked == 0) "验证待审修改" else "验证修正后的提案")
+        val origin = if (suggestion.command == null) "手动指定的命令" else suggestion.origin
+        test = TestSuggestion(command, origin)
+        val action = if (checked == 0) "验证待审修改" else "验证修正后的提案"
+        val result = run(command, RunSite.COPY, proposal, "$action · $origin")
         checked++
         lastCandidate = proposal
         if (result.state != CheckState.FAILED || result.diagnostic.isBlank() || checked >= 3 ||

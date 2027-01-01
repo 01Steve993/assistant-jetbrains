@@ -1,6 +1,12 @@
 package dev.luke.assistant
 
+import com.intellij.codeInsight.inline.completion.InlineCompletion
+import com.intellij.codeInsight.inline.completion.session.InlineCompletionSession
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.application.EDT
 import com.intellij.openapi.application.readAction
+import com.intellij.openapi.editor.Document
+import com.intellij.openapi.project.ProjectManager
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
@@ -54,9 +60,37 @@ internal data class InlineAnswer(
     val text: String?, val status: String, val sources: List<InlineSource>, val reusable: Boolean
 )
 
+internal fun invalidateInlineSessions() {
+    if (ApplicationManager.getApplication() == null) return
+    ProjectManager.getInstanceIfCreated()?.openProjects?.forEach {
+        it.getServiceIfCreated(InlineState::class.java)?.invalidateVisible()
+    }
+}
+
 @Service(Service.Level.PROJECT)
 class InlineState(project: Project, private val scope: CoroutineScope) {
     @Volatile var last = "尚未收到补全请求"
+    @Volatile private var visible: WeakReference<InlineCompletionSession>? = null
+
+    internal fun track(editor: Editor) {
+        val session = InlineCompletionSession.getOrNull(editor) ?: return
+        if (session.provider is InlineProvider) visible = WeakReference(session)
+    }
+
+    internal fun invalidateVisible(changed: Document? = null) {
+        val session = visible?.get() ?: return
+        val editor = session.editor
+        // The platform handles typing and partial acceptance in the completion document.
+        if (editor.document === changed) return
+        fun dismiss() {
+            if (!editor.isDisposed && InlineCompletionSession.getOrNull(editor) === session)
+                InlineCompletion.getHandlerOrNull(editor)?.cancel()
+            if (visible?.get() === session) visible = null
+        }
+        if (ApplicationManager.getApplication().isDispatchThread) dismiss()
+        else scope.launch(Dispatchers.EDT) { dismiss() }
+    }
+
     private data class Entry(val editor: WeakReference<Editor>, val input: InlineInput, val value: InlineAnswer, val at: Long)
     @Volatile private var recent: Entry? = null
     private var expiry: Job? = null

@@ -43,9 +43,9 @@ def sample_bank():
             for c in r["cases"]:
                 if relative.startswith(("v4/", "v5/")):
                     stress[group, c["group"]].append(c["metrics"]["traces"])
-                elif group == "fixed":
+                elif group == "fixed" and r["effort"] == "default":
                     primary["release", group, c["group"]].append(c["metrics"]["traces"])
-                elif r["effort"] in ("none", "low", "high"):
+                elif group == "auto" and r["effort"] in ("none", "low", "high"):
                     primary["release", r["effort"], c["group"]].append(c["metrics"]["traces"])
     return primary, stress
 

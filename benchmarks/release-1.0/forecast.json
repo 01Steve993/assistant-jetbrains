@@ -1,8 +1,8 @@
 {
   "arms": {
     "oldFixed": {
-      "typicalUSD": 0.4245458745,
-      "stressUSD": 1.3144164,
+      "typicalUSD": 0.47633412,
+      "stressUSD": 1.2836688,
       "choices": {
         "moonshotai/kimi-k3.2-flash default": 280
       },
@@ -25,8 +25,8 @@
       }
     },
     "newFixed": {
-      "typicalUSD": 0.4245458745,
-      "stressUSD": 1.3144164,
+      "typicalUSD": 0.47633412,
+      "stressUSD": 1.2836688,
       "choices": {
         "moonshotai/kimi-k3.2-flash default": 280
       },
@@ -49,8 +49,8 @@
       }
     }
   },
-  "typicalUSD": 0.8862448615999999,
-  "stressUSD": 2.7840106199999997,
+  "typicalUSD": 0.9898213526,
+  "stressUSD": 2.72251542,
   "catalog": {
     "base": "https://openrouter.ai/api/v1",
     "catalog": [

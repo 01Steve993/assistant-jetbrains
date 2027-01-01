@@ -159,6 +159,19 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private val more = iconButton("更多", AllIcons.Actions.MoreHorizontal) { showMore() }
     private fun showMore() {
         val popup = JPopupMenu()
+        val revoke = JMenuItem("撤销测试授权").apply {
+            addActionListener {
+                project.service<ProjectVerification>().revoke()
+                task?.cancel()
+                notice("已撤销此项目的测试授权。")
+            }
+        }
+        if (task != null) {
+            revoke.text = "撤销测试授权并停止任务"
+            popup.add(revoke)
+            popup.show(more, 0, more.height)
+            return
+        }
         popup.add("刷新模型列表").addActionListener { models.refresh.doClick() }
         val config = settings()
         val endpoint = config.forMode(session.editing)
@@ -195,10 +208,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             rules.clear()
             notice("已停用项目规则。")
         }
-        popup.add("撤销测试授权").addActionListener {
-            project.service<ProjectVerification>().revoke()
-            notice("已撤销此项目的测试授权。")
-        }
+        popup.add(revoke)
         popup.add("检查验证副本…").addActionListener {
             scope.launch {
                 try {
@@ -406,7 +416,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         if (!settings().configured) title.text = " " + message
     }
     private fun busy(working: Boolean) {
-        listOf(add,past,more,configure,attach,mention).forEach { it.isEnabled = !working }
+        listOf(add,past,configure,attach,mention).forEach { it.isEnabled = !working }
+        more.isEnabled = ready
         modes.components.forEach { it.isEnabled = !working }
         val stop = working && ready
         send.text = if (stop) "■" else "↑"
@@ -475,7 +486,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun chooseFiles() {
         val menu = JPopupMenu()
         menu.add("当前文件或选区").addActionListener {
-            FileEditorManager.getInstance(project).selectedTextEditor?.let { attach(it) } ?: notice("请先打开文件。")
+            FileEditorManager.getInstance(project).selectedTextEditor?.let { addEditor(it) } ?: notice("请先打开文件。")
         }
         menu.add("添加项目文件…").addActionListener {
             val root = project.basePath?.let { LocalFileSystem.getInstance().findFileByPath(it) }
@@ -534,7 +545,13 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         return CodeReference(ProjectFiles(project, project.policy()).relative(file), Attachment.selection(file, doc, start, end))
     }
     fun attach(editor: Editor) {
-        if (!ready) { pendingEditor = editor; return }
+        if (!ready) { pendingEditor = editor; pendingFiles = emptyList(); return }
+        if (task != null) return notice("请先停止当前任务，再切换到问答。")
+        if (editor.isDisposed) return
+        selectMode(false)
+        addEditor(editor)
+    }
+    private fun addEditor(editor: Editor) {
         if (editor.isDisposed) return
         val file = FileDocumentManager.getInstance().getFile(editor.document) ?: return notice("文件尚未保存。")
         val m = editor.selectionModel
@@ -543,7 +560,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
     fun selectEditable(chosen: List<VirtualFile>) {
         if (chosen.isEmpty() || task != null) return
-        if (!ready) { pendingFiles = chosen; return }
+        if (!ready) { pendingFiles = chosen; pendingEditor = null; return }
         selectMode(true)
         chosen.forEach { addRef(Attachment(it)) }
     }
@@ -727,9 +744,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
 
     private fun answerActions(item: Exchange) {
-        val actions = strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyAnswer(item.answer) },
-            iconButton("重试", AllIcons.Actions.Refresh) { start(item) })
-        item.metrics?.let { actions.add(metricsButton(it, item.edit, item.model)) }
+        val actions = strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyAnswer(item.answer) })
+        if (!item.reviewRepair) actions.add(iconButton("重试", AllIcons.Actions.Refresh) { start(item) })
+        if (item.metrics != null) actions.add(metricsButton(item))
         item.execution?.let { attempts ->
             actions.add(iconButton("查看执行记录", AllIcons.Nodes.Console) { showChecks(this, attempts) })
         }
@@ -891,6 +908,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun start(retry: Exchange? = null, repair: EditReview? = null) {
         if (!ready || task != null || !settings().canSendCode()) return
         if (pasteLock.isLocked) return notice("正在处理附件，请稍后发送。")
+        if (retry?.reviewRepair == true) return notice("请在验证当前工程后重新生成修复。")
         if (repair != null && (!repair.repairable || repair.proposal !== proposal)) return notice("请重新验证当前工程。")
         val fence = repair?.let { RepairScope.afterReview(it.proposal) }
         val extra = if (repair == null && (retry == null || retry.uploads > 0)) uploads.toList() else emptyList()
@@ -993,7 +1011,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 val metrics = agent.metrics()
                 val model = metrics.traces.lastOrNull()?.model ?: endpoint.model
                 val record = Exchange(question, x.text, endpoint.base, model, x.files, edit, x.complete,
-                    metrics.rounds, x.reads, metrics, x.compressed, extra.size)
+                    metrics.rounds, x.reads, metrics, x.compressed, extra.size, reviewRepair = repair != null)
                 if (x.complete && extra.isNotEmpty()) {
                     uploads.clear()
                     refreshChips()

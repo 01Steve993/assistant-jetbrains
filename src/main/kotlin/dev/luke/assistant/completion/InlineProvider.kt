@@ -64,10 +64,12 @@ class InlineProvider : InlineCompletionProvider {
         val start = System.nanoTime()
         fun ms() = (System.nanoTime() - start) / 1_000_000
         suspend fun current() = withContext(Dispatchers.EDT) {
-            !project.isDisposed && !editor.isDisposed && file.isValid && file.path == path && doc.modificationStamp == stamp &&
+            val valid = !project.isDisposed && !editor.isDisposed && file.isValid && file.path == path && doc.modificationStamp == stamp &&
                 editor.caretModel.offset == offset && editor.caretModel.caretCount == 1 && !editor.selectionModel.hasSelection() &&
                 FileEditorManager.getInstance(project).selectedTextEditor === editor &&
                 settings() === config && project.policy() === policy
+            if (valid) state.track(editor)
+            valid
         }
         return InlineCompletionSingleSuggestion.build { _ ->
             try {

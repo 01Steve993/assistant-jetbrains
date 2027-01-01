@@ -21,7 +21,7 @@ import java.nio.file.Path
 class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Boolean = false) {
     val root = Path.of(project.basePath ?: throw ServiceProblem("请先打开本地项目。"))
     private val privacy = Privacy(root, policy.exclusions)
-    fun relative(file: VirtualFile) = root.relativize(file.toNioPath()).toString().replace('\\', '/')
+    fun relative(file: VirtualFile) = root.relativize(file.toNioPath()).joinToString("/")
     suspend fun allowed(file: VirtualFile) = !file.name.equals("AGENTS.md", ignoreCase = true) &&
         inProject(file) && !file.fileType.isBinary
 

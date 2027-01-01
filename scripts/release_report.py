@@ -52,8 +52,13 @@ def validate_block(lock, n, path, allowance):
                 t = routing_suite.cases[case["id"]]
                 if any(case[k] != t[k] for k in ("language", "risk", "family", "group")):
                     raise ValueError("任务属性改变")
-                if t["mode"] == "ask" and case["passed"] and sorted(t["citations"]) != case.get("coveredLines"):
-                    raise ValueError("缺少逐行证据")
+                if case["passed"] and t["mode"] == "ask":
+                    checks = case.get("checks", {})
+                    required_checks = ("citations", "array", "values") if t["group"] == "qa" else ("citations",)
+                    if sorted(t["citations"]) != case.get("coveredLines") or any(checks.get(k) is not True for k in required_checks):
+                        raise ValueError("缺少问答或逐行证据")
+                if case["passed"] and t["mode"] == "edit" and case.get("checks") != dict(behavior=True, missed=[]):
+                    raise ValueError("缺少编辑行为与约束检查记录")
             charges = []
             for trace in m["traces"]:
                 charge = trace.get("charge")
@@ -137,7 +142,8 @@ def measurements(rows):
     return dict(requests=len(traces), tools=sum(m["toolCalls"] for m in metrics),
                 duplicateTools=sum(m["duplicates"] for m in metrics), kinds=Counter(t.get("kind", "unknown") for t in traces),
                 issues=Counter(t["issue"] for t in traces if t.get("issue")),
-                repairs=sum(sum(t.get("repairs", {}).values()) for t in traces),
+                repairs=(sum(sum(t.get("repairs", {}).values()) for t in traces)
+                         if all(t.get("kind") for t in traces) else None),
                 initialModel=Counter(label(m["traces"][0]) for m in metrics), requestsByModel=Counter(map(label, traces)),
                 upgrades=len(upgrades), upgradePasses=sum(c["passed"] for c in upgrades), reusedRequests=0,
                 failures=failures, input=total("input"), output=total("output"), missingUsage=len(traces)-len(reported),
@@ -298,12 +304,18 @@ def markdown(result):
     body += ["", "## 请求、稳定性和耗时", "", "耗时为独立任务 P95 毫秒。首段按收到模型内容计，"
              "模型耗时为各轮等待之和，端到端从任务启动至返回，不含外部判分。"
              "本批外部统一评分，无 IDE 命令或人工确认耗时。首段和缓存只统计有相关记录的请求或任务。", "",
-             "|组|请求|工具 / 去重|上下文|纠错|扩容|换模任务|摘要|本地修复|首段|模型|端到端|",
-             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
+             "未分类表示该版本没有记录逐次请求用途，不能推断各类请求或本地修复为零。", "",
+             "|组|请求|工具 / 去重|未分类|上下文|纠错|扩容|换模任务|摘要|本地修复|首段|模型|端到端|",
+             "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for arm, r in result["independent"].items():
         k, t = r["kinds"], r["latency"]
-        body.append(f"|{arm}|{r['requests']}|{r['tools']} / {r['duplicateTools']}|{k.get('CONTEXT',0)}|{k.get('CORRECTION',0)}|"
-                    f"{k.get('EXPAND',0)}|{r['upgrades']}|{k.get('SUMMARY',0)}|{r['repairs']}|{t['first']}|{t['model']}|{t['total']}|")
+        unknown = k.get("unknown", 0)
+        context, correction, expand, summary = ["未记录" if unknown else k.get(kind, 0)
+                                                for kind in ("CONTEXT", "CORRECTION", "EXPAND", "SUMMARY")]
+        repairs = r["repairs"] if r["repairs"] is not None else "未记录"
+        first = t["first"] if t["first"] is not None else "未记录"
+        body.append(f"|{arm}|{r['requests']}|{r['tools']} / {r['duplicateTools']}|{unknown}|{context}|{correction}|"
+                    f"{expand}|{r['upgrades']}|{summary}|{repairs}|{first}|{t['model']}|{t['total']}|")
     body += ["", "|组|输入 / 输出 Token|有缓存字段的请求|缓存 Token 占比|首选模型与强度（任务数）|", "|---|---:|---:|---:|---|"]
     for arm, r in result["independent"].items():
         choices = "、".join(f"{k}（{v}）" for k, v in sorted(r["initialModel"].items()))

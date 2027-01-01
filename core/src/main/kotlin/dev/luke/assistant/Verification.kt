@@ -25,19 +25,21 @@ class RunCommand(val program: String, args: List<String>, val cwd: String = ".")
         })
     }
 
-    private val name get() = program.removePrefix("./")
+    val gradleTask = args.filterNot { it in gradleFlags }.singleOrNull()
+        ?.takeIf { program in setOf("gradle", "gradlew", "./gradlew") }
+    private val mavenTask = args.filterNot { it in setOf("-o", "--offline", "-B", "--batch-mode") }.singleOrNull()
+        ?.takeIf { program in setOf("mvn", "mvnw", "./mvnw") }
     val kind: CheckKind = when {
-        name in listOf("python", "python3") && args.take(2) == listOf("-m", "unittest") &&
+        program in listOf("python", "python3") && args.take(2) == listOf("-m", "unittest") &&
             args.drop(2).all { it.matches(Regex("""[\w./-]+""")) } -> CheckKind.UNITTEST
-        name in listOf("python", "python3") && args.take(2) == listOf("-m", "pytest") &&
+        program in listOf("python", "python3") && args.take(2) == listOf("-m", "pytest") &&
             args.drop(2).all { it.matches(Regex("""[\w./:-]+""")) } -> CheckKind.PYTEST
-        name == "pytest" && args.all { it.matches(Regex("""[\w./:-]+""")) } -> CheckKind.PYTEST
-        name in listOf("gradle", "gradlew") && args.any { it.matches(Regex("""(?::?[\w.-]+:)*test(?:[A-Z]\w*UnitTest)?""")) } ->
-            CheckKind.GRADLE
-        name in listOf("mvn", "mvnw") && "test" in args -> CheckKind.MAVEN
-        name in listOf("gradle", "gradlew", "mvn", "mvnw") && args.any {
-            it.substringAfterLast(':').matches(Regex("""(?:classes|compile(?:\w*(?:Java|Kotlin))?)"""))
-        } -> CheckKind.COMPILE
+        program == "pytest" && args.all { it.matches(Regex("""[\w./:-]+""")) } -> CheckKind.PYTEST
+        gradleTask?.matches(Regex(""":?(?:[\w.-]+:)*test(?:[A-Z]\w*UnitTest)?""")) == true -> CheckKind.GRADLE
+        mavenTask == "test" -> CheckKind.MAVEN
+        mavenTask == "compile" || gradleTask?.matches(
+            Regex(""":?(?:[\w.-]+:)*(?:classes|compile\w*(?:Java|Kotlin))""")
+        ) == true -> CheckKind.COMPILE
         else -> CheckKind.TERMINAL
     }
 
@@ -94,7 +96,7 @@ fun selectChecks(paths: Set<String>, changed: List<String>): RunCommand? {
     if (python) return null
     if (paths.any { it in setOf("gradlew", "settings.gradle", "settings.gradle.kts", "build.gradle", "build.gradle.kts") }) {
         val module = changed.filter { "/src/" in it }.map { it.substringBefore("/src/") }.distinct().singleOrNull()
-            ?.takeIf { name -> name.matches(Regex("""[\w./-]+""")) &&
+            ?.takeIf { name -> name.matches(Regex("""[\w./-]+""")) && changed.all { it.startsWith("$name/") } &&
                 ("$name/build.gradle" in paths || "$name/build.gradle.kts" in paths) }
         val task = if (module == null) "test" else {
             val test = if ("$module/src/main/AndroidManifest.xml" in paths) "testDebugUnitTest" else "test"

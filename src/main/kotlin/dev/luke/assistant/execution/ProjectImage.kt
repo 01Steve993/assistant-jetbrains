@@ -20,7 +20,7 @@ internal fun fingerprint(vararg parts: String): String {
 }
 
 private fun stamp(path: Path) = Files.readAttributes(path, BasicFileAttributes::class.java, NOFOLLOW_LINKS)
-private fun relative(base: Path, path: Path) = base.relativize(path).toString().replace('\\', '/')
+private fun relative(base: Path, path: Path) = base.relativize(path).joinToString("/")
 
 /** Files allowed for this run only. No links or shared writable files between the two trees. */
 internal class ProjectImage private constructor(
@@ -52,11 +52,23 @@ internal class ProjectImage private constructor(
     }
 
     fun writeTo(copy: Path) {
+        if (!copy.isAbsolute || copy.parent?.toRealPath() != copy.parent)
+            throw IOException("临时目录已变化。")
         Files.createDirectory(copy)
         for ((name, data) in files) {
             val item = copy.resolve(name)
-            Files.createDirectories(item.parent)
-            Files.write(item, data, StandardOpenOption.CREATE_NEW)
+            if (name.split('/').any { it.isEmpty() || it == "." || it == ".." || '\\' in it } ||
+                !item.startsWith(copy) || item.normalize() != item || relative(copy, item) != name)
+                throw IOException("复制文件的相对路径无效。")
+            var parent = copy
+            for (part in copy.relativize(item.parent)) {
+                if (part.toString().isEmpty()) continue
+                parent = parent.resolve(part)
+                if (Files.notExists(parent, NOFOLLOW_LINKS)) Files.createDirectory(parent)
+                if (!Files.isDirectory(parent, NOFOLLOW_LINKS) || parent.toRealPath() != parent)
+                    throw IOException("复制文件时目录已变化。")
+            }
+            Files.write(item, data, StandardOpenOption.CREATE_NEW, NOFOLLOW_LINKS)
             if (name in tools && !item.toFile().setExecutable(true, true)) throw IOException("无法设置程序执行权限。")
         }
     }
@@ -73,6 +85,7 @@ internal class ProjectImage private constructor(
         return files.all { (name, data) ->
             val path = copy.resolve(name)
             Files.isRegularFile(path, NOFOLLOW_LINKS) && path.toRealPath() == path && Files.size(path) == data.size.toLong() &&
+                ("unix" !in path.fileSystem.supportedFileAttributeViews() || Files.getAttribute(path, "unix:nlink", NOFOLLOW_LINKS) == 1) &&
                 (name in tools) == Files.isExecutable(path) &&
                 Files.newInputStream(path, NOFOLLOW_LINKS).use { it.readNBytes(data.size + 1) }.contentEquals(data)
         }
@@ -84,7 +97,8 @@ internal class ProjectImage private constructor(
 
         fun capture(
             project: Path, exclusions: String = "", buffers: Map<String, ByteArray> = emptyMap(),
-            changes: Map<String, ByteArray?> = emptyMap(), included: (Path) -> Boolean = { true },
+            changes: Map<String, ByteArray?> = emptyMap(), moves: Map<String, String> = emptyMap(),
+            included: (Path) -> Boolean = { true },
             checkActive: () -> Unit = {}
         ): ProjectImage {
             val root = project.toRealPath()
@@ -110,6 +124,7 @@ internal class ProjectImage private constructor(
                     total += attrs.size()
                     checkSize()
                     val name = relative(root, file)
+                    if (root.resolve(name) != file || name in files) throw ServiceProblem("验证路径不能唯一映射。")
                     val bytes = Files.newInputStream(file, NOFOLLOW_LINKS).use { it.readNBytes(attrs.size().toInt() + 1) }
                     val current = stamp(file)
                     if (attrs.size() != bytes.size.toLong() || attrs.lastModifiedTime() != current.lastModifiedTime() ||
@@ -136,7 +151,9 @@ internal class ProjectImage private constructor(
                 if (name !in files) throw ServiceProblem("未保存文档不在可验证的文件范围内。")
                 overlay(name, bytes)
             }
+            val executables = moves.filterKeys { it in tools }.values
             changes.forEach(::overlay)
+            tools.addAll(executables)
             val paths = files.keys.mapTo(hashSetOf()) { it.lowercase() }
             if (paths.size != files.size || paths.any { name ->
                     name.indices.any { name[it] == '/' && name.substring(0, it) in paths }

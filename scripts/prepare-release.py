@@ -2,6 +2,7 @@
 from pathlib import Path
 import hashlib
 import io
+import json
 import os
 import re
 import subprocess
@@ -21,10 +22,19 @@ if (plugin.findtext("id") != "dev.luke.assistant" or plugin.findtext("name") != 
 
 dist = root / "build/distributions"
 archive = dist / f"assistant-{version}.zip"
-with ZipFile(archive) as package:
+source = archive.read_bytes()
+evidence = root / "benchmarks" / ("release-" + version.rsplit(".", 1)[0]) / "ide-results.json"
+if not evidence.is_file():
+    sys.exit(f"Missing tested package fingerprints in {evidence}")
+verified = json.loads(evidence.read_text())
+with ZipFile(io.BytesIO(source)) as package:
     if [f.filename for f in package.infolist() if not f.is_dir()] != ["Assistant/lib/assistant.jar"]:
         sys.exit("Expected the tested SDK package with only Assistant/lib/assistant.jar")
-    with ZipFile(io.BytesIO(package.read("Assistant/lib/assistant.jar"))) as jar:
+    binary = package.read("Assistant/lib/assistant.jar")
+    if (verified.get("zip") != hashlib.sha256(source).hexdigest()
+            or verified.get("jar") != hashlib.sha256(binary).hexdigest()):
+        sys.exit("ZIP or JAR fingerprint differs from the verified SDK package")
+    with ZipFile(io.BytesIO(binary)) as jar:
         if jar.testzip() or jar.read("META-INF/plugin.xml") != descriptor.read_bytes():
             sys.exit("Invalid JAR or descriptor differs from the source tree")
         for filename in ("pluginIcon.svg", "pluginIcon_dark.svg"):
@@ -50,10 +60,12 @@ cli = ["java", "-jar", signer]
 dist = root / "build/marketplace" / version
 dist.mkdir(parents=True, exist_ok=True)
 with tempfile.TemporaryDirectory(dir=dist) as tmp:
+    candidate = Path(tmp) / archive.name
+    candidate.write_bytes(source)
     signed = Path(tmp) / f"codetwill-{version}.zip"
-    subprocess.run(cli + ["sign", "-cert-file", certificate, "-key-file", key, "-in", archive, "-out", signed], check=True)
+    subprocess.run(cli + ["sign", "-cert-file", certificate, "-key-file", key, "-in", candidate, "-out", signed], check=True)
     subprocess.run(cli + ["verify", "-cert", certificate, "-in", signed], check=True)
-    with ZipFile(archive) as before, ZipFile(signed) as after:
+    with ZipFile(io.BytesIO(source)) as before, ZipFile(signed) as after:
         if before.namelist() != after.namelist() or any(before.read(n) != after.read(n) for n in before.namelist()):
             sys.exit("Signed contents differ from the tested distribution")
     archive = signed.replace(dist / signed.name)

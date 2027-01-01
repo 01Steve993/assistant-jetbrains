@@ -27,7 +27,8 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
         return spanId
     }
 
-    val root = span(if (editing) "agent.edit" else "agent.ask", null, 0, durationMs,
+    val lastCheck = checks.orEmpty().maxOfOrNull { it.offsetMs + it.elapsedMs } ?: 0L
+    val root = span(if (editing) "agent.edit" else "agent.ask", null, 0, maxOf(durationMs, lastCheck),
         outcome in setOf("completed", "proposed", "no_edits"), mapOf(
             "codetwill.outcome" to outcome, "codetwill.effort" to effort.name,
             "codetwill.prepare_ms" to prepareMs, "codetwill.parse_ms" to parseMs, "codetwill.render_ms" to renderMs,

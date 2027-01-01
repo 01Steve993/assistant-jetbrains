@@ -126,11 +126,16 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 throw ServiceProblem("项目已禁止请求或隐私规则已变化。")
         }
         checkPolicy()
+        val key = keyProvider(endpoint)
+        suspend fun checkCredential() {
+            if (keyProvider(endpoint) != key) throw ServiceProblem("服务凭证已变化，请重新发送。")
+            ensureActive()
+            checkPolicy()
+        }
         val flow = workflow
         flow?.start(prompt, route?.risk ?: Risk.MEDIUM, progress)
         trace.initialPlanWaitMs = flow?.waitMs ?: 0L
-        checkPolicy()
-        val key = keyProvider(endpoint)
+        if (flow?.plan?.review == true) checkCredential() else checkPolicy()
         var active = endpoint
         val images = uploads.mapNotNull { it.png }
         val privacy = Privacy(files.root, policy.exclusions)
@@ -278,6 +283,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
         }
         suspend fun summarize(turns: List<Turn>, output: Int): String {
             progress("正在压缩较早的对话…")
+            checkCredential()
             val reply = trace.request(turns, output, RequestKind.SUMMARY) { firstToken ->
                 Client.stream(active, key, turns = turns, outputLimit = output) { firstToken() }
             }
@@ -311,7 +317,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 val target = requireNotNull(route).upgrades.getValue(switched)
                 val next = target.endpoint
                 require(next.backend == endpoint.backend && next.keyId == endpoint.keyId && next.model != endpoint.model)
-                if (key != keyProvider(endpoint)) throw ServiceProblem("服务凭证已变化，请重新发送。")
+                checkCredential()
                 compressed = messages.compressed
                 messages = prepare(target, switching = true)
                 validateContext()
@@ -405,6 +411,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 correction = "The previous reply reached its output limit and was discarded. Start over with a concise, complete response."
                 return true
             }
+            checkCredential()
             val reply = try {
                 trace.request(turns, messages.output, kind) { firstToken ->
                     Client.stream(active, key, turns = turns, outputLimit = messages.output, images = images) { part ->

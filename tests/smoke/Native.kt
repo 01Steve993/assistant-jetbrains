@@ -13,6 +13,9 @@ import com.intellij.openapi.application.EDT
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.vfs.LocalFileSystem
+import dev.luke.assistant.ProjectSettings
 import com.intellij.openapi.keymap.KeymapManager
 import com.intellij.openapi.keymap.KeymapUtil
 import dev.luke.assistant.Settings
@@ -100,6 +103,36 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
     accept(listOf(line, line, line))
     accept(listOf(line, all))
     accept(listOf(line))
+    val project = checkNotNull(editor.project)
+    val peer = when (FileDocumentManager.getInstance().getFile(editor.document)?.extension) {
+        "py" -> "order_profile.py"
+        "java" -> "OrderProfile.java"
+        else -> "OrderProfileViewModel.kt"
+    }
+    val file = checkNotNull(LocalFileSystem.getInstance().findFileByPath("${project.basePath}/app/$peer"))
+    val doc = checkNotNull(FileDocumentManager.getInstance().getDocument(file))
+    val peerText = doc.text
+    val options = project.service<ProjectSettings>()
+    val policy = options.state
+    val active = settings()
+    for (action in listOf(all, line)) {
+        show(true, suggestion)
+        WriteCommandAction.runWriteCommandAction(project) { doc.insertString(0, "\n") }
+        press(action, false)
+        checkInserted("")
+        WriteCommandAction.runWriteCommandAction(project) { doc.setText(peerText) }
+        show(true, suggestion)
+        service<Settings>().loadState(config)
+        press(action, false)
+        checkInserted("")
+        service<Settings>().loadState(active)
+        show(true, suggestion)
+        options.loadState(policy.copy(enabled = false))
+        press(action, false)
+        checkInserted("")
+        options.loadState(policy)
+    }
+    report.appendText("PASS visible suggestions cancelled before native full or line insert on peer, service or policy change\n")
     service<Settings>().loadState(config)
     report.appendText("PASS native full, line by line, line then full, and cancel remaining completion\n")
     val manager = LookupManager.getInstance(checkNotNull(editor.project))

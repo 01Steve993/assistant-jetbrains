@@ -6,7 +6,7 @@
 
 **1.0.0 本地候选版** 可以按需规划、在临时副本中运行测试，或在采纳后验证当前工程。打开「编辑」描述需求，核对计划和命令，再审阅原生 Diff。问答仍只读。详见[运行与审阅说明](docs/verification-1.0.md)和[验收记录](benchmarks/release-1.0/README.md)。本地候选版与商店、GitHub 已发布的版本分开。
 
-支持百炼（北京）和 OpenRouter、自动计价、问答和编辑单独选模型，以及可选的[只读 MCP 服务](docs/mcp.md)。仓库提供 [36 道基础题与 12 道可执行工程题](docs/evaluation.md)。
+支持百炼（北京）和 OpenRouter、自动计价、问答和编辑单独选模型，以及可选的[只读 MCP 服务](docs/mcp.md)。[回归集](docs/evaluation.md)覆盖 36 道基础题、12 道可执行工程题和 16 道上下文题，另有 [72 项独立任务](benchmarks/release-1.0/cases.md)用于对照验收。
 
 支持 IntelliJ Platform 262、263。Android Studio、IntelliJ IDEA 和 PyCharm 已通过 Plugin Verifier 二进制兼容性检查。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[1.0.0 本机验证](benchmarks/release-1.0/offline.md) · [0.4.2 签名验证](docs/verification.md) · [隐私说明](docs/privacy.md)
 
@@ -191,7 +191,7 @@ https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updat
 
 ### 发布更新
 
-本机调试可运行 `python3 scripts/install-pycharm.py --upgrade`，仅面向当前用户的 PyCharm。发布时同步修改 `build.gradle.kts` 和 `plugin.xml` 的版本，完成上述 SDK 测试后，用 JDK 25 和 Python 3.9+ 执行 `python3 scripts/prepare-release.py`。签名密钥由维护者另行保管，可通过 `CODETWILL_KEY` 指向仓库外的私钥文件。脚本校验描述、图标和许可，下载并校验 JetBrains 签名工具，签名后核对插件内容与原测试包一致。
+本机调试可运行 `python3 scripts/install-pycharm.py --upgrade`，仅面向当前用户的 PyCharm。发布时同步修改 `build.gradle.kts` 和 `plugin.xml` 的版本，完成上述 SDK 测试后，用 JDK 25 和 Python 3.9+ 执行 `python3 scripts/prepare-release.py`。签名密钥由维护者另行保管，可通过 `CODETWILL_KEY` 指向仓库外的私钥文件。请保留通过 IDE 验证的原始 ZIP，并将 ZIP 和 JAR 的 SHA-256 写入对应版本的 [ide-results.json](benchmarks/release-1.0/ide-results.json)。签名前脚本检查两个指纹、描述、图标和许可。签名工具通过校验后只读取已核对的包，签名后再次逐项比对内容。
 
 在 GitHub 上为已推送的提交创建 `v<版本>` Release 草稿，附上 `build/marketplace/<版本>/` 下的 `codetwill-<版本>.zip`、`updatePlugins.xml` 和 `SHA256SUMS`。确认三个文件齐全后发布为 Latest。清单指向该版本固定的 ZIP，已发布的版本请勿覆盖。
 

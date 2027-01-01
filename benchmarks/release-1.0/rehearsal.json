@@ -2,10 +2,10 @@
   "artifacts": {
     "new": {
       "calibrated": false,
-      "pluginSha256": "2690a4ebd5e9037bc2e222c243c1097e494bec3ccb73d99ed0504a899385db1d",
+      "pluginSha256": "f375b9824676f5762b6691437e7bdede5d4306d71e09de60a103ef13674cae53",
       "routingPolicy": "5a361a2dc18990c7cc54c485c954b0df1b18b656f37246ab91d12e9912413204",
       "version": "1.0.0",
-      "zipSha256": "489142f307afd35a93a7a6108ce0ecfa8ccec9308b2ed01ecf68fb6952ad6cb4"
+      "zipSha256": "0d66e7fb741a3d3457c4d36c9747d050cbc5e0270e641d1d876391d9c32553ba"
     },
     "old": {
       "calibrated": false,
@@ -27,17 +27,22 @@
   "controls": [
     {
       "attempts": 0,
-      "digest": "8f109f2a492001d880c134b4dd6c74b60cb35f761c8609578677ced7651fbc1f",
+      "digest": "f3e4c893d3c39fd21ec20c21ef6df3ee4628a134c2ef105bdcfb28a8f43f2aeb",
       "stopped": "budget_limit"
     },
     {
       "attempts": 1,
-      "digest": "348b29be1cdee6f1a37446cad84208005f7eec38d1dfcce7d49d3fc9439aa019",
+      "digest": "19ba6ef0541316c63acf4335c94c8be6cb0a96b09ba39db7a50d11ec580a6735",
       "stopped": "cost_unknown"
     },
     {
       "attempts": 1,
-      "digest": "8bcf8bec9fe3c0d2eb028ca7b614387a05aae612c74381d082aa2a0827c453f3",
+      "digest": "aa3dc2214385853f1d347c35044efacc30e56671c320d49bea81891099c7fb2a",
+      "stopped": "service_interrupted"
+    },
+    {
+      "attempts": 4,
+      "digest": "ce1b93d7e9ee4d0a5769eff746a09255352ed799a4c25a42b340c034011df447",
       "stopped": "service_interrupted"
     }
   ],
@@ -51,28 +56,28 @@
     "runtime": "81da349dffc814769897682925276191d2905771d9ace3732c30c06fce11961e"
   },
   "fingerprints": [
-    "0f26ff30f6b97d15385170e46e2d1b705fc31c84c92775dde5f2ab9b61326f33",
-    "08af2214aa1fe246b0d1b5d190c099ba9d5d6cc8f96fec19fdfc18e244ed1b41",
-    "cdf63d6a93de10e0f3e7b23b04a5e2dd954c024cd9b5d59fd62cf07738e2179a",
-    "81681f81b55e0efe618dc38b2e7e86f48659249458c2ca4d20d3356c3b732a46",
-    "a2e6836f0b54952a46b35668e46d8a95ff9355b0fa9e0f38fbc2305dc13fb736",
-    "eea3cdbfd107a60709f95d0cfd81a39333c920f6abdefa05c380bdb0e09252c9",
-    "a3cce4ffe24454fef1ebdcf0d62cdee2763651c6da0c527fa1522214f5ddc705",
-    "b53833128b05da3a14c55028f16731e7f6565c26ecac05b076a57de7e2daeeca",
-    "a85db9b3367d0003dcd26f3c85afb50ce28c4294e28eb6e230721ff4d2fb505d",
-    "a5c59a3ef939f64baf3ee6b5faf583ef73b3cf24ff8616c8652f6660f516cb74",
-    "5106ea8da322051fd1320860bfbe421ad594397f5b080e948e64e59996bbb7d4",
-    "abbb0fb62da1a4273e51946906ee529997b3b22168a8d9826b9dff79965bcdd7"
+    "e5955e9e066ff9d93410a7ae702fee3249ea5b074a129cff865bfc9933aa8f43",
+    "ca0f62bea6a0d8bbe89922bc8d33c609d223607671c30c5d5e1b556aa52692df",
+    "19c21740f86edbbd870789bb170474370593ac1e21e5bd4548806f0fb15b2618",
+    "68bd0f400fedaa93a6bb281fad4c003cf42f58217bc3f1caeb049a1d1d55e671",
+    "f9e4e05cb9839932f0a2a936bf08e3dd3e5b4bd21c063a1cfa4306d451a4c817",
+    "98062a74e9ec9e6996f9585d856a5cb306d6a08089ddef758675b9905048f46f",
+    "4f67690e25c27b8db37fbbda95267e351420c7e211078dd5bd076b83a9c083b2",
+    "55f09782ddd48c947fdca89f25924a985eebd7862a816a364ac5b6abd813361d",
+    "867bd808744f2a50ee01c8ab7c6c82527161a04639eb30b1bf735e7a051023c8",
+    "315afdf5a52026fb5f249e48e26e456a78333f26cee9415a8df350ab09f71414",
+    "4b77e1b75f702b0628737ef29a7bce509e5a46a50de0825cd0bd627d968a6af8",
+    "de8e3834a0da9bad88bcea3efcfdd0edc7cfcb5c13beea1625c9bde9005a72c0"
   ],
-  "manifest": "39b9c83a3260ad48ef835b3d79db885df27eb1170e230b0cf0550a89618acc67",
+  "manifest": "81b7899c68660f759f973ee70e36313766a9c77664c555c9c234d4e703d1601b",
   "measuredAutoSavingsGate": null,
   "measuredVersionGate": null,
   "mode": "offline",
   "pairedRows": 280,
-  "preparedAt": "2027-01-01T14:06:08+00:00",
+  "preparedAt": "2027-01-01T15:08:00+00:00",
   "requests": 1700,
-  "taskIndexDigest": "1356ac98f5cbe9208ab5ff3c1b4602d8416ff4bc0e40e75f09eae727cb0289de",
+  "taskIndexDigest": "9ca54b49c3121e2ff95fa92fcd0dca7daaa40a173792de7b9a51d83681b9f4e4",
   "tasks": 1120,
-  "toolsDigest": "c6e3819fca2ebf92e45a1c68af65b64112e55a86159014f2378365fb63291fc3",
+  "toolsDigest": "05fd9b1a71fa40990ba0dadee5abc76bbad4808cc33cd0aef2791de7fdf1e53c",
   "verifiedCitations": 588
 }

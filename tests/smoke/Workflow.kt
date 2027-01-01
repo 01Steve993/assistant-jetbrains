@@ -23,6 +23,7 @@ internal suspend fun workflowTest(files: ProjectFiles, report: File) {
     class Review : EditInteraction {
         val plans = mutableListOf<EditPlan>()
         val approvals = mutableListOf<RunPreview>()
+        val purposes = mutableListOf<String>()
         var authorize = true
         var stop = false
         override suspend fun plan(plan: EditPlan): EditPlan {
@@ -32,6 +33,7 @@ internal suspend fun workflowTest(files: ProjectFiles, report: File) {
         override suspend fun configure(origin: String): RunCommand? = null
         override suspend fun approve(request: RunPreview, purpose: String): RunApproval {
             approvals += request
+            purposes += purpose
             check(request.site == RunSite.COPY && !request.directory.startsWith(files.root))
             if (stop) throw CancellationException()
             return if (authorize) RunApproval.ONCE else RunApproval.DENY
@@ -59,6 +61,8 @@ internal suspend fun workflowTest(files: ProjectFiles, report: File) {
     check(metrics.prepareMs != null && metrics.prepareMs <= metrics.traces.first().offsetMs)
     val exported = metrics.otlpJson(true)
     check("PASSED" in exported && "signup_input" !in exported && "python3" !in exported && "AssertionError" !in exported)
+    check("app/signup_input.py" in flow.plan!!.reason && "Keep signup synchronous." in flow.plan!!.steps)
+    check(gate.purposes.all { "工程" in it || "模块" in it }) { gate.purposes }
     val blocked = Review().apply { authorize = false }
     val (skipped, declined, refusals) = run(fix, blocked)
     check(!skipped.complete && skipped.proposal != null && refusals.rounds == 2 && declined.attempts.single().result.state == CheckState.DENIED)
@@ -136,10 +140,16 @@ internal suspend fun sidebarWorkflow(files: ProjectFiles, report: File) {
         }
         try {
             ready()
-            tree(panel).filterIsInstance<JToggleButton>().first { it.text == "编辑" }.doClick()
+            val issues = mutableListOf<String>()
+            fun mode(name: String) = tree(panel).filterIsInstance<JToggleButton>().first { it.text == name }
+            mode("编辑").doClick()
+            panel.attach(editor)
+            if (!mode("问答").isSelected) issues += "editor Ask action stayed in Edit"
+            mode("编辑").doClick()
             panel.waitButton("新建会话").doClick()
             begin()
             panel.waitButton("取消任务")
+            if (!panel.waitButton("更多").isEnabled) issues += "cannot revoke during approval"
             promptChecks(panel, report, "plan", "确认计划")
             panel.waitButton("取消任务").doClick()
             ready()
@@ -210,12 +220,25 @@ internal suspend fun sidebarWorkflow(files: ProjectFiles, report: File) {
             ready()
             check("执行失败" in status()) { status() }
             promptChecks(panel, report, "failed", "生成修复")
+            val manual = withTimeout(5000) {
+                var entry = History(project).load().first().items.last()
+                while ("执行失败" !in entry.checkpoint.orEmpty()) {
+                    delay(50)
+                    entry = History(project).load().first().items.last()
+                }
+                entry
+            }
+            if (manual.metrics?.checks?.lastOrNull()?.let { it.site == RunSite.CURRENT && it.state == CheckState.FAILED } != true)
+                issues += "manual check absent from history"
+            val priorRetries = tree(panel).filterIsInstance<JButton>().count { it.toolTipText == "重试" }
             composer(tree(panel)).text = "我的下一条草稿"
             panel.waitButton("生成修复").doClick()
             ready()
             val fix = checkNotNull(panel.proposal).files.single()
             check("'@' in email" in fix.content(fix.pending) && fix.original == editor.document.text)
             check(composer(tree(panel)).text == "我的下一条草稿")
+            if (tree(panel).filterIsInstance<JButton>().count { it.toolTipText == "重试" } != priorRetries)
+                issues += "repair can be replayed as an ordinary edit"
             panel.waitButton("全部拒绝").doClick()
             WriteCommandAction.runWriteCommandAction(project) { editor.document.setText(disk) }
             FileDocumentManager.getInstance().saveDocument(editor.document)
@@ -238,6 +261,8 @@ internal suspend fun sidebarWorkflow(files: ProjectFiles, report: File) {
             }
             check("命令已完成" in saved.checkpoint.orEmpty())
             check("--version" !in com.google.gson.Gson().toJson(saved))
+            check(issues.isEmpty()) { issues.joinToString() }
+            report.appendText("PASS editor Ask mode, busy revocation access, persisted manual check and protected repair history\n")
             report.appendText("PASS command-only local evidence, history contains no arguments or raw terminal text\n")
             report.appendText("PASS sidebar plan, cancellation, approvals, two Python runs, refusal, checkpoint and original document preserved\n")
         } finally {

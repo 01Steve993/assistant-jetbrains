@@ -16,7 +16,9 @@ import kotlinx.coroutines.asContextElement
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import java.math.BigDecimal
 import java.nio.file.Files
@@ -248,7 +250,7 @@ class Evaluation : ApplicationStarter {
                 val pool = if (!routing && !comparison && provider != "openrouter") emptyList() else if (provider == "scripted")
                     bases.map { ModelInfo(it.chat.model) }
                 else {
-                    val catalog = Catalog.list(bases.first().target(true), key)
+                    val catalog = Catalog.list(bases.first().target(true), key, refresh = comparison)
                     bases.map { c -> catalog.single { it.id == c.chat.model } }
                 }
                 val matrix = root.parent.resolve("levels.json").let {
@@ -286,19 +288,23 @@ class Evaluation : ApplicationStarter {
                 }
                 fun file(path: String) = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(
                     root.resolve(path).normalize().also { require(it.startsWith(root)) }))
-                var halted: String? = null
+                val halted = java.util.concurrent.atomic.AtomicReference<String?>()
+                fun halt(reason: String) {
+                    // The sink runs inside the same budget monitor as reserve and record.
+                    synchronized(budget ?: halted) { halted.compareAndSet(null, reason) }
+                }
+                fun stopped() = budget?.stopped ?: halted.get()
                 val active = ThreadLocal<Observation>()
-                val unpriced = java.util.concurrent.atomic.AtomicBoolean()
                 if (comparison) {
                     val sink = java.util.function.Consumer<Any?> { value ->
-                        if (value is List<*> && unpriced.get()) throw ServiceProblem("缺少实际账单，停止对照。")
-                        if (provider != "scripted" && value is Charge && value.source != "reported") unpriced.set(true)
+                        if (value is List<*> && halted.get() != null) throw ServiceProblem("对照已停止。")
+                        if (provider != "scripted" && value is Charge && value.source != "reported") halt("cost_unknown")
                         checkNotNull(active.get()).observe(value)
                     }
                     RequestBudget::class.java.getField("evalSink").set(checkNotNull(budget), sink)
                 }
                 fun checkpoint() {
-                    data["stopReason"] = budget?.stopped ?: halted
+                    data["stopReason"] = stopped()
                     data["knownSpend"] = budget?.spent?.plus(previous)?.takeUnless {
                         budget.stopped == "cost_unknown" && it.signum() == 0
                     }
@@ -308,21 +314,29 @@ class Evaluation : ApplicationStarter {
                 val paired = System.getProperty("eval.paired") == "true"
                 val journal = report.resolveSibling("progress.jsonl")
                 var completed = 0
-                suspend fun attempt(i: Int, trial: Int, item: Task, tape: Tape? = null) {
-                    if (budget?.stopped != null || halted != null) return
-                    if ((routing || comparison) && provider == "openrouter") {
-                        val fresh = try {
-                            Catalog.list(bases.first().target(true), key)
-                        } catch (_: ServiceProblem) {
-                            halted = "catalog_unavailable"
-                            return
-                        }
-                        val candidates = bases.mapNotNull { c -> fresh.find { it.id == c.chat.model } }
-                        if (snapshot(candidates) != data["catalog"]) {
-                            halted = "catalog_changed"
-                            return
-                        }
+                val catalogGate = Mutex()
+                var started = 0
+                var checkedAt = System.nanoTime()
+                suspend fun eligible(): Boolean = catalogGate.withLock {
+                    if (stopped() != null) return@withLock false
+                    if ((!routing && !comparison) || provider != "openrouter") return@withLock true
+                    // One fresh snapshot per block, then recheck after 32 starts or two minutes.
+                    if (comparison && started++ < 32 && System.nanoTime() - checkedAt < 120_000_000_000L)
+                        return@withLock true
+                    val fresh = try {
+                        Catalog.list(bases.first().target(true), key, refresh = comparison)
+                    } catch (_: ServiceProblem) {
+                        halt("catalog_unavailable")
+                        return@withLock false
                     }
+                    started = 1
+                    checkedAt = System.nanoTime()
+                    val candidates = bases.mapNotNull { c -> fresh.find { it.id == c.chat.model } }
+                    if (snapshot(candidates) != data["catalog"]) halt("catalog_changed")
+                    stopped() == null
+                }
+                suspend fun attempt(i: Int, trial: Int, item: Task, tape: Tape? = null) {
+                    if (!eligible()) return
                     val run = runs[i]
                     val edit = when (item.mode) { "edit" -> true; "ask" -> false; else -> error("Invalid mode") }
                     val config = if (run.strategy == "fixed") configs.single {
@@ -369,18 +383,17 @@ class Evaluation : ApplicationStarter {
                     java.lang.ref.Reference.reachabilityFence(document)
                     val metrics = task?.metrics() ?: TaskMetrics("route_unavailable", e.effort, System.currentTimeMillis(),
                         0, null, 0, 0, 0, null, null, null, emptyList())
-                    if (comparison && halted == null && budget?.stopped == null) {
-                        if (unpriced.get()) halted = "cost_unknown"
-                        else if (observation?.reservations != metrics.rounds || observation.settlements != metrics.rounds)
-                            halted = "observation_error"
+                    if (comparison && stopped() == null) {
+                        if (observation?.reservations != metrics.rounds || observation.settlements != metrics.rounds)
+                            halt("observation_error")
                         else if (metrics.outcome == "incomplete" || metrics.traces.any {
                                 it.issue == RoundIssue.STREAM_INCOMPLETE || it.issue == RoundIssue.STREAM_ERROR
                             }
                             || metrics.outcome == "request_error" && metrics.traces.lastOrNull()?.issue != RoundIssue.EMPTY_RESPONSE)
-                            halted = "service_interrupted"
+                            halt("service_interrupted")
                     }
-                    if ((routing || comparison) && metrics.rounds == 0 && budget?.stopped == null) halted = "preflight_error"
-                    if (metrics.rounds != 0 || budget?.stopped == null) {
+                    if ((routing || comparison) && metrics.rounds == 0 && stopped() == null) halt("preflight_error")
+                    if (metrics.rounds != 0 || stopped() == null) {
                         val record = Record(item.id, item.group, trial, failure == null, failure, metrics, tape?.proof())
                         run.cases += record
                         if (routing) Files.writeString(journal, gson.toJson(listOf(i, record)) + "\n",

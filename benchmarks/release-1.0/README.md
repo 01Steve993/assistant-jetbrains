@@ -4,6 +4,8 @@
 
 [本机验收](offline.md) · [72 项任务与来源](cases.md) · [单次四组对照与预算](campaign.md)
 
+功能在 `24c3f9c` 形成首个候选，`418df35` 固定独立任务。此后针对进程、授权、证据、建议失效和发布检查修复缺陷，保留同一任务清单。Python 的仅限关键字参数案例补上了位置调用的反例。没有用模型实测分数选择题目、调整路由或改写参考答案。以[本机验收](offline.md)和各批清单标明的 ZIP 与 JAR 为准。
+
 ## 固定基线
 
 `feature/risk-routing` 的干净提交 `6e534238e73918b1f02257dfca7068848e262731`，插件 `dev.luke.assistant` 0.6.0。通过 `git archive` 取出后用 `scripts/test.sh` 独立构建。SDK ZIP SHA-256 为 `cf59a9549995da82f2cbc28a623ccc682bbbc86cef70927f20a8ed442dd55504`，JAR 为 `e6b696ae2f65680f78361fd1c13116c27bc942f47bdfed36b5e8d1e341d9532a`。同版本的旧构建与之不同。归档二进制只保存在本地，重新构建的容器时间戳可能不同。

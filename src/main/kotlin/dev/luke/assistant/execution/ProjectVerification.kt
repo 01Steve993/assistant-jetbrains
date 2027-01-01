@@ -21,6 +21,9 @@ import java.nio.file.Path
 
 internal data class TestSuggestion(val command: RunCommand?, val origin: String)
 
+internal fun matchingGradleTask(suggestion: RunCommand, name: String): Boolean =
+    name == suggestion.gradleTask || ":$name" == suggestion.gradleTask
+
 private data class DirtyFile(val file: VirtualFile, val doc: Document, val stamp: Long, val path: String)
 private fun VirtualFile.encoded(text: String): ByteArray {
     if (!charset.newEncoder().canEncode(text)) throw ServiceProblem("文档编码无法表示修改内容。")
@@ -78,9 +81,10 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         }
         val installed = localGradle(files)
         if (installed != null) paths.remove("gradlew")
-        val configuration = selectedTest(files.root, paths)
+        val affected = changed.flatMap { listOf(it.path, it.destination) }.filter { it.isNotBlank() }.distinct()
+        val command = selectChecks(paths, affected)
+        val configuration = selectedTest(files.root, command)
         if (configuration?.command != null) return@withContext configuration
-        val command = selectChecks(paths, changed.map { it.destination.ifBlank { it.path } })
         TestSuggestion(command, when {
             command == null -> "未找到可安全映射的测试任务"
             configuration != null -> "当前 IDE 配置无法直接映射，建议使用工程测试命令"
@@ -88,15 +92,16 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         })
     }
 
-    private suspend fun selectedTest(root: Path, paths: Set<String>): TestSuggestion? = withContext(Dispatchers.EDT) {
+    private suspend fun selectedTest(root: Path, suggestion: RunCommand?): TestSuggestion? = withContext(Dispatchers.EDT) {
         val selected = RunManager.getInstance(project).selectedConfiguration ?: return@withContext null
         val unsupported = TestSuggestion(null, "当前运行配置不能完整映射")
         val task = (selected.configuration as? ExternalSystemRunConfiguration)?.settings ?: return@withContext unsupported
         val name = task.taskNames.singleOrNull() ?: return@withContext unsupported
-        if (task.externalSystemIdString != "GRADLE" || task.externalProjectPath != root.toString() ||
-            !task.scriptParameters.isNullOrBlank() || !task.vmOptions.isNullOrBlank() || task.env.isNotEmpty() ||
-            !name.matches(Regex("""(?::?[\w.-]+:)*test(?:[A-Z]\w*UnitTest)?"""))) return@withContext unsupported
-        TestSuggestion(gradleTest("gradlew" in paths, name), "IDE 选择的 Gradle 任务（独立命令，不执行配置钩子）")
+        if (suggestion?.kind != CheckKind.GRADLE || !matchingGradleTask(suggestion, name) ||
+            task.externalSystemIdString != "GRADLE" || task.externalProjectPath != root.toString() ||
+            !task.scriptParameters.isNullOrBlank() || !task.vmOptions.isNullOrBlank() || task.env.isNotEmpty())
+            return@withContext unsupported
+        TestSuggestion(suggestion, "IDE 选择的 Gradle 任务与受影响模块一致（独立运行，不执行配置钩子）")
     }
 
     private fun localGradle(files: ProjectFiles): Path? {
@@ -118,12 +123,28 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         }
     }
 
-    private suspend fun save(files: List<DirtyFile>, allowed: () -> Boolean): Boolean = withContext(Dispatchers.EDT) {
-        val manager = FileDocumentManager.getInstance()
-        if (!allowed() || files.any { it.doc.modificationStamp != it.stamp || manager.getFile(it.doc) != it.file })
-            return@withContext false
-        files.forEach { manager.saveDocument(it.doc) }
-        files.none { manager.isDocumentUnsaved(it.doc) }
+    private suspend fun save(
+        root: ProjectFiles, files: List<DirtyFile>, confirm: suspend (List<String>) -> Boolean, allowed: () -> Boolean
+    ): Boolean {
+        val versions = files.associateWith { DiskVersion.capture(it.file) }
+        if (!confirm(files.map { it.path }) || !allowed()) return false
+        val current = ProjectFiles(project, project.policy())
+        if (current.root != root.root || dirty(current).toSet() != versions.keys ||
+            versions.any { (item, disk) -> DiskVersion.of(item.file) != disk }) return false
+        return withContext(Dispatchers.EDT) {
+            val manager = FileDocumentManager.getInstance()
+            if (!allowed()) return@withContext false
+            val index = ProjectFileIndex.getInstance(project)
+            if (versions.any { (item, disk) ->
+                    val file = item.file
+                    !file.isValid || !file.isWritable || !index.isInContent(file) ||
+                        file.toNioPath() != root.root.resolve(item.path) || manager.getFile(item.doc) != file ||
+                        item.doc.modificationStamp != item.stamp || !manager.isDocumentUnsaved(item.doc) ||
+                        file.length != disk.bytes || file.timeStamp != disk.modified.toMillis()
+                }) return@withContext false
+            files.forEach { manager.saveDocument(it.doc) }
+            files.none { manager.isDocumentUnsaved(it.doc) }
+        }
     }
 
     suspend fun verify(
@@ -152,8 +173,17 @@ internal class ProjectVerification(private val project: Project) : Disposable {
                     }
                 }) return@withContext CheckResult(CheckState.STALE)
             val unsaved = dirty(root)
-            if (unsaved.isNotEmpty() && (!confirmSave(unsaved.map { it.path }) || !save(unsaved, ::allowed)))
-                return@withContext CheckResult(CheckState.NOT_RUN, diagnostic = "有未保存的文件，未在当前工程运行。")
+            if (unsaved.isNotEmpty()) {
+                val saved = try {
+                    save(root, unsaved, confirmSave, ::allowed)
+                } catch (_: java.io.IOException) {
+                    false
+                } catch (_: ServiceProblem) {
+                    false
+                }
+                if (!saved) return@withContext CheckResult(CheckState.NOT_RUN,
+                    diagnostic = "未同意保存或文件状态已改变，请重新核对保存清单。")
+            }
         }
         suspend fun environment(): RunTools {
             val sdk = toolchain()
@@ -176,6 +206,7 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         }
         val visible = indexed(files)
         val changes = linkedMapOf<String, ByteArray?>()
+        val moves = mutableMapOf<String, String>()
         if (proposal != null) {
             if (!proposal.active) throw ServiceProblem("提案已失效，请重新生成。")
             val privacy = Privacy(files.root, files.policy.exclusions)
@@ -204,6 +235,7 @@ internal class ProjectVerification(private val project: Project) : Disposable {
                 if (change.op != Operation.MODIFY && change.op != Operation.DELETE &&
                     !readAction { destination(project, privacy, change.destination) })
                     throw ServiceProblem("验证目标路径已变化。")
+                if (change.op == Operation.MOVE || change.op == Operation.RENAME) moves[change.path] = change.destination
                 if (change.op != Operation.MODIFY && change.op != Operation.CREATE) changes[change.path] = null
                 if (change.op != Operation.DELETE) {
                     val text = change.content(change.pending)
@@ -213,8 +245,8 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         }
         val real = files.root.toRealPath()
         val job = currentCoroutineContext()
-        return ProjectImage.capture(real, files.policy.exclusions, buffers, changes, included = {
-            real.relativize(it).toString().replace('\\', '/') in visible
+        return ProjectImage.capture(real, files.policy.exclusions, buffers, changes, moves, included = {
+            real.relativize(it).joinToString("/") in visible
         }, checkActive = { job.ensureActive() })
     }
 }

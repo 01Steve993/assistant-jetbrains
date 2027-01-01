@@ -55,6 +55,7 @@ internal class EditReview(val flow: EditWorkflow, val record: Exchange, val prop
     suspend fun verify(custom: Boolean): CheckResult? {
         val result = flow.verifyManually(proposal, custom) ?: return null
         verified = flow.attempts.last()
+        record.metrics = record.metrics?.copy(checks = flow.attempts.map { it.trace() })
         verifiedAt = version.value
         stale = false
         checkpoint()

@@ -2,7 +2,7 @@
 
 A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside your IDE and connects directly to DeepSeek, OpenAI, Alibaba Cloud Model Studio, OpenRouter, an OpenAI-compatible service or Ollama. Its user interface is in Simplified Chinese.
 
-[中文说明](README.md) · [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37790-codetwill) · [Download 0.4.2](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.4.2/codetwill-0.4.2.zip) · [Privacy policy](docs/privacy.md) · [MIT license](LICENSE)
+[中文说明](README.md) · [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37790-codetwill) · [Latest public release](https://github.com/01Steve993/assistant-jetbrains/releases/latest) · [Privacy policy](docs/privacy.md) · [MIT license](LICENSE)
 
 ## 1.0.0 local release candidate
 
@@ -84,6 +84,8 @@ The [read-only MCP server](docs/mcp.md) is off by default and exposes six search
 
 Screenshots show a synthetic project and simulated model replies in native PyCharm components. The plugin is free. Providers may charge for inference and apply their own data policies. CodeTwill sends no telemetry to the maintainer and uses no developer-operated model relay.
 
+Release preparation checks the exact ZIP and JAR hashes against the [IDE verification record](benchmarks/release-1.0/ide-results.json) before using a signing key. Keep the actual SDK archive that passed the IDE tests. A rebuilt archive with the same version must be verified separately.
+
 ## Compatibility and support
 
-Targets IntelliJ Platform 262–263. See the [verification report](docs/verification.md) for tested IDE builds and limitations. The plugin ID remains `dev.luke.assistant`. Report bugs via [GitHub Issues](https://github.com/01Steve993/assistant-jetbrains/issues) without credentials, private code or chat logs. For private support, email [01Steve993](mailto:manmail9930@gmail.com).
+Targets IntelliJ Platform 262–263. See the [1.0.0 local verification report](benchmarks/release-1.0/offline.md) for tested IDE builds and limitations. The [0.4.2 signing record](docs/verification.md) covers that older build only. The plugin ID remains `dev.luke.assistant`. Report bugs via [GitHub Issues](https://github.com/01Steve993/assistant-jetbrains/issues) without credentials, private code or chat logs. For private support, email [01Steve993](mailto:manmail9930@gmail.com).

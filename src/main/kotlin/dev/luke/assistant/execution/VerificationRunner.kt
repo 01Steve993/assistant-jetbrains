@@ -2,6 +2,9 @@ package dev.luke.assistant
 
 import com.intellij.execution.ExecutionException
 import com.intellij.execution.configurations.GeneralCommandLine
+import com.intellij.execution.configurations.PtyCommandLine
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.util.SystemInfo
 import kotlinx.coroutines.*
 import java.io.IOException
 import java.io.InputStream
@@ -120,7 +123,7 @@ internal class VerificationRunner(private val cache: Path, private val timeoutMs
                     if (epoch == generation) grants.add(version)
                 }
                 val began = nowMs()
-                val result = execute(builder, command, reports, ::permitted)
+                val result = execute(line, builder, command, reports, ::permitted)
                 val valid = if (result.state == CheckState.CANCELLED || result.state == CheckState.TIMEOUT || current(false)) result
                     else CheckResult(CheckState.STALE, exitCode = result.exitCode)
                 val issues = if (valid.state == CheckState.FAILED)
@@ -138,19 +141,26 @@ internal class VerificationRunner(private val cache: Path, private val timeoutMs
     }
 
     private suspend fun execute(
-        builder: ProcessBuilder, command: RunCommand, reports: TestReports?, permitted: () -> Boolean
+        line: GeneralCommandLine, builder: ProcessBuilder, command: RunCommand,
+        reports: TestReports?, permitted: () -> Boolean
     ): CheckResult = coroutineScope {
         val started = nowMs()
-        val process = builder.start()
+        // The IDE's Unix console gives the launcher its own process group. An ordinary
+        // descendants() snapshot cannot catch a worker whose parent has already exited.
+        val grouped = SystemInfo.isUnix && ApplicationManager.getApplication() != null
+        val process = if (grouped) PtyCommandLine(line).withConsoleMode(true).withInitialColumns(180)
+            .createProcess() else builder.start()
+        val pid = process.pid()
+        val parent = ProcessHandle.of(pid).orElse(null)
         val children = mutableSetOf<ProcessHandle>()
         var stopped: CheckState? = null
         val out = async { process.inputStream.tail() }
         val err = async { process.errorStream.tail() }
         try {
-            process.outputStream.close()
+            if (!grouped) process.outputStream.close()
             while (process.isAlive) {
                 currentCoroutineContext().ensureActive()
-                process.descendants().use { stream -> stream.forEach(children::add) }
+                parent?.descendants()?.use { stream -> stream.forEach(children::add) }
                 stopped = when {
                     !permitted() -> CheckState.CANCELLED
                     nowMs() - started >= timeoutMs -> CheckState.TIMEOUT
@@ -160,10 +170,25 @@ internal class VerificationRunner(private val cache: Path, private val timeoutMs
                 delay(25)
             }
         } finally {
-            process.descendants().use { stream -> stream.forEach(children::add) }
+            parent?.descendants()?.use { stream -> stream.forEach(children::add) }
+            // The Unix console's Process targets its group even after the launcher exits.
+            if (grouped && pid > 1) process.destroyForcibly()
             children.filter { it.isAlive }.forEach { it.destroyForcibly() }
             if (process.isAlive && !process.waitFor(200, TimeUnit.MILLISECONDS)) process.destroyForcibly()
-            if (!process.waitFor(2, TimeUnit.SECONDS)) throw IOException("无法停止进程。")
+            withContext(NonCancellable) {
+                try {
+                    val stoppedAll = withTimeoutOrNull(2000) {
+                        while (process.isAlive || children.any { it.isAlive }) delay(20)
+                        joinAll(out, err)
+                        true
+                    }
+                    if (stoppedAll == null) throw IOException("无法确认进程树已停止。")
+                } finally {
+                    process.inputStream.close()
+                    process.errorStream.close()
+                    if (grouped) process.outputStream.close()
+                }
+            }
         }
         if (stopped != null) return@coroutineScope CheckResult(stopped)
         verificationEvidence(command, process.exitValue(), out.await(), err.await(), reports?.changed())

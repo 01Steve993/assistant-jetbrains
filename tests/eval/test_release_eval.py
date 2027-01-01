@@ -1,7 +1,11 @@
 """Checks for the single release comparison, without an API key or an IDE."""
 from copy import deepcopy
 from io import BytesIO, StringIO
+import hashlib
+import json
 import runpy
+import shutil
+import subprocess
 from pathlib import Path
 import sys
 from tempfile import TemporaryDirectory
@@ -38,6 +42,40 @@ def version(digest):
 
 
 class ReleaseInputs(unittest.TestCase):
+    def test_signing_pins_verified_binary_before_key_lookup(self):
+        with TemporaryDirectory() as path:
+            root = Path(path)
+            resources = Path("src/main/resources/META-INF")
+            (root / resources).mkdir(parents=True)
+            (root / "scripts").mkdir()
+            shutil.copy(scripts / "prepare-release.py", root / "scripts")
+            jar = BytesIO()
+            with ZipFile(jar, "w") as out:
+                for name in ["plugin.xml", "pluginIcon.svg", "pluginIcon_dark.svg"]:
+                    shutil.copy(scripts.parent / resources / name, root / resources)
+                    out.write(root / resources / name, "META-INF/" + name)
+                for name in ["LICENSE", "build.gradle.kts"]:
+                    shutil.copy(scripts.parent / name, root)
+                out.write(root / "LICENSE", "LICENSE")
+            version = (root / resources / "plugin.xml").read_text().split("<version>")[1].split("<")[0]
+            zip_path = root / "build/distributions" / f"assistant-{version}.zip"
+            zip_path.parent.mkdir(parents=True)
+            with ZipFile(zip_path, "w") as archive:
+                archive.writestr("Assistant/lib/assistant.jar", jar.getvalue())
+            evidence = root / "benchmarks" / ("release-" + version.rsplit(".", 1)[0]) / "ide-results.json"
+            evidence.parent.mkdir(parents=True)
+            digests = dict(zip=hashlib.sha256(zip_path.read_bytes()).hexdigest(),
+                           jar=hashlib.sha256(jar.getvalue()).hexdigest())
+            for invalid in ["missing", "zip", "jar", None]:
+                with self.subTest(invalid=invalid):
+                    if invalid != "missing":
+                        evidence.write_text(json.dumps(digests if not invalid else {**digests, invalid: "a" * 64}))
+                    result = subprocess.run([sys.executable, "-B", "scripts/prepare-release.py"], cwd=root,
+                                            env={"CODETWILL_KEY": str(root / "absent.pem"), "HOME": path},
+                                            capture_output=True, text=True)
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn("fingerprint" if invalid else "Set CODETWILL_KEY", result.stderr)
+
     def test_paired_versions_require_matching_trials_strategy_and_charges(self):
         old, new = version("a"), version("b")
         validate([old, new])

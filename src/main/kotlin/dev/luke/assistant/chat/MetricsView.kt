@@ -202,8 +202,9 @@ internal fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     }
 }
 
-internal fun metricsButton(metrics: TaskMetrics, editing: Boolean, model: String) = JButton().apply {
-    text = "用量 · " + metrics.durationMs.elapsedLabel() + (metrics.cost?.let { " · " + it.money(metrics.currency) } ?: "")
+internal fun metricsButton(item: Exchange) = JButton().apply {
+    val initial = checkNotNull(item.metrics)
+    text = "用量 · " + initial.durationMs.elapsedLabel() + (initial.cost?.let { " · " + it.money(initial.currency) } ?: "")
     accessibleContext.accessibleName = "任务用量与耗时"
     toolTipText = "查看各轮请求、缓存、工具调用、验证与费用，复制脱敏的 OpenTelemetry 记录"
     font = JBFont.small()
@@ -211,8 +212,9 @@ internal fun metricsButton(metrics: TaskMetrics, editing: Boolean, model: String
     isContentAreaFilled = false
     border = JBUI.Borders.empty(4, 6)
     addActionListener {
-        val option = JOptionPane.showOptionDialog(this, metrics.panel(model, editing), "任务用量与耗时", JOptionPane.DEFAULT_OPTION,
+        val metrics = checkNotNull(item.metrics)
+        val option = JOptionPane.showOptionDialog(this, metrics.panel(item.model, item.edit), "任务用量与耗时", JOptionPane.DEFAULT_OPTION,
             JOptionPane.PLAIN_MESSAGE, null, arrayOf("关闭", "复制 OTLP JSON"), "关闭")
-        if (option == 1) copyText(metrics.otlpJson(editing))
+        if (option == 1) copyText(metrics.otlpJson(item.edit))
     }
 }

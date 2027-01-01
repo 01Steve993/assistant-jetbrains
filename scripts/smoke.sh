@@ -16,6 +16,7 @@ if [[ "${PERF_SMOKE:-}" == 1 ]]; then
     export UI_SMOKE=1
 fi
 sources=("$tests"/*.kt)
+if [[ "$tests" == tests/smoke ]]; then sources+=(tests/offline/ExecutionChecks.kt); fi
 if [[ "$tests" == tests/migration ]]; then
     case "$(unzip -p "$lib" META-INF/plugin.xml)" in
         *'<version>0.6.0</version>'*) sources+=(tests/migration/v0/State.kt) ;;

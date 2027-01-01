@@ -55,6 +55,10 @@ def read_report(path):
             label(case.get("group", "task"))
             if not case["passed"]:
                 label(case["reason"])
+            if (report.get("split") == "release" and case["passed"] and
+                    case.get("group") in {"fix", "refactor", "style", "recovery"} and
+                    (not isinstance(case.get("checks"), dict) or "behavior" not in case["checks"])):
+                raise ValueError("验收编辑缺少功能判分证据")
             if "checks" in case and case["checks"] != {} and (
                     "split" not in report or "behavior" in case["checks"]):
                 checks = case["checks"]

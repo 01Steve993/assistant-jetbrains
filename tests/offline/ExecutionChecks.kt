@@ -51,6 +51,21 @@ internal suspend fun executionChecks(verify: (Boolean) -> Unit) {
         verify(!Privacy(root).allows(root.resolve("linked-twice.py")))
         illegal { ProjectImage.capture(root, changes = mapOf("linked.py" to byteArrayOf())) }
         illegal { ProjectImage.capture(root, changes = mapOf("linked-twice.py" to byteArrayOf())) }
+        if ("unix" in root.fileSystem.supportedFileAttributeViews()) {
+            val ambiguous = root.resolve("one\\two.py").also { it.writeText("literal separator") }
+            verify(!Privacy(root).allows(ambiguous))
+            verify(!ProjectImage.capture(root).contains("one/two.py"))
+            ambiguous.deleteExisting()
+            val linked = runner.run(test, RunSite.COPY, { image(fixed) }, { true }) { request ->
+                val copy = request.directory.resolve("register.py")
+                val sibling = base.resolve("original.py")
+                Files.copy(copy, sibling)
+                copy.deleteExisting()
+                Files.createLink(copy, sibling)
+                RunApproval.ONCE
+            }
+            verify(linked.state == CheckState.STALE && linked.exitCode == null)
+        }
         val simple = selectChecks(setOf("app/test_user.py", "app/signup.py", "app/generated/new_test.py"), listOf("app/signup.py"))
         verify(simple?.cwd == "app" && simple.kind == CheckKind.UNITTEST)
         val pytest = selectChecks(setOf("pytest.ini", "tests/test_a.py", "app/a.py"), listOf("app/a.py"))
@@ -60,6 +75,13 @@ internal suspend fun executionChecks(verify: (Boolean) -> Unit) {
         verify(android?.program == "./gradlew" && ":app:testDebugUnitTest" in android.args && "--offline" in android.args)
         verify(selectChecks(setOf("pom.xml"), listOf("src/main/User.java"))?.kind == CheckKind.MAVEN)
         verify(selectChecks(setOf("readme.txt"), emptyList()) == null)
+        val modules = setOf("settings.gradle", "app/build.gradle", "lib/build.gradle")
+        val app = "app/src/main/java/Entry.java"
+        for (second in listOf("lib/src/Repo.java", "lib/build.gradle", "src/Shared.kt", "settings.gradle"))
+            verify(selectChecks(modules, listOf(app, second))?.args?.last() == "test")
+        val single = checkNotNull(selectChecks(modules, listOf(app)))
+        verify(matchingGradleTask(single, "app:test") && matchingGradleTask(single, ":app:test"))
+        verify(!matchingGradleTask(single, ":lib:test") && !matchingGradleTask(single, ":test"))
         val distRoot = base.resolve("dists")
         val launcher = distRoot.resolve("gradle-9.3.1-bin/hash/gradle-9.3.1/bin/gradle")
         launcher.parent.createDirectories()
@@ -111,19 +133,60 @@ internal suspend fun executionChecks(verify: (Boolean) -> Unit) {
         val pyCommand = RunCommand("python3", listOf("-m", "pytest", "-q"))
         verify(verificationEvidence(pyCommand, 0, "2 passed, 1 skipped in 0.02s", "").tests == 2)
         verify(verificationEvidence(pyCommand, 5, "no tests ran in 0.02s", "").state == CheckState.NO_TESTS)
-        verify(verificationEvidence(test, 0, "Ran 99 tests in 0.1s\n\nOK", "").state == CheckState.NO_TESTS)
+        val noProof = verificationEvidence(test, 0, "Ran 99 tests in 0.1s\n\nOK", "")
+        verify(noProof.state == CheckState.COMPLETED && noProof.tests == null)
+        verify(verificationEvidence(pyCommand, 0, "no report", "").state == CheckState.COMPLETED)
+        verify(verificationEvidence(pyCommand, 0, "1 skipped in 0.02s", "").state == CheckState.NO_TESTS)
+        verify(verificationEvidence(RunCommand("./python3", test.args), 0, "", "Ran 1 test in 0.1s\n\nOK").state == CheckState.COMPLETED)
+        verify(verificationEvidence(RunCommand("./pytest", listOf("-q")), 0, "2 passed in 0.1s", "").state == CheckState.COMPLETED)
+        for (flags in listOf(listOf("--dry-run", "classes"), listOf("compileJava", "-m"), listOf("help", "classes"),
+            listOf("classes", "--version"), listOf("compileKotlin", "--help"))) {
+            verify(verificationEvidence(RunCommand("gradle", flags), 0, "", "").state == CheckState.COMPLETED)
+        }
         verify(verificationEvidence(test, 0, "", "Ran 1 test in 0.1s\n\nOK (skipped=1)").state == CheckState.NO_TESTS)
-        verify(verificationEvidence(RunCommand("gradle", listOf("compileKotlin")), 0, "", "").state == CheckState.COMPILED)
+        val compile = RunCommand("gradle", listOf("compileKotlin"))
+        verify(verificationEvidence(compile, 0, "", "").state == CheckState.COMPLETED)
+        verify(verificationEvidence(compile, 0, "> Task :compileKotlin NO-SOURCE", "").state == CheckState.COMPLETED)
+        verify(verificationEvidence(compile, 0, "> Task :compileKotlin\nBUILD SUCCESSFUL", "").state == CheckState.COMPILED)
+        verify(verificationEvidence(compile, 0, "> Task :compileKotlin SKIPPED", "").state == CheckState.COMPLETED)
         val xml = root.resolve("app/build/test-results/test/TEST-Register.xml")
         xml.parent.createDirectories()
         xml.writeText("""<testsuite tests="2"><testcase/><testcase><skipped/></testcase></testsuite>""")
         val gradle = RunCommand("./gradlew", listOf(":app:test"))
         val reports = TestReports.before(root, gradle)
         verify(reports.changed() == null)
+        val absent = verificationEvidence(gradle, 0, "BUILD SUCCESSFUL", "", reports.changed())
+        verify(absent.state == CheckState.COMPLETED && absent.tests == null)
+        val other = root.resolve("lib/build/test-results/test/TEST-Other.xml")
+        other.parent.createDirectories()
+        other.writeText("""<testsuite tests="1"><testcase/></testsuite>""")
+        verify(reports.changed() == null)
+        other.deleteExisting()
+        val suite = xml.resolveSibling("../testDebugUnitTest/TEST-Debug.xml").normalize()
+        suite.parent.createDirectories()
+        suite.writeText("""<testsuite tests="1"><testcase/></testsuite>""")
+        verify(reports.changed() == null)
+        suite.deleteExisting()
         xml.writeText("""<testsuite tests="2"><testcase/><testcase/></testsuite>""")
         verify(reports.changed()?.passed == 2)
         xml.writeText("""<testsuite tests="2"><testcase><failure/></testcase><testcase/></testsuite>""")
         verify(reports.changed()?.failed == 1)
+        xml.writeText("""<testsuite tests="3" skipped="1" failures="0" errors="1"><testcase/><testcase><error/></testcase><testcase><skipped/></testcase></testsuite>""")
+        verify(reports.changed() == TestCount(1, 1))
+        for (malformed in listOf(
+            """<testsuite tests="2"><testcase/></testsuite>""",
+            """<testsuite failures="1"><testcase/></testsuite>""",
+            """<testsuites><testsuite/><testcase/></testsuites>""",
+            """<testsuite tests="1"><testcase><skipped/></testcase></testsuite><bad/>""",
+            """<testsuite tests="uncertain"><testcase/></testsuite>"""
+        )) {
+            xml.writeText(malformed)
+            verify(reports.changed() == null)
+        }
+        xml.writeText("<bad/>")
+        verify(reports.changed() == null)
+        xml.writeText("""<testsuite tests="0"></testsuite>""")
+        verify(verificationEvidence(gradle, 0, "", "", reports.changed()).state == CheckState.NO_TESTS)
         val cmd = RunCommand("python3", listOf("check.py"))
         root.resolve("check.py").writeText("print('Ran 9 tests in 0.1s\\n\\nOK')\n")
         val terminal = runner.run(cmd, RunSite.COPY, { ProjectImage.capture(root) }, { true }) {
@@ -173,7 +236,7 @@ internal suspend fun executionChecks(verify: (Boolean) -> Unit) {
     }
 }
 
-private suspend fun processChecks(
+internal suspend fun processChecks(
     root: Path, cache: Path, runner: VerificationRunner, cmd: RunCommand, verify: (Boolean) -> Unit
 ) = coroutineScope {
     val script = root.resolve("check.py")
