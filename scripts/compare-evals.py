@@ -238,7 +238,7 @@ def main():
         reports = [read_report(path) for path in args.reports]
         if args.release_pair:
             release_pair([r for r, _, _ in reports])
-        if args.profiles_out or any("split" in r for r, _, _ in reports):
+        if args.profiles_out or any("split" in r and r["split"] != "release" for r, _, _ in reports):
             from routing_report import compare
             return compare([r for r, _, _ in reports], args)
     except (OSError, ValueError, KeyError, TypeError) as ex:

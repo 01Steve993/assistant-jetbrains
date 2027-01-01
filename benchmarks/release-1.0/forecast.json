@@ -1,0 +1,191 @@
+{
+  "arms": {
+    "oldFixed": {
+      "typicalUSD": 0.4245458745,
+      "stressUSD": 1.3144164,
+      "choices": {
+        "moonshotai/kimi-k3.2-flash default": 280
+      },
+      "initialLimits": {
+        "8192": 280
+      }
+    },
+    "oldAuto": {
+      "typicalUSD": 0.0185765563,
+      "stressUSD": 0.07758891,
+      "choices": {
+        "deepseek/deepseek-v4.1-flash-1214 none": 86,
+        "deepseek/deepseek-v4.1-flash-1214 low": 129,
+        "deepseek/deepseek-v4.1-flash-1214 high": 65
+      },
+      "initialLimits": {
+        "4096": 86,
+        "8192": 129,
+        "16384": 65
+      }
+    },
+    "newFixed": {
+      "typicalUSD": 0.4245458745,
+      "stressUSD": 1.3144164,
+      "choices": {
+        "moonshotai/kimi-k3.2-flash default": 280
+      },
+      "initialLimits": {
+        "8192": 280
+      }
+    },
+    "newAuto": {
+      "typicalUSD": 0.0185765563,
+      "stressUSD": 0.07758891,
+      "choices": {
+        "deepseek/deepseek-v4.1-flash-1214 none": 86,
+        "deepseek/deepseek-v4.1-flash-1214 low": 129,
+        "deepseek/deepseek-v4.1-flash-1214 high": 65
+      },
+      "initialLimits": {
+        "4096": 86,
+        "8192": 129,
+        "16384": 65
+      }
+    }
+  },
+  "typicalUSD": 0.8862448615999999,
+  "stressUSD": 2.7840106199999997,
+  "catalog": {
+    "base": "https://openrouter.ai/api/v1",
+    "catalog": [
+      {
+        "id": "moonshotai/kimi-k3.2-flash",
+        "rates": {
+          "input": 0.3,
+          "output": 1.2,
+          "cachedInput": 0.006
+        },
+        "context": 1048576,
+        "outputLimit": 943718,
+        "efforts": [
+          "HIGH",
+          "LOW",
+          "MAX",
+          "MEDIUM",
+          "XHIGH"
+        ],
+        "parameters": [
+          "frequency_penalty",
+          "include_reasoning",
+          "logit_bias",
+          "logprobs",
+          "max_tokens",
+          "parallel_tool_calls",
+          "presence_penalty",
+          "reasoning",
+          "reasoning_effort",
+          "repetition_penalty",
+          "response_format",
+          "stop",
+          "structured_outputs",
+          "temperature",
+          "tool_choice",
+          "tools",
+          "top_k",
+          "top_logprobs",
+          "top_p"
+        ],
+        "inputs": [
+          "image",
+          "text",
+          "video"
+        ]
+      },
+      {
+        "id": "z-ai/glm-5.4",
+        "rates": {
+          "input": 0.89,
+          "output": 2,
+          "cachedInput": 0.165
+        },
+        "context": 1048576,
+        "outputLimit": 943718,
+        "efforts": [
+          "HIGH",
+          "LOW",
+          "MAX"
+        ],
+        "parameters": [
+          "frequency_penalty",
+          "include_reasoning",
+          "logit_bias",
+          "logprobs",
+          "max_tokens",
+          "min_p",
+          "parallel_tool_calls",
+          "presence_penalty",
+          "reasoning",
+          "reasoning_effort",
+          "repetition_penalty",
+          "response_format",
+          "seed",
+          "stop",
+          "strict_tool_schemas",
+          "structured_outputs",
+          "temperature",
+          "tool_choice",
+          "tools",
+          "top_k",
+          "top_logprobs",
+          "top_p"
+        ],
+        "inputs": [
+          "image",
+          "text",
+          "video"
+        ]
+      },
+      {
+        "id": "deepseek/deepseek-v4.1-flash-1214",
+        "rates": {
+          "input": 0.03,
+          "output": 0.12,
+          "cachedInput": 0.0006
+        },
+        "context": 1048576,
+        "outputLimit": 393216,
+        "efforts": [
+          "HIGH",
+          "LOW",
+          "MAX",
+          "NONE"
+        ],
+        "parameters": [
+          "frequency_penalty",
+          "include_reasoning",
+          "logit_bias",
+          "logprobs",
+          "max_completion_tokens",
+          "max_tokens",
+          "min_p",
+          "parallel_tool_calls",
+          "presence_penalty",
+          "reasoning",
+          "reasoning_effort",
+          "repetition_penalty",
+          "response_format",
+          "seed",
+          "stop",
+          "strict_tool_schemas",
+          "structured_outputs",
+          "temperature",
+          "tool_choice",
+          "tools",
+          "top_k",
+          "top_logprobs",
+          "top_p"
+        ],
+        "inputs": [
+          "image",
+          "text"
+        ]
+      }
+    ]
+  }
+}

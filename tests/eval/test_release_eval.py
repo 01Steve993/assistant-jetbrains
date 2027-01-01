@@ -97,6 +97,32 @@ class ReleaseInputs(unittest.TestCase):
                        dict(runs=[dict(cases=[dict(case, id="x", metrics={"rounds": 1})])])):
             self.assertNotEqual(runner.result_status({**data, **change}), 0)
 
+    def test_release_is_whole_default_comparison_under_one_catalog(self):
+        flags = ["--suite", "routing", "--split", "release", "--compare-auto", "--replay", "scripted",
+                 "--replay", "mirror", "--parallel", "3"]
+        args = options(*flags)
+        self.assertEqual(runner.run_count(args), 2)
+        self.assertEqual(args.strategy, ["fixed", "adaptive"])
+        self.assertEqual(options("--suite", "context", *flags[4:]).parallel, 3)
+        for extra in (["--case", "py-columns"], ["--strategy", "risk"], ["--repeat", "2"], ["--max-rounds", "4"]):
+            with self.assertRaises(SystemExit), patch("sys.stderr", new=StringIO()):
+                options(*flags, *extra)
+        with self.assertRaises(SystemExit), patch("sys.stderr", new=StringIO()):
+            options(*flags[:5], "--live", "openrouter", "--model", "a,b", "--budget", "1")
+
+    def test_evidence_requires_delivered_line_not_just_a_filename(self):
+        import json
+        import routing_suite as bank
+        from routing_checks import replay
+        t = bank.cases["py-decorated-jobs"]
+        with TemporaryDirectory() as root:
+            f = Path(root) / "candidate.json"
+            for citations in ([], t["citations"][:-1], t["citations"]):
+                f.write_text(json.dumps(dict(files={}, answer=replay(t), sources=t["sources"], locations=citations)))
+                reason, evidence = runner.grade_routing(f, t["id"])
+                self.assertEqual(reason, None if citations == t["citations"] else "missing_line")
+                self.assertEqual(evidence["coveredLines"], sorted(citations))
+
 
 if __name__ == "__main__":
     unittest.main()

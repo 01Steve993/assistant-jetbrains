@@ -12,6 +12,8 @@ import com.intellij.openapi.application.readAction
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.ex.ProjectManagerEx
 import dev.luke.assistant.*
+import kotlinx.coroutines.asContextElement
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
@@ -81,6 +83,55 @@ private fun profile(model: String): Profile {
     return Profile(backend, base, model)
 }
 
+private fun features(e: Endpoint, m: ModelInfo, rates: TokenRates?, canonical: Boolean = true): Map<String, Any?> {
+    val tariff = m.tariff ?: officialTariff(e)
+    // The service can return the same supported levels in a different order on successive GETs.
+    // Normalize the snapshot only, keeping the policy and historical calibration format untouched.
+    val levels = m.effortLevels.ifEmpty { e.efforts }
+    return mapOf("id" to m.id, "rates" to (rates ?: tariff?.rates(1024, System.currentTimeMillis())),
+        "context" to m.contextLength, "outputLimit" to m.maxCompletionTokens,
+        "efforts" to if (canonical) levels.sortedBy { it.name } else levels, "parameters" to m.parameters?.sorted(),
+        "inputs" to m.inputs?.sorted(), "specialty" to m.specialty)
+}
+
+// Observe the payload at the point of dispatch, after context budgeting. Never replay a comparison response.
+private class Observation(private val lines: Map<String, List<String>>) {
+    val seen = mutableSetOf<String>()
+
+    var reservations = 0
+    var settlements = 0
+
+    fun observe(payload: Any?) {
+        if (payload !is List<*>) {
+            settlements++
+            return
+        }
+        reservations++
+        if (lines.isEmpty()) return
+        val input = (payload.last() as Turn).content.lines()
+        for ((index, text) in input.withIndex()) {
+            val hit = found.find(text)
+            if (hit != null) {
+                val (path, row, content) = hit.destructured
+                if (content.isNotBlank() && lines[path]?.getOrNull(row.toInt() - 1)?.trim() == content.trim())
+                    seen.add("$path:$row")
+            }
+            val (path, from, to) = (header.find(text) ?: continue).destructured
+            val source = lines[path] ?: continue
+            val first = from.toInt()
+            for (row in first..minOf(source.size, to.toInt())) {
+                val raw = input.getOrNull(index + 1 + row - first)?.removePrefix("L$row|") ?: break
+                if (row > 0 && raw.isNotBlank() && raw.trim() == source[row - 1].trim()) seen.add("$path:$row")
+            }
+        }
+    }
+
+    companion object {
+        private val header = Regex("""F\d+ ([\w./-]+) L(\d{1,6})-L(\d{1,6})""")
+        private val found = Regex("""([\w./-]+):(\d{1,6}) (.+)""")
+    }
+}
+
 // Lookup uses the same parser and endpoint restrictions as the plugin. No project or PasswordSafe access.
 object ListModels {
     @JvmStatic fun main(args: Array<String>) {
@@ -91,7 +142,8 @@ object ListModels {
             val ids = models.map {
                 val tariff = it.tariff ?: officialTariff(endpoint.copy(model = it.id))
                 val rates = tariff?.rates(1024, System.currentTimeMillis())
-                mapOf("id" to it.id, "currency" to tariff?.currency,
+                mapOf("id" to it.id, "currency" to tariff?.currency, "base" to endpoint.base,
+                    "features" to features(endpoint.copy(model = it.id), it, null),
                     "input" to rates?.input?.stripTrailingZeros()?.toPlainString(),
                     "output" to rates?.output?.stripTrailingZeros()?.toPlainString())
             }
@@ -105,7 +157,7 @@ object ListModels {
 }
 
 // Only write inside the temporary sandbox. Hidden tests and keys stay outside the project.
-private fun export(result: TaskResult, candidate: Path): String {
+private fun export(result: TaskResult, candidate: Path, observation: Observation?): String {
     if (!result.complete) return "incomplete"
     val files = mutableMapOf<String, String?>()
     for (file in result.proposal?.files.orEmpty()) {
@@ -113,7 +165,8 @@ private fun export(result: TaskResult, candidate: Path): String {
         if (file.op != Operation.DELETE) files[file.destination] = file.content(file.pending)
     }
     val gson = com.google.gson.GsonBuilder().serializeNulls().create()
-    Files.writeString(candidate, gson.toJson(mapOf("files" to files, "answer" to result.text, "sources" to result.files)))
+    Files.writeString(candidate, gson.toJson(mapOf("files" to files, "answer" to result.text, "sources" to result.files,
+        "locations" to observation?.seen)))
     return "pending_tests"
 }
 
@@ -159,7 +212,9 @@ class Evaluation : ApplicationStarter {
             }
             val currency = bases.first().target(true).currency
             val previous = System.getProperty("eval.previous", "0").toBigDecimal()
+            val comparison = System.getProperty("eval.comparison") == "true"
             val limit = System.getProperty("eval.budget")?.toBigDecimal()
+                ?: if (comparison && provider == "scripted") 100.toBigDecimal() else null
             val budget = limit?.let { RequestBudget(it - previous, currency) }
             val skip = root.parent.resolve("skip.txt").let { if (Files.exists(it)) Files.readAllLines(it).toSet() else emptySet() }
             val gate = Semaphore(System.getProperty("eval.parallel", "1").toInt())
@@ -167,7 +222,13 @@ class Evaluation : ApplicationStarter {
             val repeats = System.getProperty("eval.repeat").toInt()
             val engineering = System.getProperty("eval.suite") == "engineering"
             val routing = System.getProperty("eval.suite") == "routing"
-            val comparison = System.getProperty("eval.comparison") == "true"
+            val offset = System.getProperty("eval.trial", "1").toInt() - 1
+            val lines = root.parent.resolve("source-list.txt").let { file ->
+                if (!comparison || !routing) emptyMap()
+                else Files.readAllLines(file).associateWith { path ->
+                    Files.readAllLines(root.resolve(path).normalize().also { require(it.startsWith(root)) })
+                }
+            }
             val evidenceFile = root.parent.resolve("evidence.json")
             val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else RouteEvidence.bundled
             val baseline = root.parent.resolve("previous.json").let {
@@ -208,16 +269,8 @@ class Evaluation : ApplicationStarter {
                     else listOf(Run("auto-" + strategy, "auto", strategy))
                 }
                 data["runs"] = runs
-                fun snapshot(models: List<ModelInfo>): List<Map<String, Any?>> {
-                    val now = System.currentTimeMillis()
-                    return models.map { m ->
-                        val e = bases.first().target(true).copy(model = m.id)
-                        val tariff = m.tariff ?: officialTariff(e)
-                        mapOf("id" to m.id, "rates" to (rates ?: tariff?.rates(1024, now)),
-                            "context" to m.contextLength, "outputLimit" to m.maxCompletionTokens,
-                            "efforts" to m.effortLevels.ifEmpty { e.efforts }, "parameters" to m.parameters?.sorted(),
-                            "inputs" to m.inputs?.sorted(), "specialty" to m.specialty)
-                    }
+                fun snapshot(models: List<ModelInfo>) = models.map { m ->
+                    features(bases.first().target(true).copy(model = m.id), m, rates, comparison)
                 }
                 if (routing || comparison) {
                     data["catalog"] = snapshot(pool)
@@ -234,6 +287,16 @@ class Evaluation : ApplicationStarter {
                 fun file(path: String) = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(
                     root.resolve(path).normalize().also { require(it.startsWith(root)) }))
                 var halted: String? = null
+                val active = ThreadLocal<Observation>()
+                val unpriced = java.util.concurrent.atomic.AtomicBoolean()
+                if (comparison) {
+                    val sink = java.util.function.Consumer<Any?> { value ->
+                        if (value is List<*> && unpriced.get()) throw ServiceProblem("缺少实际账单，停止对照。")
+                        if (provider != "scripted" && value is Charge && value.source != "reported") unpriced.set(true)
+                        checkNotNull(active.get()).observe(value)
+                    }
+                    RequestBudget::class.java.getField("evalSink").set(checkNotNull(budget), sink)
+                }
                 fun checkpoint() {
                     data["stopReason"] = budget?.stopped ?: halted
                     data["knownSpend"] = budget?.spent?.plus(previous)?.takeUnless {
@@ -272,6 +335,7 @@ class Evaluation : ApplicationStarter {
                     val current = item.current?.let(::file)
                     val document = current?.let { readAction { checkNotNull(FileDocumentManager.getInstance().getDocument(it)) } }
                     var task: AssistantTask? = null
+                    val observation = if (comparison) Observation(if (edit) emptyMap() else lines) else null
                     val failure = try {
                         val choice = when (run.strategy) {
                             "delayed", "immediate", "keep" -> {
@@ -293,15 +357,28 @@ class Evaluation : ApplicationStarter {
                         task = AssistantTask(project, priced.endpoint, edit, newSession = history.isEmpty(),
                             maxRounds = rounds, budget = budget, route = priced, keyProvider = { key })
                         task.replay = tape
-                        val result = task.run(item.prompt, history, refs, current, {}, {})
+                        val result = if (observation == null) task.run(item.prompt, history, refs, current, {}, {})
+                            else withContext(active.asContextElement(observation)) {
+                                task.run(item.prompt, history, refs, current, {}, {})
+                            }
                         val candidate = report.resolveSibling("candidate-$i-$trial-${item.id}.json")
-                        if (routing) export(result, candidate) else grade(item, result, source, candidate.takeIf { engineering })
+                        if (routing) export(result, candidate, observation) else grade(item, result, source, candidate.takeIf { engineering })
                     } catch (_: ServiceProblem) {
                         if (task == null) "route_unavailable" else "service_problem"
                     }
                     java.lang.ref.Reference.reachabilityFence(document)
                     val metrics = task?.metrics() ?: TaskMetrics("route_unavailable", e.effort, System.currentTimeMillis(),
                         0, null, 0, 0, 0, null, null, null, emptyList())
+                    if (comparison && halted == null && budget?.stopped == null) {
+                        if (unpriced.get()) halted = "cost_unknown"
+                        else if (observation?.reservations != metrics.rounds || observation.settlements != metrics.rounds)
+                            halted = "observation_error"
+                        else if (metrics.outcome == "incomplete" || metrics.traces.any {
+                                it.issue == RoundIssue.STREAM_INCOMPLETE || it.issue == RoundIssue.STREAM_ERROR
+                            }
+                            || metrics.outcome == "request_error" && metrics.traces.lastOrNull()?.issue != RoundIssue.EMPTY_RESPONSE)
+                            halted = "service_interrupted"
+                    }
                     if ((routing || comparison) && metrics.rounds == 0 && budget?.stopped == null) halted = "preflight_error"
                     if (metrics.rounds != 0 || budget?.stopped == null) {
                         val record = Record(item.id, item.group, trial, failure == null, failure, metrics, tape?.proof())
@@ -328,7 +405,7 @@ class Evaluation : ApplicationStarter {
                         for (trial in 1..repeats) for (item in tasks)
                             launch { gate.withPermit { attempt(0, trial, item, Tape()) } }
                     } else for (trial in 1..repeats) for (pos in tasks.indices) for (step in runs.indices) {
-                        val i = (step + pos + trial - 1) % runs.size
+                        val i = (step + pos + trial - 1 + offset) % runs.size
                         val item = tasks[(pos + if (routing || comparison) i * 5 else 0) % tasks.size]
                         if ("$i $trial ${item.id}" !in skip) launch { gate.withPermit { attempt(i, trial, item) } }
                     }

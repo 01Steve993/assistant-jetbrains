@@ -16,8 +16,8 @@ import routing_checks as checks
 class RoutingBank(unittest.TestCase):
     def test_stratification_and_disjoint_projects(self):
         tasks = list(suite.cases.values())
-        self.assertEqual(len(tasks), 432)
-        self.assertEqual(len({t["prompt"] for t in tasks}), 432)
+        self.assertEqual(len(tasks), 504)
+        self.assertEqual(len({t["prompt"] for t in tasks}), 504)
         cells = set(product(["kotlin", "java", "python"], ["qa", "retrieval", "fix", "refactor", "style", "recovery"]))
         dev = [t for t in tasks if t["split"] == "dev"]
         holdout = [t for t in tasks if t["split"] == "holdout"]
@@ -32,7 +32,10 @@ class RoutingBank(unittest.TestCase):
         for language in ("kotlin", "java", "python"):
             self.assertEqual(Counter(t["group"] for t in paired if t["language"] == language), dict(fix=8, refactor=16))
         self.assertTrue(all(t["mode"] == "edit" and t["risk"] == "high" for t in paired))
-        splits += (paired,)
+        release = [t for t in tasks if t["split"] == "release"]
+        self.assertEqual(len(release), 72)
+        self.assertEqual(sum(1 for t in tasks if t["split"] != "release"), 432)
+        splits += (paired, release)
         for field in ("repo", "family"):
             for left, right in combinations(splits, 2):
                 self.assertFalse({t[field] for t in left} & {t[field] for t in right})
@@ -44,7 +47,7 @@ class RoutingBank(unittest.TestCase):
 
     def test_kotlin_repair_pipelines_do_not_cross_splits(self):
         # A renamed symbol, repeated numeric casts or a different null guard can hide the same repair.
-        pipelines = {split: {} for split in ("dev", "holdout", "blind", "fresh", "challenge", "paired")}
+        pipelines = {split: {} for split in ("dev", "holdout", "blind", "fresh", "challenge", "paired", "release")}
         for t in suite.cases.values():
             if t["language"] != "kotlin" or t["group"] not in ("fix", "style", "recovery") or not t["edits"]:
                 continue

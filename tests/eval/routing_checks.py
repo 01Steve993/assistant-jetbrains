@@ -54,10 +54,17 @@ def _answer(task, answer):
 def _conventions(task, files):
     oracle = suite.oracles[task["id"]]
     rules = oracle["rules"]
-    if not rules:
-        return []
-    missed = [rule for path, code in files.items() if path.startswith("app/")
+    missed = [rule for path, code in files.items() if rules and path.startswith("app/")
               for rule in _missed(task["language"], code, rules)]
+    for path in task.get("clientPaths", ()):
+        symbol, code = re.escape(task["symbol"]), files[path]
+        if task["language"] == "python":
+            call = rf"\bcall_{symbol}\b"
+        else:
+            alias = re.search(rf"(?m)^\s*import\s+[\w.]+\.{symbol}\s+as\s+(\w+)", code)
+            name = f"(?:{symbol}|{alias.group(1)})" if alias else symbol
+            call = rf"(?:\b{name}\s*\(|::\s*{name}\b)"
+        missed.extend(_missed(task["language"], code, [("delegate", call)]))
     if "adapter" in oracle:
         path, pattern = oracle["adapter"]
         missed.extend(_missed(task["language"], files[path], [("adapter", pattern)]))

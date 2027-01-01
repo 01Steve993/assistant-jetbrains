@@ -1,0 +1,78 @@
+{
+  "artifacts": {
+    "new": {
+      "calibrated": false,
+      "pluginSha256": "2690a4ebd5e9037bc2e222c243c1097e494bec3ccb73d99ed0504a899385db1d",
+      "routingPolicy": "5a361a2dc18990c7cc54c485c954b0df1b18b656f37246ab91d12e9912413204",
+      "version": "1.0.0",
+      "zipSha256": "489142f307afd35a93a7a6108ce0ecfa8ccec9308b2ed01ecf68fb6952ad6cb4"
+    },
+    "old": {
+      "calibrated": false,
+      "pluginSha256": "e6b696ae2f65680f78361fd1c13116c27bc942f47bdfed36b5e8d1e341d9532a",
+      "routingPolicy": "5a361a2dc18990c7cc54c485c954b0df1b18b656f37246ab91d12e9912413204",
+      "version": "0.6.0",
+      "zipSha256": "cf59a9549995da82f2cbc28a623ccc682bbbc86cef70927f20a8ed442dd55504"
+    }
+  },
+  "blocks": 12,
+  "candidates": {
+    "base": "loopback",
+    "replay": [
+      "scripted",
+      "mirror",
+      "alternative"
+    ]
+  },
+  "controls": [
+    {
+      "attempts": 0,
+      "digest": "8f109f2a492001d880c134b4dd6c74b60cb35f761c8609578677ced7651fbc1f",
+      "stopped": "budget_limit"
+    },
+    {
+      "attempts": 1,
+      "digest": "348b29be1cdee6f1a37446cad84208005f7eec38d1dfcce7d49d3fc9439aa019",
+      "stopped": "cost_unknown"
+    },
+    {
+      "attempts": 1,
+      "digest": "8bcf8bec9fe3c0d2eb028ca7b614387a05aae612c74381d082aa2a0827c453f3",
+      "stopped": "service_interrupted"
+    }
+  ],
+  "environment": {
+    "ide": "PY-263.9005.85",
+    "machine": "arm64",
+    "os": "Darwin",
+    "osVersion": "27.2.0",
+    "product": "ebc691b0eaa3af9e2a73550c554c015d1e3e4c2e3fb6415badca873534b8dd61",
+    "python": "3.9.6",
+    "runtime": "81da349dffc814769897682925276191d2905771d9ace3732c30c06fce11961e"
+  },
+  "fingerprints": [
+    "0f26ff30f6b97d15385170e46e2d1b705fc31c84c92775dde5f2ab9b61326f33",
+    "08af2214aa1fe246b0d1b5d190c099ba9d5d6cc8f96fec19fdfc18e244ed1b41",
+    "cdf63d6a93de10e0f3e7b23b04a5e2dd954c024cd9b5d59fd62cf07738e2179a",
+    "81681f81b55e0efe618dc38b2e7e86f48659249458c2ca4d20d3356c3b732a46",
+    "a2e6836f0b54952a46b35668e46d8a95ff9355b0fa9e0f38fbc2305dc13fb736",
+    "eea3cdbfd107a60709f95d0cfd81a39333c920f6abdefa05c380bdb0e09252c9",
+    "a3cce4ffe24454fef1ebdcf0d62cdee2763651c6da0c527fa1522214f5ddc705",
+    "b53833128b05da3a14c55028f16731e7f6565c26ecac05b076a57de7e2daeeca",
+    "a85db9b3367d0003dcd26f3c85afb50ce28c4294e28eb6e230721ff4d2fb505d",
+    "a5c59a3ef939f64baf3ee6b5faf583ef73b3cf24ff8616c8652f6660f516cb74",
+    "5106ea8da322051fd1320860bfbe421ad594397f5b080e948e64e59996bbb7d4",
+    "abbb0fb62da1a4273e51946906ee529997b3b22168a8d9826b9dff79965bcdd7"
+  ],
+  "manifest": "39b9c83a3260ad48ef835b3d79db885df27eb1170e230b0cf0550a89618acc67",
+  "measuredAutoSavingsGate": null,
+  "measuredVersionGate": null,
+  "mode": "offline",
+  "pairedRows": 280,
+  "preparedAt": "2027-01-01T14:06:08+00:00",
+  "requests": 1700,
+  "taskIndexDigest": "1356ac98f5cbe9208ab5ff3c1b4602d8416ff4bc0e40e75f09eae727cb0289de",
+  "tasks": 1120,
+  "toolsDigest": "c6e3819fca2ebf92e45a1c68af65b64112e55a86159014f2378365fb63291fc3",
+  "verifiedCitations": 588
+}

@@ -102,13 +102,16 @@ class Replay(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
-        frames = [{"choices": [{"delta": {"content": text}, "finish_reason": "stop"}]}]
+        dropped = body["model"] == "dropped"
+        frames = [{"choices": [{"delta": {"content": text[:4] if dropped else text},
+                                "finish_reason": None if dropped else "stop"}]}]
         if body["model"] != "unmetered":
             frames.append({"choices": [], "usage": {"prompt_tokens": 500, "completion_tokens": 60,
                                                     "prompt_tokens_details": {"cached_tokens": 100}}})
         for frame in frames:
             self.wfile.write(("data: " + json.dumps(frame) + "\n\n").encode())
-        self.wfile.write(b"data: [DONE]\n\n")
+        if not dropped:
+            self.wfile.write(b"data: [DONE]\n\n")
 
     def log_message(self, *args):
         pass
@@ -125,7 +128,7 @@ def arguments():
     parser.add_argument("--list-models", action="store_true", help="只获取目录，不提交推理请求")
     parser.add_argument("--verify-models", action="store_true", help="单独验证最多 6 个 OpenRouter 模型，每个发送一次短测试，可能计费")
     parser.add_argument("--workspace", help="百炼北京的业务空间 ID，可省略")
-    parser.add_argument("--replay", choices=["scripted", "mirror", "faulty", "unmetered"], action="append",
+    parser.add_argument("--replay", choices=["scripted", "mirror", "alternative", "faulty", "unmetered", "dropped"], action="append",
                         help="离线回放正确、故意错误或缺失用量的响应。可重复传入")
     parser.add_argument("--effort", choices="default none minimal low medium high xhigh max".split())
     parser.add_argument("--effort-map", type=Path, help="OpenRouter 开发卷固定模型档位，JSON 对象中每个模型对应一组档位")
@@ -135,8 +138,11 @@ def arguments():
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
     parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
                         help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
-    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh", "challenge", "switches", "paired"], help="routing 默认 pilot，共 24 题")
+    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh", "challenge", "switches", "paired", "release"], help="routing 默认 pilot，共 24 题")
     parser.add_argument("--compare-auto", action="store_true", help="固定第一个模型默认档，另用完整候选池运行自动策略")
+    parser.add_argument("--catalog-lock", type=Path, help="版本实测的服务地址、IDE 与候选目录快照")
+    parser.add_argument("--save-catalog", action="store_true", help="与 --list-models 和 --model 合用，仅保存指定候选")
+    parser.add_argument("--compare-trial", choices=(1, 2, 3), type=int, help="四组交错对照中的试次")
     parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive", "before", "before_risk"],
                         help="routing 的固定模型、旧自动、新自动和允许升级的新自动，可重复，默认 fixed")
     parser.add_argument("--evidence", type=Path, help="由完整开发集生成的候选统计，仅用于 routing 验收")
@@ -158,13 +164,22 @@ def arguments():
     if args.case and len(set(args.case)) != len(args.case):
         parser.error("重复的题号，请使用 --repeat")
     args.bank = standard
-    if args.suite != "routing" and (args.split or args.strategy or args.evidence or args.parallel > 1
+    if args.suite != "routing" and (args.split or args.strategy or args.evidence or args.parallel > 1 and not args.compare_auto
                                     or args.effort_map or args.resume):
         parser.error("分卷、策略和校准数据只用于 routing")
+    if args.save_catalog and (not args.list_models or args.live != "openrouter" or not args.model or args.budget):
+        parser.error("保存目录仅用于 --live openrouter --list-models --model，无推理预算")
+    if args.catalog_lock and not (args.compare_auto and args.live):
+        parser.error("候选目录锁仅用于版本实测")
+    if args.compare_trial is not None and not args.compare_auto:
+        parser.error("比较试次只用于版本对照")
+    if args.split == "release" and (not args.compare_auto or args.case or args.repeat != 1 or args.max_rounds != 6):
+        parser.error("验收卷需完整双组、六轮上限，每次执行一个完整试次")
     if args.compare_auto:
-        if (args.suite == "routing" or args.live not in (None, "openrouter") or args.effort or args.input_rate
-                or args.verify_models or args.list_models):
-            parser.error("--compare-auto 只使用普通卷、默认档及同一 OpenRouter 目录或离线回放")
+        if ((args.suite == "routing" and args.split != "release") or args.live not in (None, "openrouter")
+                or args.strategy or args.effort or args.input_rate or args.verify_models or args.list_models
+                or args.evidence or args.resume or args.live and (not args.catalog_lock or not args.budget)):
+            parser.error("--compare-auto 只用于普通卷及 release 卷，默认档、冻结 OpenRouter 目录与预算或离线回放")
         args.strategy = ["fixed", "adaptive"]
     args.strategy = args.strategy or ["fixed"]
     if len(set(args.strategy)) != len(args.strategy):
@@ -394,12 +409,18 @@ def grade_routing(candidate, key):
     import routing_checks
     files = json.loads(candidate.read_text())
     reason, checks = routing_checks.grade(key, files["files"], files["answer"])
-    required = {c.rsplit(":", 1)[0] for c in routing_suite.cases[key]["citations"]}
+    task = routing_suite.cases[key]
+    required = {c.rsplit(":", 1)[0] for c in task["citations"]}
     extra = dict(checks=checks)
     if required:
         extra["sourceCoverage"] = len(required.intersection(files["sources"])) / len(required)
         if not reason and extra["sourceCoverage"] < 1:
             reason = "missing_source"
+    if required and task["split"] == "release":
+        covered = sorted(set(task["citations"]).intersection(files["locations"]))
+        extra["coveredLines"] = covered
+        if not reason and len(covered) != len(task["citations"]):
+            reason = "missing_line"
     return reason, extra
 
 
@@ -463,7 +484,12 @@ def run(args, root, stack):
             props.append("-Deval.paired=true")
         props += ["-Deval.suite=routing", "-Deval.strategies=" + ",".join(args.strategy)]
     if args.compare_auto:
-        props += ["-Deval.comparison=true", "-Deval.strategies=" + ",".join(args.strategy)]
+        probe = Path(env["EVAL_RUNNER"]).resolve().with_name("probe.jar")
+        props += ["-Deval.comparison=true", f"-Deval.trial={args.compare_trial or 1}", f"-javaagent:{probe}"]
+        if not routing:
+            props.append("-Deval.strategies=" + ",".join(args.strategy))
+        if args.catalog_lock:
+            shutil.copyfile(args.catalog_lock, root / "frozen-catalog.json")
     export_edits = args.suite in ("engineering", "context")
     if export_edits and not (args.list_models or args.verify_models):
         if args.suite == "context":
@@ -493,6 +519,15 @@ def run(args, root, stack):
             return None
         if args.list_models or not args.models or args.live == "openrouter" or routing:
             available = catalog(env, props)
+            if args.save_catalog:
+                rows = {row["id"]: row for row in available}
+                if not args.models or any(m not in rows or "input" not in rows[m] or "output" not in rows[m] for m in args.models):
+                    sys.exit("候选不在目录或无法计价，未请求推理。")
+                snapshot = dict(base=rows[args.models[0]]["base"], catalog=[rows[m]["features"] for m in args.models])
+                with args.output.open("x") as out:
+                    json.dump(snapshot, out, indent=2)
+                print("候选目录已保存，未请求推理。", args.output)
+                return None
             select_models(args, available)
             if args.list_models:
                 return None
@@ -531,6 +566,8 @@ def run(args, root, stack):
     sample = root / "sample"
     suite = hashlib.sha256(Path("tests/eval/Evaluation.kt").read_bytes())
     suite.update(Path(bank.__file__).read_bytes())
+    if args.compare_auto:
+        suite.update(Path("tests/eval/BudgetProbe.java").read_bytes())
     if export_edits:
         suite.update(Path("tests/eval/java_checks.py").read_bytes())
     if args.suite == "context":
@@ -570,6 +607,8 @@ def run(args, root, stack):
         split = "challenge" if args.split == "switches" else args.split
         workspace = [t for t in bank.cases.values() if t["split"] == split] if args.levels else tasks
         allowed = {name for t in workspace for name in t["sources"]}
+        if args.split == "release":
+            (root / "source-list.txt").write_text("\n".join(sorted(allowed)))
         for module in bank.dependencies:
             (sample / module).mkdir(parents=True, exist_ok=True)
     else:
@@ -680,6 +719,8 @@ def run(args, root, stack):
     if args.compare_auto:
         data["pricingVersion"] = hashlib.sha256(json.dumps(data["catalog"], sort_keys=True).encode()).hexdigest()
         data["evidenceVersion"] = "bundled"
+        data["comparisonTrial"] = args.compare_trial or 1
+        data["parallel"] = args.parallel
     data["suiteVersion"] = suite.hexdigest()
     data["pluginSha256"] = hashlib.sha256((root / "plugins/Assistant/lib/assistant.jar").read_bytes()).hexdigest()
     return data

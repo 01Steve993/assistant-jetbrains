@@ -13,6 +13,11 @@ trap 'rm -rf "$runner"' EXIT
 lib="$runner/assistant.jar"
 CODETWILL_TEST_SHA=$(python3 -B scripts/test_artifact.py "$lib")
 export CODETWILL_TEST_SHA CODETWILL_TEST_JAR="$lib"
+if [[ " $* " == *" --compare-auto "* ]]; then
+    javac -d "$runner/probe" tests/eval/BudgetProbe.java
+    printf 'Premain-Class: sandbox.BudgetProbe\n' > "$runner/manifest"
+    jar --create --file "$runner/probe.jar" --manifest "$runner/manifest" -C "$runner/probe" .
+fi
 "$KOTLINC" -jvm-target 25 -Xfriend-paths="$lib" -classpath "$lib:$CP" tests/eval/Evaluation.kt tests/eval/Paired.kt tests/eval/Verify.kt -d "$runner/classes"
 jar --create --file "$runner/eval.jar" -C "$runner/classes" . -C tests/eval META-INF
 KOTLINC="$KOTLINC" EVAL_CP="$CP" PYCHARM_HOME="$PYCHARM_HOME" EVAL_RUNNER="$runner/eval.jar" python3 -B scripts/eval.py "$@"
