@@ -4,6 +4,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import com.intellij.openapi.application.readAction
 import com.intellij.openapi.fileTypes.FileTypeManager
+import com.intellij.openapi.fileTypes.FileTypes
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectFileIndex
 import com.intellij.openapi.vfs.LocalFileSystem
@@ -17,7 +18,11 @@ enum class Operation(val label: String, val mark: String) {
 
 fun destination(project: Project, privacy: Privacy, path: String): Boolean {
     val dest = privacy.destination(path) ?: return false
-    if (FileTypeManager.getInstance().getFileTypeByFileName(dest.fileName.toString()).isBinary) return false
+    val name = dest.fileName.toString()
+    val type = FileTypeManager.getInstance().getFileTypeByFileName(name)
+    // PyCharm can read Java/Kotlin text even when the suffix alone resolves to UNKNOWN (binary).
+    if (type.isBinary && !(type == FileTypes.UNKNOWN && name.substringAfterLast('.') in setOf("kt", "kts", "java", "py")))
+        return false
     val parent = generateSequence(dest.parent) { it.parent }.firstOrNull { Files.exists(it) } ?: return false
     val vf = LocalFileSystem.getInstance().findFileByNioFile(parent) ?: return false
     return vf.isDirectory && vf.isWritable && ProjectFileIndex.getInstance(project).isInContent(vf)

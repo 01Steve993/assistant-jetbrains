@@ -20,10 +20,14 @@ suspend fun fileTest(project: Project, root: Path, report: File) {
         }
         return buildProposal(fs, search.read, JsonParser.parseString("""{"edits":[$ops]}""").asJsonObject)
     }
-    for (path in listOf("../out.py","/abs","data/old.py","data/.env","data/.idea/x.py")) {
+    for (path in listOf("../out.py","/abs","data/old.py","data/.env","data/.idea/x.py","data/binary.dat","data/asset.png")) {
         check(runCatching { parse("""{"op":"create","path":"$path","after":"bad"}""") }.exceptionOrNull() is ServiceProblem)
     }
     report.appendText("PASS traversal, overwrite and excluded destinations refused\n")
+    for (ext in listOf("kt", "java", "py")) {
+        check(parse("""{"op":"create","path":"data/Added.$ext","after":"// example"}""") != null)
+    }
+    report.appendText("PASS cross-language source destinations when the IDE has no dedicated file type\n")
     val conflict = checkNotNull(parse("""
         {"op":"modify","id":"F1","before":"return 1","after":"return 2"},
         {"op":"move","id":"F3","path":"app/blocked/other.py"}

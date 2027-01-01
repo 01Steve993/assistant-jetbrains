@@ -3,7 +3,7 @@ plugins {
     id("org.jetbrains.intellij.platform") version "2.20.1"
 }
 group = "dev.luke"
-version = "0.5.3"
+version = "0.6.0"
 
 repositories {
     mavenCentral()

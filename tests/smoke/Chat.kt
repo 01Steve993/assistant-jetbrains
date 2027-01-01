@@ -380,7 +380,7 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
                     val suffix = if (theme.isDark) "dark" else "light"
                     dialog("任务用量与耗时", "cache-$suffix", { button("任务用量与耗时").doClick() }) { controls ->
                         val detail = controls.filterIsInstance<JLabel>().joinToString { it.text.orEmpty() }
-                        check(listOf("20.0%", "0.00001", "自动路由", "未命中 80").all { it in detail }) { detail }
+                        check(listOf("20.0%", "0.00001", "自动路由", "未命中 80", "低风险", "首段正文", "首个 Token").all { it in detail }) { detail }
                     }
                     picker.setChoices(catalog, AUTO_MODEL, accountOnly = true)
                     check(selector.itemCount == 6 && picker.acceptsImages == true)

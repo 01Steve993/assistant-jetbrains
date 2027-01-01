@@ -657,14 +657,18 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
     private fun heading(text: String) = JLabel(text).apply { font = font.deriveFont(Font.BOLD) }
     private fun detail(item: Exchange): String {
-        if (item.rounds <= 1 && item.reads == 0 && !item.compressed) return ""
+        val auto = item.metrics?.routeReason
+        val switched = item.metrics?.traces?.withIndex()?.firstOrNull { it.value.upgrade != null }
+        val route = if (switched == null) auto else
+            "第 ${switched.index + 1} 轮切换至 ${switched.value.model} · ${switched.value.upgrade?.label}"
+        if (item.rounds <= 1 && item.reads == 0 && !item.compressed) return route.orEmpty()
         val source = when {
             item.compressed && item.reads == 0 -> "上下文已压缩"
             item.compressed -> "上下文已压缩 · 已读取 ${item.reads} 个文件"
             item.reads > 0 -> "已读取 ${item.reads} 个文件"
             else -> "已检索项目"
         }
-        return "$source · ${item.rounds} 轮请求"
+        return listOfNotNull(route, source, "${item.rounds} 轮请求").joinToString(" · ")
     }
 
     private fun answerActions(item: Exchange) {
@@ -702,7 +706,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             timeline.assistant(item.model, item.complete)
             val summary = detail(item)
             if (summary.isNotEmpty()) {
-                timeline.row(JLabel(summary).apply { foreground = UIUtil.getContextHelpForeground() }, 5)
+                timeline.row(JLabel(summary).apply {
+                    foreground = UIUtil.getContextHelpForeground()
+                    toolTipText = summary
+                    font = JBFont.small()
+                }, 5)
             }
             val reply = ReplyView(project, item.files, ::jump)
             reply.show(parseReply(item.answer))
@@ -778,18 +786,18 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         }
         if (refs.size + extra.size > 12) return notice("一次最多添加 12 项上下文。")
         val current = editorFile()
-        val files = (refs.map { it.file } + listOfNotNull(current)).distinct().size + extra.count { it.png == null }
-        val endpoint = try {
-            config.route(edit, question, files, extra.any { it.png != null }, models.available)
-        } catch (ex: ServiceProblem) { return notice(problem(ex)) }
-        clearReview(); refreshReview()
         val index = session.items.indexOfFirst { it === retry }
         val replaceLast = index >= 0 && index == session.items.lastIndex
         val prior = if (index < 0) session.items.toList() else session.items.take(index)
+        val choice = try {
+            config.decide(RouteInput.from(edit, question, prior, refs, current, extra), models.available)
+        } catch (ex: ServiceProblem) { return notice(problem(ex)) }
+        val endpoint = choice.endpoint
+        clearReview(); refreshReview()
         if (retry == null) input.text = ""
         val answer = ReplyView(project, emptyList(), ::jump)
         val streamed = MutableStateFlow<TaskResult?>(null)
-        val progress = JLabel("分析需求…", AnimatedIcon.Default.INSTANCE, SwingConstants.LEFT).apply {
+        val progress = JLabel(choice.reason ?: "分析需求…", AnimatedIcon.Default.INSTANCE, SwingConstants.LEFT).apply {
             foreground = UIUtil.getContextHelpForeground()
             font = JBFont.small()
         }
@@ -821,8 +829,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                     delay(if (transcript.following) 60 else 180)
                 }
             }
-            val agent = AssistantTask(project, endpoint, edit, first, config.priceFor(endpoint)?.rates(),
-                uploads = extra, contextWindow = config.window(selected))
+            val agent = AssistantTask(project, endpoint, edit, first, uploads = extra, route = choice)
             var result: TaskResult? = null
             try {
                 result = agent.run(question,prior,refs,current,
@@ -840,8 +847,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 renderJob.cancel()
                 val x = result ?: streamed.value ?: TaskResult("已停止。", emptyList(), null, false)
                 if (first) session.title = x.title ?: session.title ?: localTitle(question, x.files.firstOrNull())
-                val metrics = agent.metrics().copy(routed = endpoint != selected)
-                val record = Exchange(question, x.text, endpoint.base, endpoint.model, x.files, edit, x.complete,
+                val metrics = agent.metrics()
+                val model = metrics.traces.lastOrNull()?.model ?: endpoint.model
+                val record = Exchange(question, x.text, endpoint.base, model, x.files, edit, x.complete,
                     metrics.rounds, x.reads, metrics, x.compressed, extra.size)
                 if (x.complete && extra.isNotEmpty()) {
                     uploads.clear()
@@ -855,7 +863,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                     }
                     if (!project.isDisposed && scope.isActive) {
                         showTitle()
-                        if (!record.complete) author.text += " · 未完成"
+                        author.text = " " + model + if (record.complete) "" else " · 未完成"
+                        author.toolTipText = author.text
+                        progress.toolTipText = detail(record)
                         progress.icon = null
                         progress.text = detail(record)
                         statusRow.isVisible = progress.text.isNotEmpty()

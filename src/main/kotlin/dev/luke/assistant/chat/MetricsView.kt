@@ -101,15 +101,33 @@ private fun Stack.distribution(title: String, detail: String, fraction: Double?,
 
 private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     val summary = Stack()
-    val cost = label(this.cost?.money(currency) ?: "费用未知", bold = true).apply {
+    fun subtotal(rounds: List<RoundTrace>): String {
+        val known = rounds.mapNotNull { it.charge }
+        if (known.isEmpty()) return "费用未知"
+        val sum = known.groupBy { it.currency }.map { (currency, charges) ->
+            charges.sumOf { it.amount }.money(currency)
+        }.joinToString(" + ")
+        return if (known.size == rounds.size) sum else "已知 $sum · ${rounds.size - known.size} 轮未知"
+    }
+    val cost = label(this.cost?.money(currency) ?: subtotal(traces), bold = true).apply {
         font = font.deriveFont(font.size2D + JBUI.scale(9))
     }
     val source = label(costLabel(costSource), small = true)
     val mode = if (editing) "编辑" else "问答"
     val route = if (routed) "自动路由" else "手动选择"
     summary.row(pair(label(model, bold = true).apply { toolTipText = model }, label("$mode  ·  $route", small = true)))
+    routeReason?.let { summary.row(label(it, small = true), 4) }
+    excluded?.let {
+        val reasons = mapOf("endpoint" to "接口不匹配", "image" to "图片能力未确认", "context" to "窗口不足")
+        val counts = it.map { (k, n) -> "${reasons[k]} $n" }.joinToString("  ·  ")
+        summary.row(label("已排除  $counts", small = true), 3)
+    }
     summary.row(pair(cost, label(state(), bold = true)), 12)
-    summary.row(pair(source, label("总耗时 ${durationMs.elapsedLabel()}   ·   首段 ${firstTokenMs?.elapsedLabel() ?: "未收到"}", small = true)), 2)
+    summary.row(pair(source, label("总耗时 ${durationMs.elapsedLabel()}   ·   首个 Token ${firstTokenMs?.elapsedLabel() ?: "未收到"}", small = true)), 2)
+    firstVisibleMs?.let { summary.row(label("首段正文 ${it.elapsedLabel()}", small = true), 3) }
+    val byModel = traces.groupBy { it.model ?: model }
+    if (byModel.size > 1) for ((id, rounds) in byModel)
+        summary.row(pair(label(id).apply { toolTipText = id }, label(subtotal(rounds), small = true)), 6)
     val total = if (inputTokens != null && outputTokens != null) inputTokens + outputTokens else null
     summary.distribution("Token 用量", total?.let { "合计 ${it.countLabel()}" } ?: "未完整上报",
         if (inputTokens != null && total != null && total > 0) inputTokens.toDouble() / total else null, incoming, outgoing,
@@ -128,6 +146,12 @@ private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
         val line = label("第 ${i + 1} 轮    ${round.durationMs.elapsedLabel()}" + (result?.let { "  ·  $it" } ?: ""))
         round.outputLimit?.let { line.toolTipText = "本轮输出上限 $it Token" }
         list.row(pair(line, label(round.charge?.amount?.money(round.charge.currency) ?: "未知", bold = true)), 10)
+        round.upgrade?.let { list.row(label("自动切换 · ${it.label}", small = true), 3) }
+        round.model?.let { id ->
+            val config = "$id  ·  ${round.effort?.label ?: effort.label}"
+            list.row(pair(label(config, small = true).apply { toolTipText = config },
+                label(costLabel(round.charge?.source), small = true)), 3)
+        }
         val amount = round.usage?.let { u ->
             "输入 ${u.input}   输出 ${u.output}" + (u.cachedInput?.let { "   命中 $it" } ?: "")
         } ?: "用量未上报"

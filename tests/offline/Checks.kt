@@ -595,5 +595,6 @@ fun main() = runBlocking {
     usageChecks(::verify)
     billingChecks(::verify)
     agentChecks(::verify)
+    routingChecks(::verify)
     println("PASS: $assertions checks (Markdown, configuration, edits, policy, project context, loopback transports)")
 }

@@ -45,7 +45,11 @@ class Model(BaseHTTPRequestHandler):
             edit = "EDIT MODE." in messages[0]["content"]
             naming = "New conversation." in prompt
             assert "PRIVATE_FIXTURE" not in prompt and ".env" not in prompt
-            assert "max_completion_tokens" in body and "max_tokens" not in body and "thinking" not in body
+            if body["model"] == "another":
+                assert "Correction:" in prompt and "anchor" in prompt and "max_tokens" in body
+                assert "max_completion_tokens" not in body and "reasoning_effort" not in body
+            else:
+                assert "max_completion_tokens" in body and "max_tokens" not in body and "thinking" not in body
             if "逐行解释当前文件" in prompt:
                 assert body["reasoning_effort"] == "high" and naming
                 assert "F1 app/profile.py L1-L3" in prompt and "def profile" not in prompt

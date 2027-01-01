@@ -1,0 +1,62 @@
+package dev.luke.assistant
+
+fun routingChecks(check: (Boolean) -> Unit) {
+    val c = Config(chat = Profile(Backend.COMPATIBLE, "https://routing.test/v1", AUTO_MODEL))
+    val models = listOf(ModelInfo("small", contextLength = 4096), ModelInfo("coder", contextLength = 16384))
+    val task = RouteInput(true, "修改登录验证", files = 1)
+    val plan = c.decide(task, models)
+    check(plan.risk == Risk.HIGH && plan.kind == "fix" && plan.upgrades.isEmpty())
+    check(c.decide(RouteInput(false, "解释这条日志\n" + "x".repeat(3500)), models).risk == Risk.LOW)
+    check(c.decide(RouteInput(false, "找出所有引用"), models).kind == "retrieval")
+    check(c.decide(RouteInput(true, "按同包风格增加测试"), models).kind == "style")
+    check(c.decide(RouteInput(true, "把接口改成异步"), models).risk == Risk.HIGH)
+    check(c.decide(task.copy(attachmentUnits = 3600), models).endpoint.model == "coder")
+    check(c.decide(task, models.reversed()).endpoint == plan.endpoint)
+    check(c.decide(task, models, RoutePolicy.LEGACY).endpoint == c.route(true, task.prompt, 1, false, models))
+    val fixed = c.withModel("custom", true)
+    check(fixed.decide(task, emptyList()).endpoint == fixed.forMode(true))
+    check(runCatching { c.decide(task.copy(images = 1), models) }.exceptionOrNull() is ServiceProblem)
+    check(runCatching { c.decide(task.copy(attachmentUnits = 32000), models) }.exceptionOrNull() is ServiceProblem)
+    check(c.decide(RouteInput(false, "列出目标函数的定义和所有实际调用行"), models).kind == "retrieval")
+    check(c.decide(RouteInput(true, "将序列化方法抽取到新文件，更新入口"), models).let {
+        it.kind == "refactor" && it.risk == Risk.HIGH
+    })
+    check(c.decide(RouteInput(true, "防止金额计算溢出"), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(true, "修复计数器回绕"), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(true, "库存不足要回滚"), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(false, "找出所有重载的调用方以及转发委托"), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(true, "还是有问题，空输入会越界"), models).kind == "recovery")
+    check(c.decide(RouteInput(true, "按同包写法实现单个文本格式化方法", files = 1), models).risk == Risk.LOW)
+    check(c.decide(RouteInput(true, "按照同包风格修复订单重复扣款", files = 1), models).risk == Risk.HIGH)
+    val followup = RouteInput.from(true, "上次改动还没生效", listOf(
+        Exchange("处理并发写入", "OK", c.chat.address, "alpha", emptyList(), true, true)), emptyList(), null)
+    check(c.decide(followup, models).risk == Risk.HIGH)
+    val pool = listOf(ModelInfo("alpha"), ModelInfo("beta"))
+    val priced = c.withPrice(c.target(true).copy(model = "alpha"), PriceFields("2","4"))
+        .withPrice(c.target(true).copy(model = "beta"), PriceFields("1","2"))
+    fun stats(id: String, passed: Int, stable: Int, faults: Int): String {
+        val usage = List(36) { """{"input":500,"output":80}""" }.joinToString(",")
+        return """{"backend":"compatible","base":"https://routing.test/v1","model":"$id","kind":"fix",
+            "effort":"default","passed":$passed,"stable":$stable,"count":12,"successes":${passed*2+stable},
+            "latencyMs":500,"trials":3,"issues":{"EDIT_ANCHOR":$faults},"usages":[$usage]}"""
+    }
+    val json = """{"version":1,"split":"dev","suite":"fixture","profiles":[${stats("alpha",12,12,3)},${stats("beta",11,10,1)}]}"""
+    val evidence = RouteEvidence.parse(json)
+    val auto = priced.decide(task, pool, evidence = evidence)
+    check(auto.endpoint.model == "alpha" && auto.upgrades[RoundIssue.EDIT_ANCHOR]?.endpoint?.model == "beta")
+    val firstOnly = priced.decide(task, pool, RoutePolicy.RISK, evidence)
+    check(firstOnly.endpoint == auto.endpoint && firstOnly.upgrades.isEmpty())
+    check(priced.decide(task, pool.reversed(), evidence = evidence) == auto)
+    check(priced.decide(task.copy(prompt = "更新注释"), pool, evidence = evidence).endpoint.model == "beta")
+    check(priced.decide(task.copy(prompt = "修复排序"), pool, evidence = evidence).endpoint.model == "beta")
+    check(c.decide(task, pool, evidence = evidence).upgrades.isEmpty())
+    check(priced.decide(task, pool.take(1), evidence = evidence).upgrades.isEmpty())
+    check(priced.decide(task, pool.map { ModelInfo(it.id + "-2") }, evidence = evidence).upgrades.isEmpty())
+    check(priced.decide(task, pool, evidence = RouteEvidence.parse(json.replace("routing.test","another.test"))).upgrades.isEmpty())
+    check(runCatching { RouteEvidence.parse(json.replace("dev", "holdout")) }.isFailure)
+    check(runCatching { RouteEvidence.parse(json.replace("\"count\":12", "\"count\":11")) }.isFailure)
+    check(runCatching { c.decide(task, emptyList()) }.exceptionOrNull() is ServiceProblem)
+    check(c.decide(task.copy(images = 1), pool + ModelInfo("vision", inputs = setOf("text", "image"))).endpoint.model == "vision")
+    check(c.decide(task, pool + ModelInfo("speech", inputs = setOf("audio"))).excluded == mapOf("endpoint" to 1))
+    check(c.decide(task.copy(historyUnits = 2048), models).endpoint.model == "coder")
+}

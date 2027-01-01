@@ -1,7 +1,7 @@
 <idea-plugin url="https://github.com/01Steve993/assistant-jetbrains">
   <id>dev.luke.assistant</id>
   <name>CodeTwill</name>
-  <version>0.5.3</version>
+  <version>0.6.0</version>
   <vendor email="manmail9930@gmail.com" url="https://github.com/01Steve993/assistant-jetbrains">01Steve993</vendor>
   <idea-version since-build="262" until-build="263.*"/>
   <description><![CDATA[
@@ -15,6 +15,7 @@
     <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全和跨文件编辑。自备密钥或使用本地模型，第三方服务可能收费。可按项目禁用或排除文件。</p>
   ]]></description>
   <change-notes><![CDATA[
+    <p>0.6.0 adds risk-aware Auto selection within the current service, per-round model and cost details, and evidence-gated recovery.</p>
     <p>0.5.3 supports streaming on the OpenAI Responses API for GPT-5.2/5.4/5.5 Pro and GPT-5.3 Codex, including dated snapshots. Auto skips known specialized endpoints.</p>
     <p>0.5.2 uses the current OpenRouter account catalog, falls back to the full chat catalog if unsupported and displays compact capability icons.</p>
     <p>0.5.1 adds Auto to the model picker, shows provider-reported input capabilities, restricts OpenRouter choices to verified models and redesigns task usage.</p>

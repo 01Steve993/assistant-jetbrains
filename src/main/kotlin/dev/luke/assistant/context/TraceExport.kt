@@ -30,6 +30,7 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
     val root = span(if (editing) "agent.edit" else "agent.ask", null, 0, durationMs,
         outcome in setOf("completed", "proposed", "no_edits"), mapOf(
             "codetwill.outcome" to outcome, "codetwill.effort" to effort.name,
+            "codetwill.first_visible_ms" to firstVisibleMs, "codetwill.risk" to risk?.name,
             "codetwill.first_token_ms" to firstTokenMs, "codetwill.duplicates" to duplicates,
             "gen_ai.usage.cache_read.input_tokens" to cachedInput,
             "codetwill.cache_read_savings" to cacheSavings?.toPlainString(),
@@ -42,7 +43,9 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
         val group = span("agent.round", root, start, end - start, r.finished && r.issue == null && r.tools.all { it.succeeded },
             mapOf("codetwill.round" to i + 1, "codetwill.issue" to r.issue?.name))
         span("model.request", group, r.offsetMs, r.durationMs, r.finished, mapOf(
-            "codetwill.first_token_ms" to r.firstTokenMs,
+            "codetwill.first_token_ms" to r.firstTokenMs, "codetwill.upgrade" to r.upgrade?.name,
+            "codetwill.effort" to r.effort?.name, "codetwill.cost" to r.charge?.amount?.toPlainString(),
+            "codetwill.currency" to r.charge?.currency, "codetwill.cost_source" to r.charge?.source,
             "gen_ai.request.max_tokens" to r.outputLimit,
             "gen_ai.usage.input_tokens" to r.usage?.input, "gen_ai.usage.output_tokens" to r.usage?.output,
             "gen_ai.usage.cache_read.input_tokens" to r.usage?.cachedInput

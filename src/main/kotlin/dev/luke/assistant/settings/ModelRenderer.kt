@@ -21,7 +21,7 @@ private fun ModelInfo.badges() = buildList {
 }
 
 private fun ModelInfo.subtitle(): String {
-    if (id == AUTO_MODEL) return "按任务难度、输入类型和费用选择"
+    if (id == AUTO_MODEL) return "按任务风险、模型能力与费用选择"
     val labels = badges().map { it.label }.toMutableList()
     if (inputs == null) labels.add(0, "输入能力未声明")
     else if (inputs == setOf("text")) labels.add(0, "文本")

@@ -13,13 +13,15 @@ enum class RoundIssue(val label: String) {
 data class RoundTrace(val offsetMs: Long, val durationMs: Long, val firstTokenMs: Long?, val usage: Usage?,
                       val finished: Boolean, val tools: MutableList<ToolTrace> = mutableListOf(),
                       val charge: Charge? = null, val issue: RoundIssue? = null, val cacheSavings: BigDecimal? = null,
-                      val outputLimit: Int? = null)
+                      val outputLimit: Int? = null, val model: String? = null, val effort: Effort? = null,
+                      val upgrade: RoundIssue? = null)
 
 data class TaskMetrics(
     val outcome: String, val effort: Effort, val startedAtMs: Long, val durationMs: Long, val firstTokenMs: Long?,
     val rounds: Int, val toolCalls: Int, val duplicates: Int, val inputTokens: Long?, val outputTokens: Long?,
     val cost: BigDecimal?, val traces: List<RoundTrace>, val currency: String? = null, val costSource: String? = null,
-    val routed: Boolean = false
+    val routed: Boolean = false, val routeReason: String? = null, val kind: String? = null,
+    val risk: Risk? = null, val firstVisibleMs: Long? = null, val excluded: Map<String, Int>? = null
 ) {
     val cachedInput: Long? get() {
         if (rounds == 0 || traces.size != rounds || inputTokens == null) return null
@@ -33,7 +35,22 @@ data class TaskMetrics(
 }
 
 // Only keep numeric measurements and known operation names. Never retain request or response bodies.
-internal class TaskTrace(private val effort: Effort, private val budget: RequestBudget?) {
+internal class TaskTrace(private var effort: Effort, private val budget: RequestBudget?,
+                         private val route: RouteDecision? = null, private var model: String? = null) {
+    private var upgrade: RoundIssue? = null
+    private var firstVisible: Long? = null
+    val visible get() = firstVisible != null
+
+    fun showAnswer() {
+        if (!visible) firstVisible = elapsed()
+    }
+
+    fun switchTo(endpoint: Endpoint, issue: RoundIssue) {
+        model = endpoint.model
+        effort = endpoint.effort
+        upgrade = issue
+    }
+
     var tariff: Tariff? = null
     private val startedAt = System.currentTimeMillis()
     private val start = System.nanoTime()
@@ -77,7 +94,9 @@ internal class TaskTrace(private val effort: Effort, private val budget: Request
             budget?.record(charge)
             requests += RoundTrace(offset, elapsed() - offset, first, usage, reply?.finished == true,
                 tools = if (requests.isEmpty()) initialTools else mutableListOf(),
-                charge = charge, issue = failure?.issue, cacheSavings = savings, outputLimit = outputLimit)
+                charge = charge, issue = failure?.issue, cacheSavings = savings, outputLimit = outputLimit,
+                model = model, effort = effort, upgrade = upgrade)
+            upgrade = null
         }
     }
 
@@ -98,9 +117,10 @@ internal class TaskTrace(private val effort: Effort, private val budget: Request
             all.size == rounds && all.isNotEmpty() && all.all { it.currency == all.first().currency }
         }
         val first = requests.firstNotNullOfOrNull { r -> r.firstTokenMs?.plus(r.offsetMs) }
-        return TaskMetrics(outcome, effort, startedAt, elapsed(), first, rounds, requests.sumOf { it.tools.size },
+        return TaskMetrics(outcome, requests.lastOrNull()?.effort ?: effort, startedAt, elapsed(), first, rounds, requests.sumOf { it.tools.size },
             duplicates, usage?.sumOf { it.input.toLong() }, usage?.sumOf { it.output.toLong() },
             charges?.sumOf { it.amount }, requests, charges?.first()?.currency,
-            charges?.let { all -> all.map { it.source }.distinct().singleOrNull() ?: "mixed" })
+            charges?.let { all -> all.map { it.source }.distinct().singleOrNull() ?: "mixed" },
+            route?.reason != null, route?.reason, route?.kind, route?.risk, firstVisible, route?.excluded?.takeIf { it.isNotEmpty() })
     }
 }
