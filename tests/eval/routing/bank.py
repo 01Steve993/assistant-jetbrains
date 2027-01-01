@@ -6,9 +6,9 @@ cases = {}
 sources = {}
 oracles = {}
 repos = {
-    "py": ("orchard", "skylark", "willow", "alpine"),
-    "kt": ("quartz", "cedar", "ripple", "birch"),
-    "java": ("bayview", "minnow", "harbor", "oasis"),
+    "py": ("orchard", "skylark", "willow", "alpine", "grove"),
+    "kt": ("quartz", "cedar", "ripple", "birch", "horizon"),
+    "java": ("bayview", "minnow", "harbor", "oasis", "jetty"),
 }
 # Order within each split is explicit. The first row plus six additional dev rows form the pilot.
 risks = {
@@ -39,7 +39,7 @@ class Case:
     def __init__(self, lang, group, slot, family, symbol):
         self.lang = lang
         self.key = f"{lang}-{family}"
-        assert self.key not in cases and 0 <= slot < 16
+        assert self.key not in cases and 0 <= slot < 20
         repo = repos[lang][slot // 4]
         self.pkg = repo + "." + family.replace("-", "")
         self.files = []
@@ -47,7 +47,7 @@ class Case:
                          repo=repo, language={"py": "python", "kt": "kotlin", "java": "java"}[lang],
                          pilot=slot == 0 or (slot == 1 and group in extra[lang]),
                          risk={"L": "low", "M": "medium", "H": "high"}[risks[group][slot % 4]],
-                         split=("dev", "holdout", "blind", "fresh")[slot // 4])
+                         split=("dev", "holdout", "blind", "fresh", "challenge")[slot // 4])
 
     def source(self, module, stem, code):
         path = f"{module}/{self.pkg.replace('.', '/')}/{stem}.{self.lang}"

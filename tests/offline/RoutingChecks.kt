@@ -86,6 +86,15 @@ fun routingChecks(check: (Boolean) -> Unit) {
         check(c.decide(RouteInput(true, request), models).kind == "fix")
     }
     check(c.decide(RouteInput(false, "解释旧接口如何委托给新接口"), models).kind == "qa")
+    for (request in listOf("接口参数顺序需要互换，保留输出", "对调 parse 的前两个形参，同步转换",
+            "函数的入参次序改成先日期后时区", "Swap the first two parameters of decode", "Reorder the arguments of send")) {
+        val decision = c.decide(RouteInput(true, request), models)
+        check(decision.kind == "refactor" && decision.risk == Risk.HIGH)
+    }
+    for (request in listOf("修复参数顺序检查时的空指针", "交换显示顺序", "Keep the argument order intact")) {
+        check(c.decide(RouteInput(true, request), models).kind == "fix")
+    }
+    check(c.decide(RouteInput(false, "解释接口参数顺序怎么换"), models).kind == "qa")
     val pool = listOf(ModelInfo("alpha"), ModelInfo("beta"))
     val priced = c.withPrice(c.target(true).copy(model = "alpha"), PriceFields("2","4"))
         .withPrice(c.target(true).copy(model = "beta"), PriceFields("1","2"))
@@ -110,6 +119,12 @@ fun routingChecks(check: (Boolean) -> Unit) {
     check(firstError.upgrades.keys.all { it in upgradeIssues })
     check(priced.decide(task, pool, RoutePolicy.RISK, sparse).upgrades.isEmpty())
     check(priced.decide(task.copy(prompt = "更新说明"), pool, evidence = sparse).upgrades.isEmpty())
+    val near = priced.withPrice(c.target(true).copy(model = "alpha"), PriceFields("1.06","2.12"))
+    check(near.decide(task, pool, evidence = sparse).endpoint.model == "alpha")
+    check(near.decide(task.copy(prompt = "常规修复"), pool, evidence = sparse).endpoint.model == "beta")
+    val weak = RouteEvidence.parse("""{"version":1,"split":"dev","suite":"weak","profiles":[
+        ${stats("alpha",12,12,6)},${stats("beta",11,7,0)}]}""")
+    check(priced.decide(task, pool, evidence = weak).upgrades.isEmpty())
     val expensive = priced.withPrice(c.target(true).copy(model = "alpha"), PriceFields("100","200"))
     check(expensive.decide(task, pool, evidence = sparse).upgrades.isEmpty())
     check(priced.decide(task.copy(prompt = "更新注释"), pool, evidence = evidence).endpoint.model == "beta")

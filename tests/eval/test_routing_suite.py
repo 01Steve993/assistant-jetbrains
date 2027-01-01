@@ -16,14 +16,15 @@ import routing_checks as checks
 class RoutingBank(unittest.TestCase):
     def test_stratification_and_disjoint_projects(self):
         tasks = list(suite.cases.values())
-        self.assertEqual(len(tasks), 288)
-        self.assertEqual(len({t["prompt"] for t in tasks}), 288)
+        self.assertEqual(len(tasks), 360)
+        self.assertEqual(len({t["prompt"] for t in tasks}), 360)
         cells = set(product(["kotlin", "java", "python"], ["qa", "retrieval", "fix", "refactor", "style", "recovery"]))
         dev = [t for t in tasks if t["split"] == "dev"]
         holdout = [t for t in tasks if t["split"] == "holdout"]
         blind = [t for t in tasks if t["split"] == "blind"]
         fresh = [t for t in tasks if t["split"] == "fresh"]
-        splits = dev, holdout, blind, fresh
+        challenge = [t for t in tasks if t["split"] == "challenge"]
+        splits = dev, holdout, blind, fresh, challenge
         for batch in splits:
             self.assertEqual(Counter((t["language"], t["group"]) for t in batch), dict.fromkeys(cells, 4))
             self.assertEqual(Counter(t["risk"] for t in batch), dict(low=24, medium=24, high=24))
@@ -38,7 +39,7 @@ class RoutingBank(unittest.TestCase):
 
     def test_kotlin_repair_pipelines_do_not_cross_splits(self):
         # A renamed symbol, repeated numeric casts or a different null guard can hide the same repair.
-        pipelines = {split: {} for split in ("dev", "holdout", "blind", "fresh")}
+        pipelines = {split: {} for split in ("dev", "holdout", "blind", "fresh", "challenge")}
         for t in suite.cases.values():
             if t["language"] != "kotlin" or t["group"] not in ("fix", "style", "recovery") or not t["edits"]:
                 continue
@@ -127,7 +128,10 @@ class RoutingBank(unittest.TestCase):
 @unittest.skipUnless(sys.platform == "darwin" and os.getenv("JAVA_HOME"), "macOS sandbox and JDK required")
 class RoutingBehavior(unittest.TestCase):
     def test_all_positive_and_negative_controls(self):
-        checks.preflight(list(suite.cases.values()))
+        # Compile the same isolated projects as the CLI, not all five suites in one JVM deadline.
+        for split in sorted({t["split"] for t in suite.cases.values()}):
+            with self.subTest(split=split):
+                checks.preflight([t for t in suite.cases.values() if t["split"] == split])
 
     def test_interval_union_must_not_sort_input_in_place(self):
         key = "py-spans"

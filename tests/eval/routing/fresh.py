@@ -232,9 +232,9 @@ clarify("java", 15, "fraction", "fractionDigits", "int()", "return 0;",
 
 def migrate(lang, slot, family, old, new, client, other, original, formula, call, goal, checks, probes):
     """Migrate real consumers. Probe the exported API separately from the old callers' behavior."""
-    case = Case(lang, "refactor", slot, family, new if slot == 14 else old)
+    extract, wrapper, swap = slot % 4 == 2, slot % 4 == 1, slot % 4 == 3
+    case = Case(lang, "refactor", slot, family, new if extract else old)
     java, py = lang == "java", lang == "py"
-    extract, wrapper, swap = slot == 14, slot == 13, slot == 15
     provider = new if extract else old
     stem = provider if py else provider[0].upper() + provider[1:]
     owner = "data." + case.pkg + ("." + stem if py or java else "")

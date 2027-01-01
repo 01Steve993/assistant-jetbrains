@@ -17,6 +17,7 @@ private fun replyRounds(issue: RoundIssue?) = when (issue) {
 
 internal fun canSummarize(remaining: Int, upgrade: RoundIssue?) = remaining > replyRounds(upgrade)
 
+private val oneQuestion = Regex("""(?i)只(?:用|能|需|允许)?(?:问|提|提出|用)?一(?:个问题|个问句|句问话)|\bask (?:only |just )?(?:a single|one) question\b""")
 // Some upstreams leak native tool frames into assistant text. Never interpret those as commands.
 private const val TOOL_FRAME = "<|open|>tools<|sep|>"
 
@@ -91,6 +92,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
         val files = ProjectFiles(project, policy)
         val search = ProjectSearch(files, prompt.takeUnless { editing })
         val sites = search.sites
+        val singleQuestion = !editing && oneQuestion.containsMatchIn(prompt)
         fun checkPolicy() {
             val config = settings()
             val configured = config.target(true)
@@ -190,11 +192,12 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 firstCorrection = issue
                 correctionAt = used.size
             } else {
-                // A valid batch can expose a field error that the first check could not reach.
-                if (secondCorrectionUsed || issue != RoundIssue.TOOL_ARGUMENTS || trace.rounds + 1 >= maxRounds) return false
-                val progressed = firstCorrection == RoundIssue.TOOL_BATCH ||
-                    (firstCorrection == RoundIssue.TOOL_ARGUMENTS && used.size > correctionAt)
-                if (!progressed) return false
+                // A repaired search can uncover a distinct error in the resulting proposal.
+                if (secondCorrectionUsed || trace.rounds + replyRounds(issue) > maxRounds) return false
+                val fixedBatch = firstCorrection == RoundIssue.TOOL_BATCH && issue == RoundIssue.TOOL_ARGUMENTS
+                val newEvidence = (firstCorrection == RoundIssue.TOOL_ARGUMENTS || firstCorrection == RoundIssue.TOOL_BATCH) &&
+                    used.size > correctionAt && (issue == RoundIssue.TOOL_ARGUMENTS || editing && issue in upgradeIssues)
+                if (!fixedBatch && !newEvidence) return false
                 secondCorrectionUsed = true
             }
             if (active == endpoint && !trace.visible && route?.risk == Risk.HIGH && route.reason != null &&
@@ -274,6 +277,9 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
             val note = buildString {
                 if (nameTurn) appendLine("New conversation.")
                 if (sites != null) appendLine(sites.guidance())
+                if (singleQuestion) appendLine("If clarification is needed, ask one concise question covering the alternatives. No heading, explanation or follow-up questions.")
+                if (editing && route?.kind == "refactor")
+                    appendLine("Trace each affected declaration and consumer before proposing. Check the parameter order at every call and include all necessary files in the same proposal.")
                 if (initialTools > 0 && trace.rounds == 0)
                     appendLine("$initialTools tools already ran. At most ${5 - initialTools} more calls in this turn.")
                 when {
@@ -336,7 +342,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                         if (!editing) {
                             pending.append(part)
                             val text = body(pending.toString(), true)
-                            if (canStream(text)) {
+                            if (!singleQuestion && canStream(text)) {
                                 trace.showAnswer()
                                 visible = true
                                 stream(TaskResult(text, sources, null, false, title = title))
@@ -371,6 +377,11 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                     if (sites?.needsSource(search.hasInspectedLines) == true) {
                         if (correct(RoundIssue.CITATION, "No source lines inspected yet. A filename cannot verify a call. Read the entry point or search for its definition and references.")) return@repeat
                         return@withContext limit("没有获得可核实的源码行。", "missing_source")
+                    }
+                    if (singleQuestion && answer.count { it == '?' || it == '？' } > 1) {
+                        if (correct(RoundIssue.QUESTION_FORMAT,
+                                "Combine the alternatives into a single question, with one final question mark. No extra prose.")) return@repeat
+                        return@withContext result("未能整理为单个确认问题，请补充具体要求。", stop = "invalid_response")
                     }
                     if (!search.hasUnverifiedCitation(answer)) return@withContext result(answer)
                     val hint = sites?.correction()

@@ -226,6 +226,7 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
             RouteTarget(next, ModelInfo(next.model), 8192, PriceFields("4","8").rates())))
     fun routed(limit: Int = 6) = AssistantTask(project, endpoint, true, newSession = true, maxRounds = limit,
         rates = plan.first.rates, route = plan)
+    correctionSteps(routed(), task(false), report)
     val upgraded = routed()
     check(upgraded.ask("Repair anchor").proposal != null)
     val history = upgraded.metrics()
@@ -338,4 +339,14 @@ private suspend fun kotlinCitations(files: ProjectFiles, report: File) {
     check(search.hasUnverifiedCitation("$all 和 `app/Names.kt:2`"))
     check(search.hasUnverifiedCitation("$all 和 `app/Names.kt:7`"))
     report.appendText("PASS Kotlin interpolation, aliases and exact citation validation\n")
+}
+
+private suspend fun correctionSteps(multi: AssistantTask, clarify: AssistantTask, report: File) {
+    check(multi.run("Repair after search anchor", emptyList(), emptyList(), null, {}, {}).proposal != null)
+    check(multi.metrics().traces.map { it.issue } == listOf(RoundIssue.TOOL_ARGUMENTS, null, RoundIssue.EDIT_ANCHOR, null))
+    check(multi.metrics().traces.mapNotNull { it.upgrade } == listOf(RoundIssue.EDIT_ANCHOR))
+    val shown = mutableListOf<String>()
+    val reply = clarify.run("Confirm schedule 只用一个问句向我确认", emptyList(), emptyList(), null, {}, { shown += it.text })
+    check(reply.text == "早上还是晚上？" && reply.rounds == 2 && shown.none { "早上吗" in it })
+    report.appendText("PASS corrected one question before display and upgraded once after successful search\n")
 }

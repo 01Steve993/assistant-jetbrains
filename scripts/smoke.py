@@ -121,6 +121,16 @@ class Model(BaseHTTPRequestHandler):
                     data = "`data/labels.py:3` 和 `app/labels.py:5`"
                 else:
                     data = "`data/labels.py:3` 和 `app/labels.py:1`"
+            elif "Confirm schedule" in prompt:
+                data = "早上还是晚上？" if "Correction:" in prompt else "早上吗？晚上呢？"
+            elif "Repair after search" in prompt:
+                if "Tool read_file" in prompt:
+                    anchor = "a = 1" if "Correction:" in prompt else "missing"
+                    data = {"edits":[{"op":"modify","id":"F1","before":anchor,"after":"a = 4"}]}
+                elif "Correction:" in prompt:
+                    data = {"tools":[{"tool":"read_file","query":"app/second.py"}]}
+                else:
+                    data = {"tools":[{"tool":"read_file","query":"app/second.py","lines":500}]}
             elif "Repair two batches" in prompt:
                 if "Tool read_file" in prompt:
                     data = "`data/users.py:2`"

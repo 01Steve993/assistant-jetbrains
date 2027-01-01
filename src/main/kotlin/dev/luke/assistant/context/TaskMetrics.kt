@@ -6,7 +6,7 @@ data class ToolTrace(val name: String, val offsetMs: Long, val durationMs: Long,
 enum class RoundIssue(val label: String) {
     TOOL_BATCH("检索列表格式或数量错误"), TOOL_ARGUMENTS("检索参数错误"), UNKNOWN_TOOL("未授权的工具"),
     EDIT_FORMAT("提案格式异常"), PROPOSAL_REJECTED("提案未通过校验"), CITATION("引用行未核实"),
-    EDIT_ANCHOR("修改原文不匹配"), UNREAD_SOURCE("缺少已读取的文件标识"),
+    QUESTION_FORMAT("确认问题格式不符"), EDIT_ANCHOR("修改原文不匹配"), UNREAD_SOURCE("缺少已读取的文件标识"),
     JAVA_DIAGNOSTIC("Java 静态检查发现新错误"), PYTHON_IMPORT("Python 缺少示例中的导入"), OUTPUT_LIMIT("输出达到上限"),
     EMPTY_RESPONSE("回复正文为空"), STREAM_ERROR("服务在响应流中报错"), STREAM_INCOMPLETE("缺少响应结束标记")
 }

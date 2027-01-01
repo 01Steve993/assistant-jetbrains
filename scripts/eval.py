@@ -135,7 +135,7 @@ def arguments():
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
     parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
                         help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
-    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh"], help="routing 默认 pilot，共 24 题")
+    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh", "challenge", "switches"], help="routing 默认 pilot，共 24 题")
     parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive", "before", "before_risk"],
                         help="routing 的固定模型、旧自动、新自动和允许升级的新自动，可重复，默认 fixed")
     parser.add_argument("--evidence", type=Path, help="由完整开发集生成的候选统计，仅用于 routing 验收")
@@ -167,7 +167,7 @@ def arguments():
         import routing_suite
         args.bank = routing_suite
         args.split = args.split or "pilot"
-        if args.evidence and args.split not in ("holdout", "blind", "fresh"):
+        if args.evidence and args.split not in ("holdout", "blind", "fresh", "challenge", "switches"):
             parser.error("仅在封存验收时载入已冻结的开发集统计")
         baseline = {"before", "before_risk"}
         if baseline.intersection(args.strategy) and (args.split != "blind" or not args.live):
@@ -177,7 +177,12 @@ def arguments():
             required.update(baseline)
         if args.split == "fresh":
             required = {"fixed", "adaptive"}
-        if args.live and args.split in ("holdout", "blind", "fresh") and (args.case or args.repeat != 3 or not args.evidence or
+        if args.split == "challenge":
+            required = {"fixed", "risk", "adaptive"}
+        if args.split == "switches" and (args.live != "openrouter" or args.case or args.repeat != 9 or
+                                         not args.evidence or set(args.strategy) != {"risk", "adaptive"}):
+            parser.error("升级复测仅接受 OpenRouter、两组同首选策略、9 次重复和冻结校准文件")
+        if args.live and args.split in ("holdout", "blind", "fresh", "challenge") and (args.case or args.repeat != 3 or not args.evidence or
                 set(args.strategy) != required):
             parser.error("真实封存验收需完整策略、3 次重复、开发集校准文件和整卷")
     elif args.suite == "engineering":
@@ -262,6 +267,12 @@ def select_models(args, models):
     if not all(i.strip().isascii() and i.strip().isdigit() and 1 <= int(i) <= len(models) for i in selected):
         sys.exit("没有选择有效模型，已取消。")
     args.models = list(dict.fromkeys(models[int(i)-1]["id"] for i in selected))
+
+
+def switch_cases(tasks):
+    # Fixed before grading. Never condition the comparison on failure or a realized model change.
+    return [t for t in tasks if t["split"] == "challenge" and
+            (t["group"] == "refactor" or t["group"] == "fix" and t["risk"] == "high")]
 
 
 def fresh_catalog(evidence, args):
@@ -414,7 +425,10 @@ def run(args, root, stack):
     routing = args.suite == "routing"
     if routing and not (args.list_models or args.verify_models):
         import routing_checks
-        chosen = [t for t in tasks if (t["pilot"] if args.split == "pilot" else t["split"] == args.split)]
+        if args.split == "switches":
+            chosen = switch_cases(tasks)
+        else:
+            chosen = [t for t in tasks if (t["pilot"] if args.split == "pilot" else t["split"] == args.split)]
         if not chosen or args.case and len(chosen) != len(tasks):
             sys.exit("指定题号不在当前分卷中。")
         tasks = chosen
@@ -462,7 +476,7 @@ def run(args, root, stack):
         if len(args.models) > 1 and args.input_rate is not None:
             sys.exit("多模型实测请使用自动定价，无法对全部模型套用同一手动单价。")
         fixed = sum(map(len, args.levels.values())) if args.levels else len(args.models)
-        if args.split == "fresh":
+        if args.split in ("fresh", "challenge"):
             fixed = 2  # One quality control and one low-cost control.
         groups = sum(fixed if s == "fixed" else 1 for s in args.strategy)
         total = len(tasks) * groups * args.repeat
@@ -506,7 +520,7 @@ def run(args, root, stack):
         if args.evidence:
             frozen_bytes = args.evidence.read_bytes()
             try:
-                if args.split == "fresh":
+                if args.split in ("fresh", "challenge", "switches"):
                     lock, args.levels = fresh_catalog(frozen_bytes, args)
                 elif args.split == "blind":
                     lock, previous = previous_policy(frozen_bytes, args, tasks)
@@ -525,7 +539,8 @@ def run(args, root, stack):
         visible = [{k: t[k] for k in ("id", "prompt", "mode", "current", "attachments", "history") if k in t}
                    | dict(sources=[], citations=[], edits=[], group="task") for t in tasks]
         # A partial first pass must see exactly the same searchable workspace as the full split.
-        workspace = [t for t in bank.cases.values() if t["split"] == args.split] if args.levels else tasks
+        split = "challenge" if args.split == "switches" else args.split
+        workspace = [t for t in bank.cases.values() if t["split"] == split] if args.levels else tasks
         allowed = {name for t in workspace for name in t["sources"]}
         for module in bank.dependencies:
             (sample / module).mkdir(parents=True, exist_ok=True)

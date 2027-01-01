@@ -193,6 +193,13 @@ class FrozenEvidence(unittest.TestCase):
         data["knownSpend"] = Decimal("86.4")
         return data
 
+    def test_switches_include_every_new_refactor_and_high_risk_fix_without_results(self):
+        selection = runner.switch_cases(list(routing_suite.cases.values()))
+        self.assertEqual(len(selection), 18)
+        self.assertEqual({t["split"] for t in selection}, {"challenge"})
+        self.assertEqual(sum(t["group"] == "refactor" for t in selection), 12)
+        self.assertTrue(all(t["risk"] == "high" for t in selection if t["group"] == "fix"))
+
     def test_fresh_comparison_pins_calibration_and_keeps_all_route_candidates(self):
         evidence = gzip.decompress(Path("benchmarks/routing-v3/calibration.json.gz").read_bytes())
         models = [row["id"] for row in json.loads(evidence)["freeze"]["catalog"]]
