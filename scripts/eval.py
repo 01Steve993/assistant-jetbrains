@@ -135,7 +135,7 @@ def arguments():
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
     parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
                         help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
-    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind"], help="routing 默认 pilot，共 24 题")
+    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh"], help="routing 默认 pilot，共 24 题")
     parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive", "before", "before_risk"],
                         help="routing 的固定模型、旧自动、新自动和允许升级的新自动，可重复，默认 fixed")
     parser.add_argument("--evidence", type=Path, help="由完整开发集生成的候选统计，仅用于 routing 验收")
@@ -167,7 +167,7 @@ def arguments():
         import routing_suite
         args.bank = routing_suite
         args.split = args.split or "pilot"
-        if args.evidence and args.split not in ("holdout", "blind"):
+        if args.evidence and args.split not in ("holdout", "blind", "fresh"):
             parser.error("仅在封存验收时载入已冻结的开发集统计")
         baseline = {"before", "before_risk"}
         if baseline.intersection(args.strategy) and (args.split != "blind" or not args.live):
@@ -175,7 +175,9 @@ def arguments():
         required = {"fixed", "legacy", "risk", "adaptive"}
         if args.split == "blind":
             required.update(baseline)
-        if args.live and args.split in ("holdout", "blind") and (args.case or args.repeat != 3 or not args.evidence or
+        if args.split == "fresh":
+            required = {"fixed", "adaptive"}
+        if args.live and args.split in ("holdout", "blind", "fresh") and (args.case or args.repeat != 3 or not args.evidence or
                 set(args.strategy) != required):
             parser.error("真实封存验收需完整策略、3 次重复、开发集校准文件和整卷")
     elif args.suite == "engineering":
@@ -260,6 +262,18 @@ def select_models(args, models):
     if not all(i.strip().isascii() and i.strip().isdigit() and 1 <= int(i) <= len(models) for i in selected):
         sys.exit("没有选择有效模型，已取消。")
     args.models = list(dict.fromkeys(models[int(i)-1]["id"] for i in selected))
+
+
+def fresh_catalog(evidence, args):
+    # The same completed dev batch drives both plugin binaries. GLM remains routable.
+    if hashlib.sha256(evidence).hexdigest() != "70d057ded3b0b0f07580814b687104908676c2a7de62b8ecb09307ab76411be2":
+        raise ValueError("开发卷校准快照不匹配")
+    lock = json.loads(evidence)["freeze"]
+    if (args.live != lock["backend"] or args.max_rounds != lock["maxRounds"] or args.effort or args.input_rate
+            or [m["id"] for m in lock["catalog"]] != args.models):
+        raise ValueError("服务、模型、档位或轮次不匹配")
+    controls = {lock["best"], "deepseek/deepseek-v4.1-flash-1214"}
+    return lock, {m: [lock["selected"][m]] if m in controls else [] for m in args.models}
 
 
 def previous_policy(evidence, args, tasks):
@@ -448,6 +462,8 @@ def run(args, root, stack):
         if len(args.models) > 1 and args.input_rate is not None:
             sys.exit("多模型实测请使用自动定价，无法对全部模型套用同一手动单价。")
         fixed = sum(map(len, args.levels.values())) if args.levels else len(args.models)
+        if args.split == "fresh":
+            fixed = 2  # One quality control and one low-cost control.
         groups = sum(fixed if s == "fixed" else 1 for s in args.strategy)
         total = len(tasks) * groups * args.repeat
         print(f"{args.live} · {', '.join(args.models)} · {total} 项任务 · 最多 {total * args.max_rounds} 次模型请求", flush=True)
@@ -490,7 +506,9 @@ def run(args, root, stack):
         if args.evidence:
             frozen_bytes = args.evidence.read_bytes()
             try:
-                if args.split == "blind":
+                if args.split == "fresh":
+                    lock, args.levels = fresh_catalog(frozen_bytes, args)
+                elif args.split == "blind":
                     lock, previous = previous_policy(frozen_bytes, args, tasks)
                     (root / "previous.json").write_bytes(previous)
                     suite.update(previous)
@@ -499,7 +517,7 @@ def run(args, root, stack):
             except (KeyError, TypeError, ValueError):
                 sys.exit("冻结的开发卷、插件、策略或候选与本批不符，未发起推理。")
             (root / "evidence.json").write_bytes(frozen_bytes)
-            if "matrix" in lock:
+            if "matrix" in lock and args.levels is None:
                 args.levels = {m: [lock["selected"][m]] for m in args.models}
             (root / "frozen-catalog.json").write_text(json.dumps({k: lock[k] for k in ("base", "catalog", "ide") if k in lock}))
         if args.levels:

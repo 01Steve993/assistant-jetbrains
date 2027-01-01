@@ -193,6 +193,19 @@ class FrozenEvidence(unittest.TestCase):
         data["knownSpend"] = Decimal("86.4")
         return data
 
+    def test_fresh_comparison_pins_calibration_and_keeps_all_route_candidates(self):
+        evidence = gzip.decompress(Path("benchmarks/routing-v3/calibration.json.gz").read_bytes())
+        models = [row["id"] for row in json.loads(evidence)["freeze"]["catalog"]]
+        args = SimpleNamespace(models=models, live="openrouter", effort=None, max_rounds=6, input_rate=None)
+        lock, matrix = runner.fresh_catalog(evidence, args)
+        self.assertEqual([row["id"] for row in lock["catalog"]], models)
+        self.assertEqual(matrix, {models[0]: ["max"], models[1]: [], models[2]: ["high"]})
+        with self.assertRaises(ValueError):
+            runner.fresh_catalog(evidence + b" ", args)
+        args.max_rounds = 7
+        with self.assertRaises(ValueError):
+            runner.fresh_catalog(evidence, args)
+
     def test_previous_decisions_are_tied_to_the_old_calibration_and_new_prompts(self):
         evidence = gzip.decompress(Path("benchmarks/routing-v3/calibration.json.gz").read_bytes())
         tasks = [t for t in routing_suite.cases.values() if t["split"] == "blind"]

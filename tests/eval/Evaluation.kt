@@ -196,7 +196,7 @@ class Evaluation : ApplicationStarter {
                     val info = pool.find { it.id == c.chat.model }
                     val levels = matrix?.getAsJsonArray(c.chat.model)?.map { it.asString }
                         ?: listOfNotNull(System.getProperty("eval.effort"))
-                    if (levels.isEmpty()) listOf(c)
+                    if (matrix == null && levels.isEmpty()) listOf(c)
                     else levels.map { c.withEffort(Effort.valueOf(it.uppercase()), info = info) }
                 }
                 // All arms share the same service and consent. Each task owns its model, effort and trace.

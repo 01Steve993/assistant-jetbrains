@@ -82,8 +82,12 @@ private val contractChange = Regex("""(?i)(?:修改|更改|调整|增加|改变|
 private val callerChange = Regex("""(?i)(?:更新|调整|适配|修正|同步|修改).{0,18}(?:调用[方处点者]|调用代码|消费者|使用方|入口)|(?:调用[方处点者]|使用方).{0,12}(?:同步|更新|适配|一起改)|\b(?:adapt|update|adjust|change)\b.{0,32}\b(?:callers?|consumers?|call ?sites?)\b""")
 private val replaceApi = Regex("""(?i)替换|接口|签名|\breplace\b""")
 private val replacementCall = Regex("""(?i)(?:替换[成为]|换[成为]|改[成为]|\b(?:with|to)\s+)[ \t]*[\x60]?[a-z_][\w.]*\s*\(""")
+// A function handoff may be described entirely in terms of callers or a compatibility wrapper.
+private val handoff = Regex("""(?i)(?:都|均|一并|全部|同时|一起).{0,6}(?:改用|切换到|改调|改为调用|走).{0,20}(?:入口|方法|函数|接口|实现|服务|\w+\s*\()|(?:入口|方法|函数|接口|调用点|调用方).{0,24}(?:改用|改调|切换到|转用)|\b(?:switch|redirect|move|convert)\b.{0,32}\b(?:callers?|call sites?|entry points?|consumers?)\b""")
+private val delegation = Regex("""(?i)(?:旧|原|老|原有|已有)\s*(?:方法|函数|入口|接口|签名|API).{0,36}(?:转调|转发|委托|委派|包装|适配层|改调|调用新)|\b(?:old|original|existing|legacy|public)\s+(?:method|function|api|signature|entry point)\b.{0,48}\b(?:delegate\w*|wrap\w*|forward\w*)\b""")
 private fun restructuring(text: String) = restructure.containsMatchIn(text) || relocated.containsMatchIn(text) ||
     contractChange.containsMatchIn(text) || callerChange.containsMatchIn(text) ||
+    handoff.containsMatchIn(text) || delegation.containsMatchIn(text) ||
     (replacementCall.containsMatchIn(text) && replaceApi.containsMatchIn(text))
 private val indirect = Regex("""(?i)局部导入|延时加载|延迟加载|全限定|方法引用|同名遮蔽|命名冲突|遮蔽|local import|fully qualified|shadowing|method reference|委托|间接调用|动态分派|多态|重载|反射|递归[^\n]{0,16}影响|delegate|indirect call|overload|dynamic dispatch|recurs\w{0,5} [^\n]{0,16}impact""")
 private val clarify = Regex("""(?i)向我确认|先问我|请先澄清|只(?:需|用)[^\n]{0,12}(?:提问|确认)|ask me (?:first|to clarify)|clarify before""")

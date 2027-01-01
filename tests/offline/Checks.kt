@@ -595,6 +595,7 @@ fun main() = runBlocking {
     usageChecks(::verify)
     billingChecks(::verify)
     agentChecks(::verify)
+    kotlinTemplateChecks(::verify)
     routingChecks(::verify)
     println("PASS: $assertions checks (Markdown, configuration, edits, policy, project context, loopback transports)")
 }

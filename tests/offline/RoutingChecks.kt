@@ -72,6 +72,20 @@ fun routingChecks(check: (Boolean) -> Unit) {
     val followup = RouteInput.from(true, "上次改动还没生效", listOf(
         Exchange("处理并发写入", "OK", c.chat.address, "alpha", emptyList(), true, true)), emptyList(), null)
     check(c.decide(followup, models).risk == Risk.HIGH)
+    for (request in listOf(
+            "用 lookup(key, fallback) 接替 getKey，首页和导出都要改用新入口，旧方法下线",
+            "给 price 增加 priceFor，原 API 保持可用并转调新实现",
+            "旧函数留作兼容层，委托给 compute，新代码直接调用 compute",
+            "Replace readTag with readLabel and switch both callers to the new function",
+            "Keep the old API as a wrapper that delegates to totalFor")) {
+        val change = c.decide(RouteInput(true, request, files = 1), models)
+        check(change.kind == "refactor" && change.risk == Risk.HIGH)
+    }
+    for (request in listOf("修复空值，保留原 API 和行为", "把两个按钮都改用新颜色", "修复委托属性的空指针",
+            "Use the existing API to display both prices", "让原方法直接返回零")) {
+        check(c.decide(RouteInput(true, request), models).kind == "fix")
+    }
+    check(c.decide(RouteInput(false, "解释旧接口如何委托给新接口"), models).kind == "qa")
     val pool = listOf(ModelInfo("alpha"), ModelInfo("beta"))
     val priced = c.withPrice(c.target(true).copy(model = "alpha"), PriceFields("2","4"))
         .withPrice(c.target(true).copy(model = "beta"), PriceFields("1","2"))

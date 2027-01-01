@@ -70,6 +70,7 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     check(exact.hasUnverifiedCitation("`data/labels.py:3`"))
     check(exact.hasUnverifiedCitation("$valid 和 `data/labels.py:2`"))
     check(exact.hasUnverifiedCitation("$valid 和 `app/labels.py:5`"))
+    kotlinCitations(files, report)
     val partialSearch = ProjectSearch(files, "列出 `notify` 的定义和所有调用行")
     partialSearch.execute(ToolCall("find_symbol", "notify"))
     check("Partial results" in partialSearch.execute(ToolCall("find_references", "notify")))
@@ -322,4 +323,19 @@ private suspend fun sparseUpgrade(project: Project, saved: Config, next: Endpoin
     check(sparse.run("Repair anchor", emptyList(), emptyList(), null, {}, {}).proposal != null)
     check(sparse.metrics().traces.mapNotNull { it.upgrade } == listOf(RoundIssue.EDIT_ANCHOR))
     report.appendText("PASS a verified anchor error with no prior occurrences routes once to the stronger same-service model\n")
+}
+
+private suspend fun kotlinCitations(files: ProjectFiles, report: File) {
+    val search = ProjectSearch(files, "列出 tagFor 的声明和所有调用行")
+    search.execute(ToolCall("find_symbol", "tagFor"))
+    val found = search.execute(ToolCall("find_references", "tagFor"))
+    check("app/Names.kt:3 " in found && "app/Names.kt:5 " in found) { found }
+    search.execute(ToolCall("read_file", "app/Names.kt"))
+    val first = "`data/Names.kt:2` 和 `app/Names.kt:3`"
+    val all = "$first 和 `app/Names.kt:5`"
+    check(!search.hasUnverifiedCitation(all))
+    check(search.hasUnverifiedCitation(first))
+    check(search.hasUnverifiedCitation("$all 和 `app/Names.kt:2`"))
+    check(search.hasUnverifiedCitation("$all 和 `app/Names.kt:7`"))
+    report.appendText("PASS Kotlin interpolation, aliases and exact citation validation\n")
 }

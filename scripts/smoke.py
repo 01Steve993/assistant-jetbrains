@@ -472,6 +472,10 @@ def fixture(root, code):
     for i in range(205):
         (folder / f"lateTarget{i}.py").write_text("x = 1\n")
     (folder / "tail.py").write_text("def lateTarget(): pass\n")
+    (dest / "data/Names.kt").write_text("package names\nfun tagFor(id: Int) = id.toString()\n")
+    (dest / "app/Names.kt").write_text(
+        'import names.tagFor as tag\nval plain = "tagFor(4)"\nval msg = "id: ${tag(1)}"\n'
+        'val multiline = """\n${names.tagFor(2)}\n"""\nval unrelated = "\\${tag(3)}"\n')
     (dest / "app/notify.py").write_text("notify()\n" * 15)
     (dest / "app/submit.py").write_text("def submit():\n    notify()\n")
     (dest / "data/labels.py").write_text('"""def label_for(): ...\nlabel_for()"""\ndef label_for():\n    return 1\n')

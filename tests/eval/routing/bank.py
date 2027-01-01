@@ -6,9 +6,9 @@ cases = {}
 sources = {}
 oracles = {}
 repos = {
-    "py": ("orchard", "skylark", "willow"),
-    "kt": ("quartz", "cedar", "ripple"),
-    "java": ("bayview", "minnow", "harbor"),
+    "py": ("orchard", "skylark", "willow", "alpine"),
+    "kt": ("quartz", "cedar", "ripple", "birch"),
+    "java": ("bayview", "minnow", "harbor", "oasis"),
 }
 # Order within each split is explicit. The first row plus six additional dev rows form the pilot.
 risks = {
@@ -25,7 +25,8 @@ def modify(path, old, new):
 
 def literal(lang, value):
     if lang == "kt" and isinstance(value, list):
-        return "listOf<Int>(" + ", ".join(map(str, value)) + ")"
+        element = "String" if value and isinstance(value[0], str) else "Int"
+        return f"listOf<{element}>(" + ", ".join(json.dumps(v, ensure_ascii=False) for v in value) + ")"
     return repr(value) if lang == "py" else json.dumps(value, ensure_ascii=False)
 
 
@@ -38,7 +39,7 @@ class Case:
     def __init__(self, lang, group, slot, family, symbol):
         self.lang = lang
         self.key = f"{lang}-{family}"
-        assert self.key not in cases and 0 <= slot < 12
+        assert self.key not in cases and 0 <= slot < 16
         repo = repos[lang][slot // 4]
         self.pkg = repo + "." + family.replace("-", "")
         self.files = []
@@ -46,7 +47,7 @@ class Case:
                          repo=repo, language={"py": "python", "kt": "kotlin", "java": "java"}[lang],
                          pilot=slot == 0 or (slot == 1 and group in extra[lang]),
                          risk={"L": "low", "M": "medium", "H": "high"}[risks[group][slot % 4]],
-                         split=("dev", "holdout", "blind")[slot // 4])
+                         split=("dev", "holdout", "blind", "fresh")[slot // 4])
 
     def source(self, module, stem, code):
         path = f"{module}/{self.pkg.replace('.', '/')}/{stem}.{self.lang}"

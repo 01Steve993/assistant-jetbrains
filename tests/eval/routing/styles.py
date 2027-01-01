@@ -2,12 +2,12 @@
 from routing.bank import repair
 
 
-def style(lang, slot, family, name, signature, instruction, peer, sample, good, bad, probes, rules):
+def style(lang, slot, family, name, signature, instruction, peer, sample, good, bad, probes, rules, effects=""):
     stub = {"java": "throw new UnsupportedOperationException();", "py": "raise NotImplementedError", "kt": "= TODO()"}[lang]
     if lang == "py":
         rules = {word: rf"\b{word}\b" for word in rules.split()}
     repair(lang, slot, family, name, signature, stub, good, bad, instruction, probes,
-           peer=(peer, signature, sample), rules=tuple(rules.items()))
+           peer=(peer, signature, sample), rules=tuple(rules.items()), effects=effects)
 
 
 style("py", 0, "prefix", "folder_key", "(name)", "名字去两端空白再转小写，前面拼 dir/。",
