@@ -8,7 +8,7 @@ A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside y
 
 Select **自动** for local risk assessment and model selection within the current API service. Explicit model choices and inline completion stay independent. The usage panel shows the actual model, reasoning level, cost source and latency for each round.
 
-The [72-task OpenRouter report](benchmarks/routing-v1/README.md) covers one run per fixed model. The bundled calibration data remains empty pending repeated development and holdout trials. Auto uses local risk, capability and price rules. Switching on a verified high-risk correction requires repeated evidence for the same service and is currently inactive. The [evaluation guide](docs/routing.md) explains the 144 new tasks, budget checks and acceptance criteria.
+The [72-task OpenRouter report](benchmarks/routing-v1/README.md) covers one run per fixed model. The bundled calibration data remains empty pending repeated development and holdout trials. Auto uses local risk, capability and price rules. With calibrated alternatives, a high-risk task retries on the original model first. A repeat of the same verified failure can trigger one switch within the same service. The [paired evaluation](benchmarks/routing-v6/README.md) compares these policies on shared failures. The [evaluation guide](docs/routing.md) covers budget checks and acceptance criteria.
 
 ## 0.5.3 development build
 
