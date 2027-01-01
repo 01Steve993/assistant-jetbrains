@@ -1,0 +1,102 @@
+"""Checks for the single release comparison, without an API key or an IDE."""
+from copy import deepcopy
+from io import BytesIO, StringIO
+import runpy
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+from zipfile import ZipFile
+
+scripts = Path(__file__).resolve().parents[2] / "scripts"
+sys.path.insert(0, str(scripts))
+import eval as runner
+
+
+def options(*flags):
+    with patch.object(sys, "argv", ["eval.py", *flags]):
+        return runner.arguments()
+
+
+validate = runpy.run_path(str(scripts / "compare-evals.py"))["release_pair"]
+
+
+def version(digest):
+    def arm(auto):
+        trace = dict(model="b" if auto else "a", effort="DEFAULT",
+                     charge=dict(currency="USD", amount=1, source="reported"))
+        metrics = dict(cost=1, rounds=1, traces=[trace], risk="LOW", routed=auto,
+                       routeReason="cost" if auto else None)
+        return dict(strategy="adaptive" if auto else "fixed", model="auto-adaptive" if auto else "a",
+                    effort="auto" if auto else "default", cases=[dict(id="x", trial=1, metrics=metrics, passed=True)])
+
+    return dict(suite="standard", planned=["x"], suiteVersion="bank", mode="live", maxRounds=6,
+                backend="openrouter", repeat=1, ide="PY", currency="USD", base="service", knownSpend=2,
+                catalog=[dict(id="a"), dict(id="b")], evidenceVersion="bundled", pricingVersion="price",
+                pluginSha256=digest * 64, zipSha256=digest * 64, runs=[arm(False), arm(True)])
+
+
+class ReleaseInputs(unittest.TestCase):
+    def test_paired_versions_require_matching_trials_strategy_and_charges(self):
+        old, new = version("a"), version("b")
+        validate([old, new])
+        new["runs"][0]["cases"][0].update(passed=False, reason="wrong_patch")
+        validate([old, new])  # Scored model failure, not an infrastructure fault.
+        for change in (dict(ide="AS"), dict(pricingVersion="new"), dict(knownSpend=1),
+                       dict(mode="offline"), dict(runs=old["runs"][:1]), dict(stopReason="interrupted"),
+                       dict(pluginSha256=old["pluginSha256"])):
+            with self.assertRaises(ValueError):
+                validate([old, {**new, **change}])
+        for field, value in (("routed", False), ("cost", None), ("traces", [])):
+            invalid = deepcopy(new)
+            invalid["runs"][1]["cases"][0]["metrics"][field] = value
+            with self.assertRaises(ValueError):
+                validate([old, invalid])
+        invalid = deepcopy(new)
+        invalid["runs"][0]["cases"][0]["trial"] = 2
+        with self.assertRaises(ValueError):
+            validate([old, invalid])
+
+    def test_exact_sdk_artifact(self):
+        from test_artifact import payload
+        with TemporaryDirectory() as tmp:
+            dist = Path(tmp) / "baseline.zip"
+            jar = BytesIO()
+            with ZipFile(jar, "w") as j:
+                j.writestr("META-INF/plugin.xml", "<idea-plugin><id>dev.luke.assistant</id></idea-plugin>")
+            with ZipFile(dist, "w") as z:
+                z.writestr("Assistant/lib/assistant.jar", jar.getvalue())
+            self.assertEqual(payload(dist)[0], jar.getvalue())
+            with ZipFile(dist, "a") as z:
+                z.writestr("Assistant/lib/extra.jar", b"")
+            with self.assertRaises(ValueError):
+                payload(dist)
+
+    def test_one_fixed_run_even_with_several_auto_candidates(self):
+        for name in ("standard", "engineering", "context"):
+            args = options("--suite", name, "--compare-auto", "--replay", "scripted", "--replay", "faulty")
+            self.assertEqual(args.strategy, ["fixed", "adaptive"])
+            self.assertEqual(runner.run_count(args), 2)
+            self.assertEqual(args.models, ["scripted", "faulty"])
+        self.assertEqual(runner.run_count(options("--replay", "scripted", "--replay", "faulty")), 2)
+
+    def test_no_silent_pool_or_calibration_changes(self):
+        for invalid in ([], ["--strategy", "risk"], ["--suite", "routing", "--split", "paired"],
+                        ["--live", "openrouter", "--model", "one"], ["--live", "openai", "--model", "a,b"],
+                        ["--live", "openrouter", "--model", "a,b", "--effort", "max"]):
+            with self.assertRaises(SystemExit), patch("sys.stderr", new=StringIO()):
+                options("--compare-auto", *invalid)
+
+    def test_incomplete_or_unbilled_is_never_green(self):
+        case = {"passed": True, "metrics": {"rounds": 1, "cost": 0.01}}
+        data = dict(mode="live", planned=["x"], runs=[dict(cases=[dict(case, id="x")])])
+        self.assertEqual(runner.result_status(data), 0)
+        for change in (dict(runs=[]), dict(stopReason="budget_limit"), dict(stopReason="runner_error"),
+                       dict(planned=["x", "y"]), dict(runs=[dict(cases=[])]),
+                       dict(runs=[dict(cases=[dict(case, id="x", metrics={"rounds": 1})])])):
+            self.assertNotEqual(runner.result_status({**data, **change}), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()

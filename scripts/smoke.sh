@@ -1,10 +1,16 @@
 #!/usr/bin/env bash
 set -euo pipefail
 source "$(dirname "$0")/sdk.sh"
-lib=build/local/Assistant/lib/assistant.jar
-if [ ! -f "$lib" ]; then scripts/build.sh; fi
+if [[ -z "${CODETWILL_TEST_ZIP:-}" && ! -f build/local/Assistant/lib/assistant.jar ]]; then scripts/build.sh; fi
 mkdir -p build/smoke
-"$KOTLINC" -jvm-target 25 -classpath "$lib:$CP" tests/smoke/*.kt -d build/smoke/classes
-jar --create --file build/smoke/test.jar -C build/smoke/classes . -C tests/smoke META-INF
+runner=$(mktemp -d "$PWD/build/smoke/runner.XXXXXX")
+trap 'rm -rf "$runner"' EXIT
+lib="$runner/assistant.jar"
+python3 -B scripts/test_artifact.py "$lib" >/dev/null
+export CODETWILL_TEST_JAR="$lib"
+tests=tests/smoke
+if [[ -n "${MIGRATION_FROM:-}" ]]; then tests=tests/migration; fi
+"$KOTLINC" -jvm-target 25 -classpath "$lib:$CP" "$tests"/*.kt -d "$runner/classes"
+jar --create --file "$runner/test.jar" -C "$runner/classes" . -C tests/smoke META-INF
 if [ "$#" -eq 0 ]; then set -- "$PYCHARM_HOME"; fi
 python3 scripts/smoke.py "$@"

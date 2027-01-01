@@ -94,6 +94,57 @@ def read_report(path):
     return report, runs, expected
 
 
+def release_pair(reports):
+    """Validate two distinct builds, each running one fixed arm and the actual automatic policy."""
+    if len(reports) != 2:
+        raise ValueError("需要基线和候选版本各一份报告")
+    old, new = reports
+    for key in ("pluginSha256", "zipSha256"):
+        if old[key] == new[key] or not all(re.fullmatch("[a-f0-9]{64}", r[key]) for r in reports):
+            raise ValueError("缺少两份独立构建的指纹")
+    for key in ("suite", "suiteVersion", "planned", "repeat", "maxRounds", "mode", "backend", "ide", "currency",
+                "base", "catalog", "pricingVersion"):
+        if old[key] != new[key]:
+            raise ValueError(f"两版 {key} 不一致")
+    for report in reports:
+        live = report["mode"] == "live"
+        models = [item["id"] for item in report["catalog"]]
+        if (report.get("stopReason") or len(set(models)) < 2 or len(set(models)) != len(models)
+                or report["backend"] != ("openrouter" if live else "scripted")
+                or report["evidenceVersion"] != "bundled" or report["currency"] != "USD"):
+            raise ValueError("中断、模拟混入或候选池不完整")
+        groups = [(r["strategy"], r["model"], r["effort"]) for r in report["runs"]]
+        if groups != [("fixed", models[0], "default"), ("adaptive", "auto-adaptive", "auto")]:
+            raise ValueError("固定与自动策略不匹配")
+        expected = {(key, trial) for key in report["planned"] for trial in range(1, report["repeat"] + 1)}
+        spend = 0
+        for run in report["runs"]:
+            auto = run["strategy"] == "adaptive"
+            if (not expected or len(run["cases"]) != len(expected)
+                    or {(c["id"], c["trial"]) for c in run["cases"]} != expected):
+                raise ValueError("缺失或重复的版本、题目或试次")
+            for case in run["cases"]:
+                m = case["metrics"]
+                if (m["routed"] is not auto or not m["rounds"] or m["rounds"] != len(m["traces"])
+                        or auto and not m.get("routeReason")):
+                    raise ValueError("缺少实际路由或请求明细")
+                cost = 0
+                for trace in m["traces"]:
+                    charge = trace.get("charge")
+                    if (trace["model"] not in models or not trace.get("effort")
+                            or not auto and (trace["model"] != models[0] or trace["effort"] != "DEFAULT")):
+                        raise ValueError("模型或思考强度与对照条件不符")
+                    if (not charge or charge["currency"] != "USD" or charge["amount"] < 0
+                            or live and charge["source"] != "reported"):
+                        raise ValueError("缺少可信的逐轮计费")
+                    cost += charge["amount"]
+                if m.get("cost") != cost:
+                    raise ValueError("逐轮及任务费用不符")
+                spend += cost
+        if live and report.get("knownSpend") != spend:
+            raise ValueError("任务与批次费用不符")
+
+
 def cost_per_success(run):
     passed = sum(c["passed"] for c in run["cases"])
     costs = [c["metrics"].get("cost") for c in run["cases"]]
@@ -180,10 +231,13 @@ def main():
     parser.add_argument("--markdown", type=Path, help="另存不覆盖的 Markdown 对比报告")
     parser.add_argument("--fail-on-regression", action="store_true", help="首组通过的任一题后续失败时返回 1")
     parser.add_argument("--fail-on-cost-regression", action="store_true", help="相同配置下每次成功成本上升时返回 1，用量不足以判定时返回 3")
+    parser.add_argument("--release-pair", action="store_true", help="逐题核对基线、候选的固定和自动四组")
     parser.add_argument("--profiles-out", type=Path, help="从完整的真实 routing 开发卷导出统计，禁止使用试跑、模拟或封存结果")
     args = parser.parse_args()
     try:
         reports = [read_report(path) for path in args.reports]
+        if args.release_pair:
+            release_pair([r for r, _, _ in reports])
         if args.profiles_out or any("split" in r for r, _, _ in reports):
             from routing_report import compare
             return compare([r for r, _, _ in reports], args)

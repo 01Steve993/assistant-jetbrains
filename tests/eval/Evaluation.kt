@@ -167,6 +167,7 @@ class Evaluation : ApplicationStarter {
             val repeats = System.getProperty("eval.repeat").toInt()
             val engineering = System.getProperty("eval.suite") == "engineering"
             val routing = System.getProperty("eval.suite") == "routing"
+            val comparison = System.getProperty("eval.comparison") == "true"
             val evidenceFile = root.parent.resolve("evidence.json")
             val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else RouteEvidence.bundled
             val baseline = root.parent.resolve("previous.json").let {
@@ -183,7 +184,7 @@ class Evaluation : ApplicationStarter {
                 TrustedProjects.setProjectTrusted(root, true)
                 val project = checkNotNull(ProjectManagerEx.getInstanceEx().openProjectAsync(root, OpenProjectTask.build()))
                 DumbService.getInstance(project).waitForSmartMode()
-                val pool = if (!routing && provider != "openrouter") emptyList() else if (provider == "scripted")
+                val pool = if (!routing && !comparison && provider != "openrouter") emptyList() else if (provider == "scripted")
                     bases.map { ModelInfo(it.chat.model) }
                 else {
                     val catalog = Catalog.list(bases.first().target(true), key)
@@ -201,8 +202,9 @@ class Evaluation : ApplicationStarter {
                 }
                 // All arms share the same service and consent. Each task owns its model, effort and trace.
                 service<Settings>().loadState(bases.first())
+                val fixed = if (comparison) configs.take(1) else configs
                 val runs = System.getProperty("eval.strategies", "fixed").split(",").flatMap { strategy ->
-                    if (strategy == "fixed") configs.map { Run(it.chat.model, it.target(true).effort.name.lowercase(), strategy) }
+                    if (strategy == "fixed") fixed.map { Run(it.chat.model, it.target(true).effort.name.lowercase(), strategy) }
                     else listOf(Run("auto-" + strategy, "auto", strategy))
                 }
                 data["runs"] = runs
@@ -217,7 +219,7 @@ class Evaluation : ApplicationStarter {
                             "inputs" to m.inputs?.sorted(), "specialty" to m.specialty)
                     }
                 }
-                if (routing) {
+                if (routing || comparison) {
                     data["catalog"] = snapshot(pool)
                     data["base"] = if (provider == "scripted") "loopback" else configs.first().target(true).base
                     val frozen = root.parent.resolve("frozen-catalog.json")
@@ -245,7 +247,7 @@ class Evaluation : ApplicationStarter {
                 var completed = 0
                 suspend fun attempt(i: Int, trial: Int, item: Task, tape: Tape? = null) {
                     if (budget?.stopped != null || halted != null) return
-                    if (routing && provider == "openrouter") {
+                    if ((routing || comparison) && provider == "openrouter") {
                         val fresh = try {
                             Catalog.list(bases.first().target(true), key)
                         } catch (_: ServiceProblem) {
@@ -300,7 +302,7 @@ class Evaluation : ApplicationStarter {
                     java.lang.ref.Reference.reachabilityFence(document)
                     val metrics = task?.metrics() ?: TaskMetrics("route_unavailable", e.effort, System.currentTimeMillis(),
                         0, null, 0, 0, 0, null, null, null, emptyList())
-                    if (routing && metrics.rounds == 0 && budget?.stopped == null) halted = "preflight_error"
+                    if ((routing || comparison) && metrics.rounds == 0 && budget?.stopped == null) halted = "preflight_error"
                     if (metrics.rounds != 0 || budget?.stopped == null) {
                         val record = Record(item.id, item.group, trial, failure == null, failure, metrics, tape?.proof())
                         run.cases += record
@@ -327,7 +329,7 @@ class Evaluation : ApplicationStarter {
                             launch { gate.withPermit { attempt(0, trial, item, Tape()) } }
                     } else for (trial in 1..repeats) for (pos in tasks.indices) for (step in runs.indices) {
                         val i = (step + pos + trial - 1) % runs.size
-                        val item = tasks[(pos + if (routing) i * 5 else 0) % tasks.size]
+                        val item = tasks[(pos + if (routing || comparison) i * 5 else 0) % tasks.size]
                         if ("$i $trial ${item.id}" !in skip) launch { gate.withPermit { attempt(i, trial, item) } }
                     }
                 }

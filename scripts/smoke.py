@@ -8,7 +8,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import zipfile
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -537,14 +536,22 @@ def run(home):
     code = product["productCode"]
     root = Path(tempfile.mkdtemp(prefix=code + "-", dir=project / "build/smoke"))
     print("Testing", product["name"], root, flush=True)
-    with zipfile.ZipFile(dist) as z:
-        z.extractall(root / "plugins")
+    lib = root / "plugins/Assistant/lib"
+    lib.mkdir(parents=True)
+    shutil.copy(dist, lib)
     runner = root / "plugins/SandboxTests/lib"
     runner.mkdir(parents=True)
-    shutil.copy("build/smoke/test.jar", runner)
+    shutil.copy(dist.with_name("test.jar"), runner)
     report = root / "result.txt"
-    props = [] if os.environ.get("BASIC_ONLY") == "1" else fixture(root, code)
-    ui = os.getenv("UI_SMOKE") == "1"
+    migration = os.getenv("MIGRATION_FROM")
+    if migration and migration != "seed":
+        previous = Path(migration).resolve(strict=True)
+        if previous.parent != root.parent or not (previous / "result.txt").read_text().endswith("OK\n"):
+            raise ValueError("Use a successful isolated migration profile")
+        for item in ("settings.xml", "history.json", "credential-ids.txt"):
+            shutil.copy(previous / item, root)
+    props = [] if migration or os.environ.get("BASIC_ONLY") == "1" else fixture(root, code)
+    ui = not migration and os.getenv("UI_SMOKE") == "1"
     if not ui:
         # Headless Metal uses a bold label font, masking the difference between plain and rich paste.
         props.append("-Dswing.boldMetal=false")
@@ -564,7 +571,7 @@ def run(home):
 
 
 if __name__ == "__main__":
-    dist = max(Path("build/distributions").glob("assistant-*.zip"), key=lambda p: p.stat().st_mtime)
+    dist = Path(os.environ["CODETWILL_TEST_JAR"])
     with ThreadingHTTPServer(("127.0.0.1", 0), Model) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         from concurrent.futures import ThreadPoolExecutor

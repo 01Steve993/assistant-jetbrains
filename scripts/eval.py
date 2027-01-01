@@ -125,7 +125,7 @@ def arguments():
     parser.add_argument("--list-models", action="store_true", help="只获取目录，不提交推理请求")
     parser.add_argument("--verify-models", action="store_true", help="单独验证最多 6 个 OpenRouter 模型，每个发送一次短测试，可能计费")
     parser.add_argument("--workspace", help="百炼北京的业务空间 ID，可省略")
-    parser.add_argument("--replay", choices=["scripted", "faulty", "unmetered"], action="append",
+    parser.add_argument("--replay", choices=["scripted", "mirror", "faulty", "unmetered"], action="append",
                         help="离线回放正确、故意错误或缺失用量的响应。可重复传入")
     parser.add_argument("--effort", choices="default none minimal low medium high xhigh max".split())
     parser.add_argument("--effort-map", type=Path, help="OpenRouter 开发卷固定模型档位，JSON 对象中每个模型对应一组档位")
@@ -136,6 +136,7 @@ def arguments():
     parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
                         help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
     parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh", "challenge", "switches", "paired"], help="routing 默认 pilot，共 24 题")
+    parser.add_argument("--compare-auto", action="store_true", help="固定第一个模型默认档，另用完整候选池运行自动策略")
     parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive", "before", "before_risk"],
                         help="routing 的固定模型、旧自动、新自动和允许升级的新自动，可重复，默认 fixed")
     parser.add_argument("--evidence", type=Path, help="由完整开发集生成的候选统计，仅用于 routing 验收")
@@ -160,6 +161,11 @@ def arguments():
     if args.suite != "routing" and (args.split or args.strategy or args.evidence or args.parallel > 1
                                     or args.effort_map or args.resume):
         parser.error("分卷、策略和校准数据只用于 routing")
+    if args.compare_auto:
+        if (args.suite == "routing" or args.live not in (None, "openrouter") or args.effort or args.input_rate
+                or args.verify_models or args.list_models):
+            parser.error("--compare-auto 只使用普通卷、默认档及同一 OpenRouter 目录或离线回放")
+        args.strategy = ["fixed", "adaptive"]
     args.strategy = args.strategy or ["fixed"]
     if len(set(args.strategy)) != len(args.strategy):
         parser.error("不能重复传入相同策略")
@@ -208,6 +214,8 @@ def arguments():
     if args.live and args.replay:
         parser.error("真实评测不能混用回放")
     args.models = [m.strip() for group in args.model or [] for m in group.split(",")] if args.live else args.replay or ["scripted"]
+    if args.compare_auto and len(args.models) < 2:
+        parser.error("自动对照需明确提供至少两个候选，首个为固定参照")
     if any(not valid_id(m) for m in args.models) or len(set(args.models)) != len(args.models):
         parser.error("无效或重复的模型 ID")
     rates = (args.input_rate, args.output_rate, args.cached_rate)
@@ -243,7 +251,7 @@ def valid_budget(value):
 
 
 def catalog(env, props):
-    cp = os.pathsep.join([env["EVAL_RUNNER"], "build/local/Assistant/lib/assistant.jar", env["EVAL_CP"]])
+    cp = os.pathsep.join([env["EVAL_RUNNER"], env["CODETWILL_TEST_JAR"], env["EVAL_CP"]])
     result = subprocess.run(["java", *props, "-cp", cp, "sandbox.ListModels"], env=env, capture_output=True, text=True)
     if result.returncode:
         sys.exit(result.stderr.strip().splitlines()[-1] if result.stderr.strip() else "模型目录获取失败")
@@ -420,6 +428,15 @@ def watch_progress(root, runner, timeout, workers, pending):
         time.sleep(1)
 
 
+def run_count(args):
+    fixed = sum(map(len, args.levels.values())) if args.levels else len(args.models)
+    if args.compare_auto:
+        fixed = 1
+    elif args.split in ("fresh", "challenge"):
+        fixed = 2
+    return sum(fixed if s == "fixed" else 1 for s in args.strategy)
+
+
 def run(args, root, stack):
     env = os.environ.copy()
     key = env.pop("CODETWILL_EVAL_KEY", "").strip()
@@ -445,6 +462,8 @@ def run(args, root, stack):
         if args.split == "paired" and args.live:
             props.append("-Deval.paired=true")
         props += ["-Deval.suite=routing", "-Deval.strategies=" + ",".join(args.strategy)]
+    if args.compare_auto:
+        props += ["-Deval.comparison=true", "-Deval.strategies=" + ",".join(args.strategy)]
     export_edits = args.suite in ("engineering", "context")
     if export_edits and not (args.list_models or args.verify_models):
         if args.suite == "context":
@@ -467,7 +486,7 @@ def run(args, root, stack):
                 sys.exit("请使用百炼通用 API Key，不能使用 Coding Plan。")
             env["CODETWILL_EVAL_KEY"] = key
         if args.verify_models:
-            cp = os.pathsep.join([env["EVAL_RUNNER"], "build/local/Assistant/lib/assistant.jar", env["EVAL_CP"]])
+            cp = os.pathsep.join([env["EVAL_RUNNER"], env["CODETWILL_TEST_JAR"], env["EVAL_CP"]])
             result = subprocess.run(["java", "-cp", cp, "sandbox.VerifyModels", *args.models], env=env)
             if result.returncode:
                 sys.exit(result.returncode)
@@ -477,16 +496,12 @@ def run(args, root, stack):
             select_models(args, available)
             if args.list_models:
                 return None
-            if routing and args.live != "ollama" and not args.input_rate:
+            if (routing or args.compare_auto) and args.live != "ollama" and not args.input_rate:
                 if any("input" not in row or "output" not in row for row in available if row["id"] in args.models):
                     sys.exit("候选中有模型缺少可用单价，未发起推理。")
         if len(args.models) > 1 and args.input_rate is not None:
             sys.exit("多模型实测请使用自动定价，无法对全部模型套用同一手动单价。")
-        fixed = sum(map(len, args.levels.values())) if args.levels else len(args.models)
-        if args.split in ("fresh", "challenge"):
-            fixed = 2  # One quality control and one low-cost control.
-        groups = sum(fixed if s == "fixed" else 1 for s in args.strategy)
-        total = len(tasks) * groups * args.repeat
+        total = len(tasks) * run_count(args) * args.repeat
         if args.split == "paired":
             # Three independent continuations per eligible failure, with a shared prefix.
             total *= 3
@@ -508,7 +523,7 @@ def run(args, root, stack):
     home = Path(os.environ["PYCHARM_HOME"]).absolute()
     product = json.loads((home / "Resources/product-info.json").read_text())
     report = root / "report.json"
-    lib = Path("build/local/Assistant/lib/assistant.jar")
+    lib = Path(env["CODETWILL_TEST_JAR"])
     for name, jar in (("Assistant", lib), ("Evaluation", Path(os.environ["EVAL_RUNNER"]))):
         folder = root / "plugins" / name / "lib"
         folder.mkdir(parents=True)
@@ -660,9 +675,31 @@ def run(args, root, stack):
                     del case["reason"]
     if interrupted:
         data["stopReason"] = interrupted
+    data["suite"] = args.suite
+    data["zipSha256"] = env["CODETWILL_TEST_SHA"]
+    if args.compare_auto:
+        data["pricingVersion"] = hashlib.sha256(json.dumps(data["catalog"], sort_keys=True).encode()).hexdigest()
+        data["evidenceVersion"] = "bundled"
     data["suiteVersion"] = suite.hexdigest()
     data["pluginSha256"] = hashlib.sha256((root / "plugins/Assistant/lib/assistant.jar").read_bytes()).hexdigest()
     return data
+
+
+def result_status(data):
+    # The report validator checks case identities. A partial/empty or unaccounted batch cannot pass.
+    total = len(data["planned"]) * data.get("repeat", 1)
+    if data.get("stopReason") or not total or not data["runs"]:
+        return 3
+    paired = data.get("split") == "paired" and data["mode"] == "live"
+    failed = False
+    for run in data["runs"]:
+        if not run["cases"] or (not paired and len(run["cases"]) != total):
+            return 3
+        for case in run["cases"]:
+            failed |= not case["passed"]
+            if data["mode"] == "live" and data.get("backend") != "ollama" and case["metrics"].get("cost") is None:
+                return 3
+    return int(failed)
 
 
 def main():
@@ -681,7 +718,7 @@ def main():
                    check=False)
     if compare.returncode:
         return compare.returncode
-    return 0 if all(case["passed"] for run in data["runs"] for case in run["cases"]) else 1
+    return result_status(data)
 
 
 if __name__ == "__main__":
