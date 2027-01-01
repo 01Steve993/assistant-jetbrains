@@ -34,6 +34,25 @@ fun routingChecks(check: (Boolean) -> Unit) {
     check(c.decide(RouteInput(true, "还是有问题，空输入会越界"), models).kind == "recovery")
     check(c.decide(RouteInput(true, "按同包写法实现单个文本格式化方法", files = 1), models).risk == Risk.LOW)
     check(c.decide(RouteInput(true, "按照同包风格修复订单重复扣款", files = 1), models).risk == Risk.HIGH)
+    for (prompt in listOf("把计算器的源文件挪到 common/ 并改掉导入", "Move the file into the shared package",
+            "移除旧实现 src/legacy/Parser.kt，改用公共解析器")) {
+        check(c.decide(RouteInput(true, prompt), models).let { it.kind == "refactor" && it.risk == Risk.HIGH })
+    }
+    check(c.decide(RouteInput(true, "移除多余的空白字符"), models).kind == "fix")
+    check(c.decide(RouteInput(false, "先向我确认未约定的行为，调用方没有规定默认值"), models).let {
+        it.kind == "recovery" && it.risk == Risk.LOW
+    })
+    check(c.decide(RouteInput(false, "确认所有调用方的位置"), models).kind == "retrieval")
+    check(c.decide(RouteInput(false, "定位所有间接调用，不确定先问我"), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(true, "把重复名字先统一成大写再去重", files = 1), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(false, "递归改写会影响哪些调用方？"), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(false, "讲解 Unicode 码点和代理对"), models).risk == Risk.LOW)
+    for (prompt in listOf("修复字符串截断，按字素簇保留首尾", "避免闰年最后一天越界",
+            "Merge overlapping intervals", "按同包约定将记录按地区分组后去重")) {
+        check(c.decide(RouteInput(true, prompt, files = 1), models).risk == Risk.HIGH)
+    }
+    check(c.decide(RouteInput(true, "按同包规则去重，保持顺序", files = 1), models).risk == Risk.MEDIUM)
+    check(c.decide(RouteInput(false, "分析闭包对变量的捕获时机"), models).risk == Risk.MEDIUM)
     val followup = RouteInput.from(true, "上次改动还没生效", listOf(
         Exchange("处理并发写入", "OK", c.chat.address, "alpha", emptyList(), true, true)), emptyList(), null)
     check(c.decide(followup, models).risk == Risk.HIGH)

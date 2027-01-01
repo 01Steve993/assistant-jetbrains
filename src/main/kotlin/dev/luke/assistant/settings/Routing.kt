@@ -67,7 +67,7 @@ data class RouteInput(val edit: Boolean, val prompt: String, val files: Int = 0,
             val recent = history.takeLast(2).sumOf { Context.units(it.prompt) + Context.units(it.answer) }
             val previous = history.lastOrNull()?.takeIf { it.edit && it.complete }?.prompt
             val sensitiveFollowUp = edit && previous != null && recover.containsMatchIn(prompt) &&
-                (sensitive.containsMatchIn(previous) || restructure.containsMatchIn(previous))
+                (sensitive.containsMatchIn(previous) || restructuring(previous) || fragileEdit(previous))
             return RouteInput(edit, prompt, files + text.size, uploads.count { it.png != null },
                 reserve, minOf(2048, recent), sensitiveFollowUp)
         }
@@ -77,7 +77,16 @@ data class RouteInput(val edit: Boolean, val prompt: String, val files: Int = 0,
 private val sensitive = Regex("""(?i)登录|鉴权|认证|授权|权限|支付|金额|扣款|库存|退款|回滚|原子性|幂等|溢出|饱和|回绕|绕回|并发|事务|锁|异步|删除|密钥|数据迁移|安全|overflow|underflow|rollback|atomicity|inventory|refund|idempoten|authentication|authori[zs]|auth\b|login|permission|payment|billing|concurren|transaction|async|delet|credential|security""")
 private val restructure = Regex("""(?i)跨模块|跨文件|多文件|多个模块|各模块|重构|重命名|更名为|迁移|同步所有|移动文件|(?:拆分|抽取|提取|移)[^\n]{0,16}(?:文件|模块)|extract .{0,32}(?:file|module)|refactor|rename|migrat|multi[- ](file|module)|across (all |the )?(files|modules)""")
 private val locate = Regex("""(?i)调用方|调用者|调用行|调用点|所有(?:实际)?调用|所有引用|调用链|引用位置|定位|所有使用|哪些文件|定义和|定义与|find (all|usage)|call(er| site)|invocations|references|usages""")
-private val indirect = Regex("""(?i)委托|间接调用|动态分派|多态|重载|反射|delegate|indirect call|overload|dynamic dispatch""")
+private val relocated = Regex("""(?i)(?:文件|目录|模块|包)(?:移到|移至|挪到|搬到|迁至)|(?:移除|删除|删掉|移动|挪到|移到|移至|搬到)[^\n]{0,32}(?:文件|目录|模块|[\w.-]+/|\w+\.\w{1,8}\b)|\b(?:move|remove|delete)\b[^\n]{0,40}\b(?:file|folder|directory|module|package)s?\b""")
+private fun restructuring(text: String) = restructure.containsMatchIn(text) || relocated.containsMatchIn(text)
+private val indirect = Regex("""(?i)委托|间接调用|动态分派|多态|重载|反射|递归[^\n]{0,16}影响|delegate|indirect call|overload|dynamic dispatch|recurs\w{0,5} [^\n]{0,16}impact""")
+private val clarify = Regex("""(?i)向我确认|先问我|请先澄清|只(?:需|用)[^\n]{0,12}(?:提问|确认)|ask me (?:first|to clarify)|clarify before""")
+private val fragileBoundary = Regex("""(?i)代理对|字素簇?|码点|表情[^\n]{0,10}截断|闰年|夏令时|跨时区|区间[^\n]{0,10}(?:合并|并集|重叠)|surrogate pair|grapheme|code point|leap year|daylight saving|overlapping intervals""")
+private val deduplicate = Regex("""(?i)去重|消除重复|deduplicat|de-dup""")
+private val transformKeys = Regex("""(?i)分组|归一化|大写|小写|group by|case[- ]insensitive|lowercase|uppercase|normaliz""")
+private fun fragileEdit(text: String) = fragileBoundary.containsMatchIn(text) ||
+    (deduplicate.containsMatchIn(text) && transformKeys.containsMatchIn(text))
+private val subtleRead = Regex("""(?i)闭包|共享[^\n]{0,10}(?:内存|引用)|(?:数组|视图)[^\n]{0,8}共享|(?:走|进入|命中)[^\n]{0,10}分支|closure|shared (?:memory|reference)""")
 private val recover = Regex("""(?i)上次|上一条|刚才|继续修|纠正|仍然|还是有问题|依然报错|之前提到|still (fails|broken)|previous (attempt|answer)|try again|as discussed""")
 private val conventions = Regex("""(?i)同包|惯例|风格|补测试|新增测试|单元测试|package style|conventions?|unit tests?""")
 private val describe = Regex("""(?i)解释|说明|讲解|总结|什么|含义|注释|文档|翻译|explain|summari[sz]e|comments?|docstring""")
@@ -94,18 +103,26 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
                   evidence: RouteEvidence? = null): RouteDecision {
     val selected = forMode(input.edit)
     val prompt = input.prompt
+    val retrieval = !input.edit && locate.containsMatchIn(prompt)
+    val indirectLookup = retrieval && indirect.containsMatchIn(prompt)
+    val clarification = !input.edit && !indirectLookup && clarify.containsMatchIn(prompt)
+    val refactor = input.edit && restructuring(prompt)
     val kind = when {
-        recover.containsMatchIn(prompt) -> "recovery"
-        !input.edit -> if (locate.containsMatchIn(prompt)) "retrieval" else "qa"
-        restructure.containsMatchIn(prompt) -> "refactor"
+        clarification || recover.containsMatchIn(prompt) -> "recovery"
+        retrieval -> "retrieval"
+        !input.edit -> "qa"
+        refactor -> "refactor"
         conventions.containsMatchIn(prompt) -> "style"
         else -> "fix"
     }
     val risk = when {
         input.edit && (input.sensitiveFollowUp || sensitive.containsMatchIn(prompt) ||
-            restructure.containsMatchIn(prompt) || input.files > 1) -> Risk.HIGH
-        kind == "retrieval" && indirect.containsMatchIn(prompt) -> Risk.HIGH
+            refactor || input.files > 1 || fragileEdit(prompt)) -> Risk.HIGH
+        clarification -> Risk.LOW
+        indirectLookup -> Risk.HIGH
         kind == "retrieval" || kind == "recovery" -> Risk.MEDIUM
+        kind == "qa" && subtleRead.containsMatchIn(prompt) -> Risk.MEDIUM
+        kind == "style" && deduplicate.containsMatchIn(prompt) -> Risk.MEDIUM
         kind == "style" && input.files == 1 && !complexTask.containsMatchIn(prompt) -> Risk.LOW
         describe.containsMatchIn(prompt) || (!input.edit && !complexTask.containsMatchIn(prompt) && input.files < 2) -> Risk.LOW
         else -> Risk.MEDIUM
