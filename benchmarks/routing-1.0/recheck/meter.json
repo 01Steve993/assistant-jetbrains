@@ -1,0 +1,35 @@
+{
+  "blocks": {
+    "10": "837c2dedeeb45e45ac8bc9bd8c17418eb76228219f59062a24888d96f4f8b25b",
+    "2": "5616c18d1b1b967743391d5a3b823f733e76366dd5649a938e433d5d11382061",
+    "5": "42661beb0d4435ee478390230537ae2c22fd39cbe422e574603b7370791ff716",
+    "6": "8042e0eac81b290543dae1b2d110a5fa8260be933460f7a4221fbbdd7460d8b2",
+    "9": "0e628999df2040a46df6decd1b5c7c73d437cb01b5276ba5d573660404f01be3"
+  },
+  "checkedAt": "2027-01-01T17:31:37+00:00",
+  "citations": "78c5f8c8f73a422541dc1248aa3366fe839f60e65f6e62dea35de05d1f19da23",
+  "costUSD": "0.038388734",
+  "differenceUSD": "0E-9",
+  "end": "2027-01-01T17:29:59+00:00",
+  "keyDeltaUSD": "0.029895110",
+  "preflightPause": "2027-01-01T17:27:18+00:00",
+  "requests": 89,
+  "resumption": {
+    "at": "2027-01-01T17:28:34+00:00",
+    "completed": 17,
+    "pending": [
+      9,
+      10
+    ],
+    "previousRequests": 31,
+    "prior": [
+      2,
+      5,
+      6
+    ],
+    "remaining": 30,
+    "spentUSD": "0.013465394"
+  },
+  "settledKeyDeltaUSD": "0.038388734",
+  "start": "2027-01-01T17:25:31+00:00"
+}

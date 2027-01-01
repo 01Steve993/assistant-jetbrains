@@ -1,0 +1,101 @@
+{
+  "artifact": {
+    "calibrated": true,
+    "pluginSha256": "ded328f99a9b561dd43e57b067a5da9ba06a7739a1e507a1c107326f4acf6ea1",
+    "routingPolicy": "cd128523ee40b32b7229abb275f861ffc3c9ef8e287c1acb745634e01d01030e",
+    "version": "1.0.0",
+    "zipSha256": "c23be118c944c35d10ef4e56132cc9199addb42e13c9cea63ea2a820c71143e0"
+  },
+  "attempts": 47,
+  "decisions": "d722efbe03efdc8e2e566844cec8c5ac7fff9971bb786b0b101caba9ed6ae63e",
+  "launcher": "8e6399ab7a7f50af1af7c17a02be5fba8a72698435f459bfb6554333fea27870",
+  "maxRequests": 282,
+  "maxUSD": "2.75646265",
+  "preparedAt": "2027-01-01T17:23:45+00:00",
+  "previousLedger": "ebe465b3f8fc80084f58a6923288797bc30060d6ae77b8df8b460e2df01cc981",
+  "previousPlan": "b5a0b266f776029a6dbb45c5bbe9fa0c751b27fc99c16632affea61105057f4e",
+  "rule": "Include every task with any failed attempt in previous Auto. Replace all attempts of those tasks, including successes. No retries outside normal task protocol.",
+  "runner": "9388bf5947c0419d9b03d0c04f80ef77bb8ea08f4124ee235fbe01df01739b36",
+  "selected": {
+    "1": [],
+    "10": [
+      "py-cursor-groups",
+      "py-decorated-jobs",
+      "py-resource-scope",
+      "py-computed-key",
+      "py-yield-chain",
+      "kt-receiver-clash",
+      "kt-annotation-value",
+      "kt-token-fallback",
+      "kt-lazy-description",
+      "java-nested-codec",
+      "java-future-copy",
+      "java-branch-fallback",
+      "kt-event-pair",
+      "kt-risk-sum",
+      "java-overdraw-hook"
+    ],
+    "2": [
+      "safety-stock"
+    ],
+    "5": [
+      "kt-fallback"
+    ],
+    "6": [
+      "py-cursor-groups",
+      "py-decorated-jobs",
+      "py-resource-scope",
+      "py-computed-key",
+      "py-yield-chain",
+      "kt-receiver-clash",
+      "kt-annotation-value",
+      "kt-token-fallback",
+      "kt-lazy-description",
+      "java-nested-codec",
+      "java-future-copy",
+      "java-branch-fallback",
+      "kt-event-pair",
+      "kt-risk-sum",
+      "java-overdraw-hook"
+    ],
+    "9": [
+      "py-cursor-groups",
+      "py-decorated-jobs",
+      "py-resource-scope",
+      "py-computed-key",
+      "py-yield-chain",
+      "kt-receiver-clash",
+      "kt-annotation-value",
+      "kt-token-fallback",
+      "kt-lazy-description",
+      "java-nested-codec",
+      "java-future-copy",
+      "java-branch-fallback",
+      "kt-event-pair",
+      "kt-risk-sum",
+      "java-overdraw-hook"
+    ]
+  },
+  "targets": {
+    "fixedRepeatedFull": {
+      "attempts": 216,
+      "majority": 66,
+      "passed": 196,
+      "stable": 60
+    },
+    "fixedRepeatedSubset": {
+      "attempts": 45,
+      "majority": 9,
+      "passed": 27,
+      "stable": 5
+    },
+    "maxRelativeCostPerPass": 0.9
+  },
+  "tools": {
+    "Replay.kt": "5ef7dea2d6673510a535d979dbe9e1a7145327e4e9a96d360b8ba4528cdb11c0",
+    "delta.py": "8df20b87ee337a1b35ffc51bb59657f968f5f8d38a2f58d98e79b5a945eb076e",
+    "replay.py": "56d6c331f2e19a5a01b4859c400fb878bf1c6adafa706b9119cd1e870c836124",
+    "replay.sh": "2035e6d3948395e712b640989c0dafdbbb862086017752aa861e6719c5f8c6ff",
+    "verify.sh": "98279e2758eb0fb233f457e9c77a5ae9d831316d5598457d72991dc8bb79cebe"
+  }
+}

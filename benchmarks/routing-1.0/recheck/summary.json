@@ -1,0 +1,859 @@
+{
+  "carry": {
+    "attempts": 233,
+    "costUSD": "0.10485849280",
+    "passed": 233
+  },
+  "declaration": {
+    "applied": 21,
+    "passed": 21
+  },
+  "direct": {
+    "byTask": {
+      "qa": {
+        "after": {
+          "attempts": 3,
+          "costPerSuccess": 0.00116596,
+          "costUSD": 0.00116596,
+          "majority": 0,
+          "never": 0,
+          "passed": 1,
+          "stable": 0,
+          "tasks": 1,
+          "variable": 1
+        },
+        "before": {
+          "attempts": 3,
+          "costPerSuccess": null,
+          "costUSD": 0.0002737594,
+          "majority": 0,
+          "never": 1,
+          "passed": 0,
+          "stable": 0,
+          "tasks": 1,
+          "variable": 0
+        },
+        "kimi": {
+          "attempts": 3,
+          "costPerSuccess": null,
+          "costUSD": 0.0019845,
+          "majority": 0,
+          "never": 1,
+          "passed": 0,
+          "stable": 0,
+          "tasks": 1,
+          "variable": 0
+        }
+      },
+      "refactor": {
+        "after": {
+          "attempts": 9,
+          "costPerSuccess": 0.002117964,
+          "costUSD": 0.012707784,
+          "majority": 2,
+          "never": 1,
+          "passed": 6,
+          "stable": 2,
+          "tasks": 3,
+          "variable": 0
+        },
+        "before": {
+          "attempts": 9,
+          "costPerSuccess": 0.002386755,
+          "costUSD": 0.00954702,
+          "majority": 2,
+          "never": 1,
+          "passed": 4,
+          "stable": 0,
+          "tasks": 3,
+          "variable": 2
+        },
+        "kimi": {
+          "attempts": 9,
+          "costPerSuccess": 0.00546099,
+          "costUSD": 0.03276594,
+          "majority": 2,
+          "never": 1,
+          "passed": 6,
+          "stable": 2,
+          "tasks": 3,
+          "variable": 0
+        }
+      },
+      "retrieval": {
+        "after": {
+          "attempts": 33,
+          "costPerSuccess": 0.0007352651612903226,
+          "costUSD": 0.02279322,
+          "majority": 11,
+          "never": 0,
+          "passed": 31,
+          "stable": 9,
+          "tasks": 11,
+          "variable": 2
+        },
+        "before": {
+          "attempts": 33,
+          "costPerSuccess": 0.002323323,
+          "costUSD": 0.018586584,
+          "majority": 2,
+          "never": 5,
+          "passed": 8,
+          "stable": 0,
+          "tasks": 11,
+          "variable": 6
+        },
+        "kimi": {
+          "attempts": 33,
+          "costPerSuccess": 0.0034396445714285715,
+          "costUSD": 0.072232536,
+          "majority": 7,
+          "never": 0,
+          "passed": 21,
+          "stable": 3,
+          "tasks": 11,
+          "variable": 8
+        }
+      }
+    },
+    "changes": {
+      "failedAgain": 6,
+      "passedAgain": 11,
+      "recovered": 27,
+      "regressed": 1
+    },
+    "high": {
+      "after": {
+        "attempts": 27,
+        "costPerSuccess": 0.0011723024761904762,
+        "costUSD": 0.024618352,
+        "majority": 7,
+        "never": 1,
+        "passed": 21,
+        "stable": 6,
+        "tasks": 9,
+        "variable": 2
+      },
+      "before": {
+        "attempts": 27,
+        "costPerSuccess": 0.002541850925,
+        "costUSD": 0.0203348074,
+        "majority": 3,
+        "never": 4,
+        "passed": 8,
+        "stable": 0,
+        "tasks": 9,
+        "variable": 5
+      },
+      "kimi": {
+        "attempts": 27,
+        "costPerSuccess": 0.0044344952,
+        "costUSD": 0.066517428,
+        "majority": 5,
+        "never": 2,
+        "passed": 15,
+        "stable": 3,
+        "tasks": 9,
+        "variable": 4
+      }
+    },
+    "ifKimiCitationsAllPass": {
+      "attempts": 45,
+      "costPerSuccess": null,
+      "costUSD": null,
+      "majority": 13,
+      "never": 2,
+      "passed": 39,
+      "stable": 13,
+      "tasks": 15,
+      "variable": 0
+    },
+    "overall": {
+      "after": {
+        "attempts": 45,
+        "costPerSuccess": 0.0009649201052631579,
+        "costUSD": 0.036666964,
+        "majority": 13,
+        "never": 1,
+        "passed": 38,
+        "stable": 11,
+        "tasks": 15,
+        "variable": 3
+      },
+      "before": {
+        "attempts": 45,
+        "costPerSuccess": 0.002367280283333333,
+        "costUSD": 0.0284073634,
+        "majority": 4,
+        "never": 7,
+        "passed": 12,
+        "stable": 0,
+        "tasks": 15,
+        "variable": 8
+      },
+      "kimi": {
+        "attempts": 45,
+        "costPerSuccess": 0.003962332444444445,
+        "costUSD": 0.106982976,
+        "majority": 9,
+        "never": 2,
+        "passed": 27,
+        "stable": 5,
+        "tasks": 15,
+        "variable": 8
+      }
+    },
+    "savingsPerSuccess": 0.7564767422238725,
+    "usage": {
+      "after": {
+        "cached": 35424,
+        "input": 87161,
+        "output": 20738,
+        "p95Ms": 10368,
+        "requests": 85,
+        "uncachedEstimateUSD": "0.04625814"
+      },
+      "before": {
+        "cached": 45216,
+        "input": 81911,
+        "output": 15230,
+        "p95Ms": 11397,
+        "requests": 83,
+        "uncachedEstimateUSD": "0.04134918"
+      },
+      "kimi": {
+        "cached": 48496,
+        "input": 98364,
+        "output": 76443,
+        "p95Ms": 21618,
+        "requests": 93,
+        "uncachedEstimateUSD": "0.1212408"
+      }
+    },
+    "vsKimi": {
+      "high_majority": {
+        "delta": 0.2222222222222222,
+        "gained": [
+          "py-resource-scope",
+          "py-computed-key"
+        ],
+        "interval95": [
+          0.0,
+          0.5555555555555556
+        ],
+        "lost": []
+      },
+      "high_rate": {
+        "delta": 0.22222222222222227,
+        "gained": [
+          "py-cursor-groups",
+          "py-resource-scope",
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-token-fallback"
+        ],
+        "interval95": [
+          0.07407407407407408,
+          0.37037037037037046
+        ],
+        "lost": []
+      },
+      "high_stable": {
+        "delta": 0.3333333333333333,
+        "gained": [
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-token-fallback"
+        ],
+        "interval95": [
+          0.0,
+          0.6666666666666666
+        ],
+        "lost": []
+      },
+      "overall_majority": {
+        "delta": 0.26666666666666666,
+        "gained": [
+          "py-decorated-jobs",
+          "py-resource-scope",
+          "py-computed-key",
+          "kt-lazy-description"
+        ],
+        "interval95": [
+          0.06666666666666667,
+          0.4666666666666667
+        ],
+        "lost": []
+      },
+      "overall_rate": {
+        "delta": 0.2444444444444445,
+        "gained": [
+          "py-cursor-groups",
+          "py-decorated-jobs",
+          "py-resource-scope",
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-annotation-value",
+          "kt-token-fallback",
+          "kt-lazy-description",
+          "java-branch-fallback"
+        ],
+        "interval95": [
+          0.13333333333333333,
+          0.35555555555555557
+        ],
+        "lost": []
+      },
+      "overall_stable": {
+        "delta": 0.4,
+        "gained": [
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-annotation-value",
+          "kt-token-fallback",
+          "kt-lazy-description",
+          "java-branch-fallback"
+        ],
+        "interval95": [
+          0.13333333333333333,
+          0.6666666666666666
+        ],
+        "lost": []
+      }
+    }
+  },
+  "matchedKimi": {
+    "after": {
+      "attempts": 42,
+      "cached": 34784,
+      "costPerSuccess": 0.0009594865945945945,
+      "costUSD": 0.035501004,
+      "input": 85217,
+      "majority": 13,
+      "never": 1,
+      "output": 16802,
+      "p95Ms": 10247,
+      "passed": 37,
+      "requests": 82,
+      "stable": 11,
+      "tasks": 14,
+      "uncachedEstimateUSD": "0.0457275",
+      "variable": 2
+    },
+    "kimi": {
+      "attempts": 42,
+      "cached": 47296,
+      "costPerSuccess": 0.0038888324444444444,
+      "costUSD": 0.104998476,
+      "input": 96273,
+      "majority": 9,
+      "never": 1,
+      "output": 75018,
+      "p95Ms": 21618,
+      "passed": 27,
+      "requests": 90,
+      "stable": 5,
+      "tasks": 14,
+      "uncachedEstimateUSD": "0.1189035",
+      "variable": 8
+    }
+  },
+  "mixed": {
+    "byTask": {
+      "fix": {
+        "after": {
+          "attempts": 36,
+          "costPerSuccess": 0.00019604594722222223,
+          "costUSD": 0.0070576541,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "before": {
+          "attempts": 36,
+          "costPerSuccess": 0.00019604594722222223,
+          "costUSD": 0.0070576541,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "kimi": {
+          "attempts": 36,
+          "costPerSuccess": 0.002278584,
+          "costUSD": 0.082029024,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        }
+      },
+      "qa": {
+        "after": {
+          "attempts": 36,
+          "costPerSuccess": 0.0001845931,
+          "costUSD": 0.0062761654,
+          "majority": 11,
+          "never": 0,
+          "passed": 34,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 1
+        },
+        "before": {
+          "attempts": 36,
+          "costPerSuccess": 0.0001631504484848485,
+          "costUSD": 0.0053839648,
+          "majority": 11,
+          "never": 1,
+          "passed": 33,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 0
+        },
+        "kimi": {
+          "attempts": 36,
+          "costPerSuccess": 0.000955990125,
+          "costUSD": 0.030591684,
+          "majority": 11,
+          "never": 1,
+          "passed": 32,
+          "stable": 10,
+          "tasks": 12,
+          "variable": 1
+        }
+      },
+      "recovery": {
+        "after": {
+          "attempts": 36,
+          "costPerSuccess": 0.0005463013333333333,
+          "costUSD": 0.019666848,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "before": {
+          "attempts": 36,
+          "costPerSuccess": 0.0005463013333333333,
+          "costUSD": 0.019666848,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "kimi": {
+          "attempts": 36,
+          "costPerSuccess": 0.0016551726857142858,
+          "costUSD": 0.057931044,
+          "majority": 12,
+          "never": 0,
+          "passed": 35,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 1
+        }
+      },
+      "refactor": {
+        "after": {
+          "attempts": 36,
+          "costPerSuccess": 0.0015204901818181818,
+          "costUSD": 0.050176176,
+          "majority": 11,
+          "never": 1,
+          "passed": 33,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 0
+        },
+        "before": {
+          "attempts": 36,
+          "costPerSuccess": 0.001516626193548387,
+          "costUSD": 0.047015412,
+          "majority": 11,
+          "never": 1,
+          "passed": 31,
+          "stable": 9,
+          "tasks": 12,
+          "variable": 2
+        },
+        "kimi": {
+          "attempts": 36,
+          "costPerSuccess": 0.003717713090909091,
+          "costUSD": 0.122684532,
+          "majority": 11,
+          "never": 1,
+          "passed": 33,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 0
+        }
+      },
+      "retrieval": {
+        "after": {
+          "attempts": 36,
+          "costPerSuccess": 0.0007089,
+          "costUSD": 0.0241026,
+          "majority": 12,
+          "never": 0,
+          "passed": 34,
+          "stable": 10,
+          "tasks": 12,
+          "variable": 2
+        },
+        "before": {
+          "attempts": 36,
+          "costPerSuccess": 0.001808724,
+          "costUSD": 0.019895964,
+          "majority": 3,
+          "never": 5,
+          "passed": 11,
+          "stable": 1,
+          "tasks": 12,
+          "variable": 6
+        },
+        "kimi": {
+          "attempts": 36,
+          "costPerSuccess": 0.0031272825,
+          "costUSD": 0.07505478,
+          "majority": 8,
+          "never": 0,
+          "passed": 24,
+          "stable": 4,
+          "tasks": 12,
+          "variable": 8
+        }
+      },
+      "style": {
+        "after": {
+          "attempts": 36,
+          "costPerSuccess": 0.00014222564722222222,
+          "costUSD": 0.0051201233,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "before": {
+          "attempts": 36,
+          "costPerSuccess": 0.00014222564722222222,
+          "costUSD": 0.0051201233,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "kimi": {
+          "attempts": 36,
+          "costPerSuccess": 0.0009446933333333333,
+          "costUSD": 0.03400896,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        }
+      }
+    },
+    "changes": {
+      "failedAgain": 6,
+      "passedAgain": 182,
+      "recovered": 27,
+      "regressed": 1
+    },
+    "high": {
+      "after": {
+        "attempts": 108,
+        "costPerSuccess": 0.0005903256490196079,
+        "costUSD": 0.0602132162,
+        "majority": 34,
+        "never": 1,
+        "passed": 102,
+        "stable": 33,
+        "tasks": 36,
+        "variable": 2
+      },
+      "before": {
+        "attempts": 108,
+        "costPerSuccess": 0.0006284232764044944,
+        "costUSD": 0.0559296716,
+        "majority": 30,
+        "never": 4,
+        "passed": 89,
+        "stable": 27,
+        "tasks": 36,
+        "variable": 5
+      },
+      "kimi": {
+        "attempts": 108,
+        "costPerSuccess": 0.002281466905263158,
+        "costUSD": 0.216739356,
+        "majority": 32,
+        "never": 2,
+        "passed": 95,
+        "stable": 29,
+        "tasks": 36,
+        "variable": 5
+      }
+    },
+    "ifKimiCitationsAllPass": {
+      "attempts": 216,
+      "costPerSuccess": null,
+      "costUSD": null,
+      "majority": 70,
+      "never": 2,
+      "passed": 208,
+      "stable": 68,
+      "tasks": 72,
+      "variable": 2
+    },
+    "overall": {
+      "after": {
+        "attempts": 216,
+        "costPerSuccess": 0.0005377969703349282,
+        "costUSD": 0.1123995668,
+        "majority": 70,
+        "never": 1,
+        "passed": 209,
+        "stable": 68,
+        "tasks": 72,
+        "variable": 3
+      },
+      "before": {
+        "attempts": 216,
+        "costPerSuccess": 0.0005690708535519126,
+        "costUSD": 0.1041399662,
+        "majority": 61,
+        "never": 7,
+        "passed": 183,
+        "stable": 57,
+        "tasks": 72,
+        "variable": 8
+      },
+      "kimi": {
+        "attempts": 216,
+        "costPerSuccess": 0.002052551142857143,
+        "costUSD": 0.402300024,
+        "majority": 66,
+        "never": 2,
+        "passed": 196,
+        "stable": 60,
+        "tasks": 72,
+        "variable": 10
+      }
+    },
+    "savingsPerSuccess": 0.737986080295024,
+    "usage": {
+      "after": {
+        "cached": 164771,
+        "input": 329338,
+        "output": 101544,
+        "p95Ms": 10247,
+        "requests": 320,
+        "uncachedEstimateUSD": "0.14084733"
+      },
+      "before": {
+        "cached": 174563,
+        "input": 324088,
+        "output": 96036,
+        "p95Ms": 10093,
+        "requests": 318,
+        "uncachedEstimateUSD": "0.13593837"
+      },
+      "kimi": {
+        "cached": 229504,
+        "input": 373034,
+        "output": 298220,
+        "p95Ms": 22925,
+        "requests": 349,
+        "uncachedEstimateUSD": "0.4697742"
+      }
+    },
+    "vsKimi": {
+      "high_majority": {
+        "delta": 0.05555555555555555,
+        "gained": [
+          "py-resource-scope",
+          "py-computed-key"
+        ],
+        "interval95": [
+          0.0,
+          0.14285714285714285
+        ],
+        "lost": []
+      },
+      "high_rate": {
+        "delta": 0.06481481481481483,
+        "gained": [
+          "java-centered-pairs",
+          "py-cursor-groups",
+          "py-resource-scope",
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-token-fallback"
+        ],
+        "interval95": [
+          0.01851851851851852,
+          0.12121212121212124
+        ],
+        "lost": []
+      },
+      "high_stable": {
+        "delta": 0.1111111111111111,
+        "gained": [
+          "java-centered-pairs",
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-token-fallback"
+        ],
+        "interval95": [
+          0.02631578947368421,
+          0.22857142857142856
+        ],
+        "lost": []
+      },
+      "overall_majority": {
+        "delta": 0.05555555555555555,
+        "gained": [
+          "py-decorated-jobs",
+          "py-resource-scope",
+          "py-computed-key",
+          "kt-lazy-description"
+        ],
+        "interval95": [
+          0.012987012987012988,
+          0.11594202898550725
+        ],
+        "lost": []
+      },
+      "overall_rate": {
+        "delta": 0.06018518518518518,
+        "gained": [
+          "java-centered-pairs",
+          "py-folded-keys",
+          "py-cursor-groups",
+          "py-decorated-jobs",
+          "py-resource-scope",
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-annotation-value",
+          "kt-token-fallback",
+          "kt-lazy-description",
+          "java-branch-fallback"
+        ],
+        "interval95": [
+          0.0273972602739726,
+          0.09950248756218905
+        ],
+        "lost": []
+      },
+      "overall_stable": {
+        "delta": 0.1111111111111111,
+        "gained": [
+          "java-centered-pairs",
+          "py-folded-keys",
+          "py-computed-key",
+          "kt-receiver-clash",
+          "kt-annotation-value",
+          "kt-token-fallback",
+          "kt-lazy-description",
+          "java-branch-fallback"
+        ],
+        "interval95": [
+          0.04225352112676056,
+          0.19117647058823528
+        ],
+        "lost": []
+      }
+    }
+  },
+  "paid": {
+    "attempts": 47,
+    "cacheKnown": 89,
+    "cacheRate": 0.3975307829786301,
+    "cachedInput": 36256,
+    "costUSD": "0.038388734",
+    "duplicateTools": 5,
+    "eligibleInput": 91203,
+    "failures": {
+      "incomplete": 1,
+      "service_problem": 1,
+      "test_failure": 1,
+      "wrong_answer": 2,
+      "wrong_files": 2
+    },
+    "initialModel": {
+      "deepseek/deepseek-v4.1-flash-1214 · HIGH": 1,
+      "deepseek/deepseek-v4.1-flash-1214 · MAX": 3,
+      "moonshotai/kimi-k3.2-flash · HIGH": 43
+    },
+    "input": 91203,
+    "issues": {
+      "EMPTY_RESPONSE": 1,
+      "TOOL_ARGUMENTS": 1,
+      "TOOL_BATCH": 4
+    },
+    "kinds": {
+      "CONTEXT": 38,
+      "CORRECTION": 4,
+      "INITIAL": 47
+    },
+    "latency": {
+      "approval": null,
+      "command": null,
+      "first": 4251,
+      "firstCount": 47,
+      "model": 10263,
+      "total": 10368,
+      "visible": 10134
+    },
+    "missingUsage": 0,
+    "output": 21764,
+    "passed": 40,
+    "repairs": 37,
+    "requests": 89,
+    "requestsByModel": {
+      "deepseek/deepseek-v4.1-flash-1214 · HIGH": 2,
+      "deepseek/deepseek-v4.1-flash-1214 · MAX": 3,
+      "moonshotai/kimi-k3.2-flash · HIGH": 84
+    },
+    "reusedRequests": 0,
+    "tools": 154,
+    "upgradePasses": 0,
+    "upgrades": 0
+  },
+  "plan": "5ec0457f0a3ab113f81c8e2ba8a984b82da1d16f6a8bf1f677b4a309cc8c1c93",
+  "regression": {
+    "after": {
+      "attempts": 64,
+      "costUSD": "0.03084766000",
+      "passed": 64
+    },
+    "before": {
+      "attempts": 64,
+      "costUSD": "0.03038104400",
+      "passed": 62
+    },
+    "kimi": {
+      "attempts": 64,
+      "costUSD": "0.103064880",
+      "passed": 64
+    }
+  }
+}

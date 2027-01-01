@@ -1,0 +1,236 @@
+{
+  "10": {
+    "java-branch-fallback": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "java-future-copy": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "java-nested-codec": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-annotation-value": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-lazy-description": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-receiver-clash": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-token-fallback": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-computed-key": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-decorated-jobs": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-resource-scope": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-yield-chain": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    }
+  },
+  "6": {
+    "java-branch-fallback": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "java-future-copy": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "java-nested-codec": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-annotation-value": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-lazy-description": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-receiver-clash": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-token-fallback": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-computed-key": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-decorated-jobs": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-resource-scope": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-yield-chain": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    }
+  },
+  "9": {
+    "java-branch-fallback": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "java-future-copy": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "java-nested-codec": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-annotation-value": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-lazy-description": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-receiver-clash": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "kt-token-fallback": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-computed-key": {
+      "duplicate": 0,
+      "extra": 0,
+      "missingCalls": 0,
+      "missingDeclaration": false
+    },
+    "py-yield-chain": {
+      "appendedExpectedDeclaration": true,
+      "duplicate": 0,
+      "extra": 0,
+      "gradeWithoutAddition": "wrong_citations",
+      "missingCalls": 0,
+      "missingDeclaration": false
+    }
+  }
+}

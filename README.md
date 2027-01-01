@@ -6,7 +6,7 @@
 
 **1.0.0 本地候选版** 可以按需规划、在临时副本中运行测试，或在采纳后验证当前工程。打开「编辑」描述需求，核对计划和命令，再审阅原生 Diff。问答仍只读。详见[运行与审阅说明](docs/verification-1.0.md)和[验收记录](benchmarks/release-1.0/README.md)。本地候选版与商店、GitHub 已发布的版本分开。
 
-[原版对照](benchmarks/release-1.0/results.md)后，自动选模按任务类型、通过率、稳定性与成本选择模型和思考档位。[增量复测](benchmarks/routing-1.0/README.md)沿用原题，72 项各三次，自动模式三次全过的任务从 39 项升至 57 项，固定 Kimi 为 60 项。自动模式仍未追平固定 Kimi，暂不发布。后续针对漏报声明和 Python 格式化字符串中调用的修复仅做了离线验证。
+[原版对照](benchmarks/release-1.0/results.md)后，自动选模按任务类型、通过率、稳定性与成本选择模型和思考档位。[增量复测](benchmarks/routing-1.0/README.md)沿用原题，72 项各三次，自动模式三次全过的任务从 39 项升至 57 项，固定 Kimi 为 60 项。修复引用后，[复测 15 道失分题](benchmarks/routing-1.0/recheck/README.md)时自动模式通过 38/45，固定 Kimi 同题历史成绩为 27/45。此次只重跑自动模式，仍缺同版本的独立对照。暂不发布。
 
 支持百炼（北京）和 OpenRouter、自动计价、问答和编辑单独选模型，以及可选的[只读 MCP 服务](docs/mcp.md)。[回归集](docs/evaluation.md)覆盖 36 道基础题、12 道可执行工程题和 16 道上下文题，另有 [72 项独立任务](benchmarks/release-1.0/cases.md)用于对照验收。
 
