@@ -130,6 +130,14 @@ internal suspend fun executionChecks(verify: (Boolean) -> Unit) {
         verify(changed.state == CheckState.STALE && changed.exitCode == null)
         val noTests = runner.run(test, RunSite.COPY, { ProjectImage.capture(root) }, { true }) { RunApproval.ONCE }
         verify(noTests.state == CheckState.NO_TESTS && noTests.tests == 0)
+        val emptySuite = "Ran 0 tests in 0.000s\n\nNO TESTS RAN\n"
+        val emptyResult = verificationEvidence(test, 5, "", emptySuite)
+        verify(emptyResult.state == CheckState.NO_TESTS && emptyResult.tests == 0 && emptyResult.exitCode == 5)
+        verify(verificationEvidence(test, 0, "", "Ran 0 tests in 0.000s\n\nOK").state == CheckState.NO_TESTS)
+        verify(verificationEvidence(test, 1, "", emptySuite).state == CheckState.FAILED)
+        verify(verificationEvidence(test, 5, emptySuite, "").state == CheckState.FAILED)
+        verify(verificationEvidence(test, 5, "", emptySuite + "RuntimeError").state == CheckState.FAILED)
+        verify(verificationEvidence(test, 5, "", "Ran 2 tests in 0.001s\n\nNO TESTS RAN").state == CheckState.FAILED)
         val pyCommand = RunCommand("python3", listOf("-m", "pytest", "-q"))
         verify(verificationEvidence(pyCommand, 0, "2 passed, 1 skipped in 0.02s", "").tests == 2)
         verify(verificationEvidence(pyCommand, 5, "no tests ran in 0.02s", "").state == CheckState.NO_TESTS)

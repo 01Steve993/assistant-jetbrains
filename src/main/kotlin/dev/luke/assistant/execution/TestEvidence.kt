@@ -126,6 +126,7 @@ private fun XMLStreamReader.readReport(): TestCount? {
 }
 
 private val unittest = Regex("""(?m)^Ran (\d{1,8}) tests? in [\d.]+s\s+(OK|FAILED)(?: \(([^)\n]*)\))?$""")
+private val emptyUnittest = Regex("""(?m)^Ran 0 tests in \d+\.\d+s\s+NO TESTS RAN\z""")
 private val testProblem = Regex("""\b(AssertionError|ImportError|ModuleNotFoundError|NameError|TypeError|ValueError|RuntimeError|AttributeError|IndexError|SyntaxError|KeyError|NullPointerException|IllegalArgumentException|Unresolved reference|cannot find symbol|Compilation error)\b""")
 private val sensitive = Regex("""(?i)authorization|password|credential|token|cookie|secret|api.?key|bearer |sk-[a-z0-9]+|private key""")
 private val ansi = Regex("""\x1b\[[0-?]*[ -/]*[@-~]""")
@@ -152,7 +153,10 @@ internal fun verificationEvidence(
     val err = ansi.replace(stderr, "").trimEnd()
     var failed = exit != 0
     val count = when (command.kind) {
-        CheckKind.UNITTEST -> {
+        CheckKind.UNITTEST -> if (exit == 5 && emptyUnittest.containsMatchIn(err)) {
+            failed = false
+            0
+        } else {
             val result = unittest.findAll(err).lastOrNull()?.takeIf { it.range.last == err.lastIndex }
             if (result?.groupValues?.get(2) == "FAILED") failed = true
             result?.let {
