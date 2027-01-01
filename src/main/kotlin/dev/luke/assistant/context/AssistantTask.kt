@@ -483,6 +483,11 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                                 "Combine the alternatives into a single question, with one final question mark. No extra prose.")) return@repeat
                         return@withContext result("未能整理为单个确认问题，请补充具体要求。", stop = "invalid_response")
                     }
+                    val completed = sites?.completeDeclaration(answer)
+                    if (completed != null && !search.hasUnverifiedCitation(completed)) {
+                        trace.repaired(listOf(LocalRepair.DECLARATION))
+                        return@withContext result(completed)
+                    }
                     if (!search.hasUnverifiedCitation(answer)) return@withContext result(answer)
                     val hint = sites?.correction()
                         ?: "A citation was outside the inspected lines. Check the exact paths and lines against tool results. Read missing ranges if necessary."

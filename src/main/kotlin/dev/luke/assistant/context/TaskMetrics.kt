@@ -3,7 +3,7 @@ package dev.luke.assistant
 import java.math.BigDecimal
 
 data class ToolTrace(val name: String, val offsetMs: Long, val durationMs: Long, val succeeded: Boolean)
-enum class LocalRepair { PATH, DIRECTORY, IDENTIFIER, NUMBER, TITLE }
+enum class LocalRepair { PATH, DIRECTORY, IDENTIFIER, NUMBER, TITLE, DECLARATION }
 enum class RequestKind(val label: String) {
     INITIAL("首次"), CONTEXT("补充上下文"), CORRECTION("纠错"), EXPAND("扩容"), UPGRADE("升级"), SUMMARY("压缩")
 }

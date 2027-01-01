@@ -25,7 +25,8 @@ internal fun importedCallee(code: String): String? {
 
 /** A call-site question can use stricter evidence than a literal text search. */
 internal class CallSites private constructor(name: String?, val anchor: ToolCall?, private val exhaustive: Boolean,
-                                            private val includeDeclarations: Boolean) {
+                                            private val includeDeclarations: Boolean, private val listBoth: Boolean,
+                                            private val module: String?) {
     var symbol = name
         private set
     var entry: Hit? = null
@@ -68,6 +69,19 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
         return citations.size != sites.size || citations.toSet() != sites
     }
 
+    // A caller-only list may omit the requested declaration even when every cited row is valid.
+    fun completeDeclaration(answer: String): String? {
+        if (!listBoth || completed.size != 2) return null
+        val target = declarations.singleOrNull { module == null || it.startsWith("$module/") } ?: return null
+        if (!location.matches("`$target`")) return null
+        val seen = mutableSetOf<String>()
+        for (line in answer.trim().lineSequence()) {
+            val row = location.matchEntire(line.trim())?.groupValues?.get(1) ?: return null
+            if (row in declarations || row !in invocations || !seen.add(row)) return null
+        }
+        return answer.trimEnd() + "\n`$target`"
+    }
+
     fun correction(): String {
         val locations = required()?.joinToString()
         if (locations != null && Context.units(locations) <= 192)
@@ -102,6 +116,10 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
         private val intent = Regex("""调用(?:方|者|点|位置|行)|(?:查找|列出|哪里|哪些|何处|所有|全部|追踪|追溯).{0,40}调用|\b(?:callers|call sites|calls to|invocations of)\b""", RegexOption.IGNORE_CASE)
         private val all = Regex("""(?:所有|全部).{0,10}调用|\ball (?:actual )?(?:call sites|calls|invocations)\b""", RegexOption.IGNORE_CASE)
         private val declaration = Regex("""定义|声明|\b(?:definitions?|declarations?)\b""", RegexOption.IGNORE_CASE)
+        private val both = Regex("""(?i)(?:声明|定义)(?:所在行|位置|行号)?\s*(?:和|及|与|、|以及)[^。\n；]{0,60}调用|\b(?:definitions?|declarations?)\b.{0,24}\band\b.{0,32}\b(?:callers?|call sites?|calls|invocations)\b""")
+        private val omit = Regex("""(?i)(?:不要|不用|不必|不需要|不含|不列|不包括|忽略|省略)[^。，\n]{0,40}(?:声明|定义)|(?:排除|跳过)\s*(?:函数|方法)?(?:声明|定义)|\b(?:not|exclude|omit|skip|without)\b.{0,28}\b(?:definition|declaration)s?\b""")
+        private val namedModule = Regex("""(?<![\w./-])([\w.-]+)\s*模块(?:中|里|下)?(?:的)?\s*`?([a-zA-Z_]\w*)`?\s*的?(?:声明|定义)""")
+        private val location = Regex("""`([\p{L}\w./ -]+\.\w+:\d+)`""")
         private val scoped = Regex("""(?:当前|这个|本|仅限)(?:文件|模块|目录|选区)|仅在|只在|只看|目录下|模块内|\b(?:within|only in|(?:this|current) (?:file|module|directory|selection))\b""", RegexOption.IGNORE_CASE)
         private val token = Regex("""(?<![\w.])(?:[a-zA-Z_]\w*\.)*([a-zA-Z_]\w{1,99})(?![\w.])""")
         private val quoted = Regex("""`((?:[a-zA-Z_]\w*\.)*[a-zA-Z_]\w{0,99})(?:\(\))?`""")
@@ -111,7 +129,9 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
         fun pair(name: String) = listOf(ToolCall("find_symbol", name), ToolCall("find_references", name))
 
         fun from(prompt: String): CallSites? {
-            if (!intent.containsMatchIn(prompt) || scoped.containsMatchIn(prompt)) return null
+            val includeDeclaration = declaration.containsMatchIn(prompt) && !omit.containsMatchIn(prompt)
+            val listBoth = includeDeclaration && both.containsMatchIn(prompt)
+            if ((!listBoth && !intent.containsMatchIn(prompt)) || scoped.containsMatchIn(prompt)) return null
             // A single code-like spelling is a useful seed. Leave ambiguous names and prose to the model.
             val names = (quoted.findAll(prompt).map { it.groupValues[1] } +
                 token.findAll(prompt).filter { match ->
@@ -125,8 +145,10 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
                 names.isEmpty() && file != null -> ToolCall("search_files", file)
                 else -> null
             }
-            return CallSites(names.singleOrNull().takeIf { anchor == null }, anchor, all.containsMatchIn(prompt),
-                declaration.containsMatchIn(prompt))
+            val name = names.singleOrNull().takeIf { anchor == null }
+            val module = namedModule.find(prompt)?.takeIf { it.groupValues[2] == name }?.groupValues?.get(1)
+            return CallSites(name, anchor, all.containsMatchIn(prompt), includeDeclaration,
+                listBoth && name != null, module)
         }
     }
 }

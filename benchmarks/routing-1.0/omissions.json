@@ -1,0 +1,187 @@
+{
+  "mode": "offline",
+  "fault": "callers_without_requested_declaration",
+  "externalRequests": 0,
+  "before": {
+    "zip": "3f68878685cd11d232caef2c53c038ff0ab134f03dae93456683757447e801ae",
+    "passed": 0,
+    "loopbackRequests": 13,
+    "cases": {
+      "java-branch-fallback": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "java-future-copy": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "java-handler-catch": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "java-nested-codec": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "kt-annotation-value": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "kt-lazy-description": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "kt-receiver-clash": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "kt-token-fallback": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "py-computed-key": {
+        "grade": "incomplete",
+        "rounds": 2,
+        "callerLinesSeen": false,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "py-decorated-jobs": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "py-resource-scope": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      },
+      "py-yield-chain": {
+        "grade": "wrong_citations",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 0
+      }
+    }
+  },
+  "after": {
+    "zip": "c23be118c944c35d10ef4e56132cc9199addb42e13c9cea63ea2a820c71143e0",
+    "passed": 12,
+    "loopbackRequests": 12,
+    "cases": {
+      "java-branch-fallback": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "java-future-copy": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "java-handler-catch": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "java-nested-codec": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "kt-annotation-value": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "kt-lazy-description": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "kt-receiver-clash": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "kt-token-fallback": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "py-computed-key": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "py-decorated-jobs": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "py-resource-scope": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      },
+      "py-yield-chain": {
+        "grade": "passed",
+        "rounds": 1,
+        "callerLinesSeen": true,
+        "declarationSeen": true,
+        "declarationRepairs": 1
+      }
+    }
+  }
+}

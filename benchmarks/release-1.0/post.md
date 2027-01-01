@@ -12,7 +12,7 @@
 | [离线修正版](post-ide.json) | `8b42d83d20c7528a01911f8e5a46dc0df8ea3fdf6253febc83b9b841c19b57ad` | `6bcbaf63b398ce649bbfcbec75e52e90f29f8bd27dc00484395bb90623973a0a` |
 | 0.6.0 回退包 · `6e53423` | `cf59a9549995da82f2cbc28a623ccc682bbbc86cef70927f20a8ed442dd55504` | `e6b696ae2f65680f78361fd1c13116c27bc942f47bdfed36b5e8d1e341d9532a` |
 
-保留了原包的[本机证据](offline.md)、[性能数据](performance.json)、[演练记录](rehearsal.json)和[实测原始目录](live/)。原 `ide-results.json` 另存为 [post-ide.json](post-ide.json)，保留本次修正版的证据。当前文件指向[后续路由候选](../routing-1.0/README.md)。已对照 ZIP、JAR 和源码资源，在禁用签名密钥的条件下验证了签名前检查。校验包指纹不意味着同意发布。两个本地 1.0.0 包均未签名，不覆盖常用 IDE。见[安装、权限与回退](../../docs/verification-1.0.md)。
+保留了原包的[本机证据](offline.md)、[性能数据](performance.json)、[演练记录](rehearsal.json)和[实测原始目录](live/)。原 `ide-results.json` 另存为 [post-ide.json](post-ide.json)，保留本次修正版的证据。后续[路由增量对照](../routing-1.0/README.md)另存[实测指纹](../routing-1.0/measured-ide.json)，[当前指纹](ide-results.json)对应路由对照之后的引用修正版。已对照 ZIP、JAR 和源码资源，在禁用签名密钥的条件下验证了签名前检查。校验包指纹不意味着同意发布。两个本地 1.0.0 包均未签名，不覆盖常用 IDE。见[安装、权限与回退](../../docs/verification-1.0.md)。
 
 ## 实测暴露了什么
 

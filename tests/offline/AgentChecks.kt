@@ -1,6 +1,7 @@
 package dev.luke.assistant
 
 import com.google.gson.JsonParser
+import com.intellij.testFramework.LightVirtualFile
 
 fun agentChecks(verify: (Boolean) -> Unit) {
     val base = Config().withEffort(Effort.LOW)
@@ -180,6 +181,41 @@ fun agentChecks(verify: (Boolean) -> Unit) {
     verify(sites.expand(listOf(lookup), emptySet(), 5) == listOf(lookup) + pair)
     verify(sites.expand(listOf(lookup), setOf(pair.first()), 2) == listOf(lookup, pair.last()))
     verify(sites.expand(listOf(lookup), emptySet(), 1) == listOf(lookup))
+    val source = LightVirtualFile("Lib.kt")
+    val fn = Hit(source, "core/Lib.kt", 12)
+    val otherFn = Hit(source, "old/Lib.kt", 4)
+    val call = Hit(source, "show/Card.kt", 8, invocation = true)
+    val locations = "`show/Card.kt:8`"
+    val both = "列出 core 模块中 invoice_total 的声明和所有调用行，按路径和行号输出"
+    fun complete(question: String, text: String, defs: List<Hit> = listOf(fn), partial: Boolean = false): String? {
+        val lookupSites = CallSites.from(question) ?: return null
+        val (decl, refs) = CallSites.pair("invoice_total")
+        lookupSites.record(decl, defs, partial)
+        lookupSites.record(refs, listOf(call), false)
+        return lookupSites.completeDeclaration(text)
+    }
+    val full = "$locations\n`core/Lib.kt:12`"
+    verify(complete(both, locations, listOf(fn, otherFn)) == full)
+    verify(complete("找出 invoice_total 的定义及直接调用它的全部位置", locations) == full)
+    verify(complete("List the definition and all call sites of `invoice_total`", locations) == full)
+    verify(complete(both, full) == null)
+    verify(complete(both, "引用见 $locations") == null)
+    verify(complete(both, "`show/Card.kt:9`") == null)
+    verify(complete(both, "$locations\n$locations") == null)
+    verify(complete(both, locations, partial = true) == null)
+    verify(complete(both, locations, listOf(otherFn)) == null)
+    verify(complete(both, locations, listOf(fn, fn.copy(line = 18))) == null)
+    verify(complete("列出 invoice_total 的定义及所有调用行", locations, listOf(fn, otherFn)) == null)
+    verify(complete("列出 invoice_total 的所有调用行，排除定义", locations) == null)
+    verify(complete("不要列出 invoice_total 的定义和所有调用行，只找入口", locations) == null)
+    verify(complete("列出当前文件内 invoice_total 的声明和所有调用行", locations) == null)
+    verify(complete("列出 invoice_total 的声明和所有调用行", locations, listOf(fn.copy(path = "odd`a`.kt"))) == null)
+    val callersOnly = checkNotNull(CallSites.from("列出 invoice_total 的所有调用行，排除定义"))
+    val (definitionQuery, usageQuery) = CallSites.pair("invoice_total")
+    callersOnly.record(definitionQuery, listOf(fn), false)
+    callersOnly.record(usageQuery, listOf(call), false)
+    verify(!callersOnly.mismatch(listOf(call.location)))
+    verify(callersOnly.mismatch(listOf(fn.location, call.location)))
     val r = RoundTrace(10, 100, 40, Usage(11, 5), true, mutableListOf(ToolTrace("search_code", 112, 3, true)))
     val metrics = TaskMetrics("completed", Effort.NONE, 1000, 125, 50, 1, 1, 0, 11, 5, null, listOf(r))
     verify(metrics.cacheFraction == null && metrics.cacheSavings == null)

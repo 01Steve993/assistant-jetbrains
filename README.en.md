@@ -10,7 +10,7 @@ A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside y
 
 Review the executable, arguments, working directory, changed files and possible side effects before granting access. An approved command runs as your local user. Even a test on a copy can access the network or external files. Rejecting a patch cannot undo those effects. No automatic fallback to the working tree. See the [execution guide](docs/verification-1.0.md#english), [privacy policy](docs/privacy.md) and [validation plan and evidence](benchmarks/release-1.0/README.md). Marketplace and GitHub downloads may refer to earlier versions.
 
-The [initial comparison](benchmarks/release-1.0/results.md) missed the release criteria. In an [incremental evaluation](benchmarks/routing-1.0/README.md) on the same tasks, Auto passed all three attempts on 57 of 72 tasks, up from 39. Fixed Kimi passed 60. Auto still trails fixed Kimi. The local build remains unreleased.
+The [initial comparison](benchmarks/release-1.0/results.md) missed the release criteria. In an [incremental evaluation](benchmarks/routing-1.0/README.md) on the same tasks, Auto passed all three attempts on 57 of 72 tasks, up from 39. Fixed Kimi passed 60. Auto still trails fixed Kimi. Later fixes for omitted declarations and calls in Python f-strings were tested offline only. The local build remains unreleased.
 
 ## Automatic selection
 

@@ -191,7 +191,7 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
                 status("正在获取模型…")
                 val models = Catalog.list(endpoint, key, force)
                 // Warm the bundled matrix off the UI thread before the first automatic choice.
-                if (!fill && accountOnly) withContext(Dispatchers.Default) { RouteEvidence.bundled }
+                if (!fill) withContext(Dispatchers.Default) { RouteEvidence.bundled }
                 ensureActive()
                 val count = setChoices(models, preferred, preserve, accountOnly)
                 status(when {
