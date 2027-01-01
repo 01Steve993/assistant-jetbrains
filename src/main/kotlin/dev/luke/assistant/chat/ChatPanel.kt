@@ -1,6 +1,7 @@
 package dev.luke.assistant
 
 import com.intellij.openapi.Disposable
+import com.intellij.ide.dnd.FileCopyPasteUtil
 import com.intellij.openapi.actionSystem.*
 import com.intellij.openapi.application.EDT
 import com.intellij.icons.AllIcons
@@ -31,6 +32,8 @@ import kotlinx.coroutines.*
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.awt.*
+import java.awt.datatransfer.Transferable
+import java.nio.file.Path
 import javax.swing.*
 import javax.swing.text.DefaultStyledDocument
 import javax.swing.text.StyledDocument
@@ -80,9 +83,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private var session = Conversation()
     private var task: Job? = null
     private var ready = false
-    private data class Draft(val document: StyledDocument, val attachments: List<Attachment>)
+    private data class Draft(val document: StyledDocument, val attachments: List<Attachment>, val uploads: List<PastedFile>)
     private val drafts = mutableMapOf<String, Draft>()
     private val attachments = mutableListOf<Attachment>()
+    private val uploads = mutableListOf<PastedFile>()
+    private val pasteLock = Mutex()
     private var focused: VirtualFile? = null
     private var focusCheck: Job? = null
     private var pendingFiles = emptyList<VirtualFile>()
@@ -93,7 +98,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private val transcript = TranscriptScroll(timeline)
     private var lastTurnStart = 0
     private val chips = Stack()
-    private val input = Composer(project, ::copiedSelection, ::jump)
+    private val input = Composer(project, ::copiedSelection, ::pasteAttachments, ::jump)
     private val inputScroll = JBScrollPane(input).apply {
         border = JBUI.Borders.empty()
         isOpaque = false
@@ -143,13 +148,17 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         popup.add("刷新模型列表").addActionListener { models.refresh.doClick() }
         val config = settings()
         val endpoint = config.forMode(session.editing)
+        if (endpoint.backend == Backend.OPENROUTER) {
+            popup.add("测试模型响应…").addActionListener { models.verify.doClick() }
+        }
         if (session.editing && endpoint.base in config.editModels) {
             popup.add("编辑沿用问答模型与思考深度").addActionListener {
                 val current = settings()
                 service<Settings>().loadState(current.copy(editModels = current.editModels - endpoint.base))
             }
         }
-        if (endpoint.model.isNotBlank()) {
+        if (endpoint.model.isNotBlank() && endpoint.model != AUTO_MODEL &&
+            (endpoint.backend != Backend.OPENROUTER || models.id == endpoint.model)) {
             popup.add("当前模型上下文长度…").addActionListener {
                 val entry = JOptionPane.showInputDialog(this, "${endpoint.model} 的上下文长度（Token，含回复预留）\n长会话自动摘要可能产生模型费用。",
                     config.window(endpoint)) ?: return@addActionListener
@@ -244,11 +253,15 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             else input.replaceSelection("@")
         }
         models.refresh.addActionListener { models.load(scope, settings().forMode(session.editing), force = true) }
+        models.verify.addActionListener {
+            models.verifyModels(scope, settings().forMode(session.editing), null) { models.refresh.doClick() }
+        }
         models.status = { if (task == null) notice(it) }
         models.onPick = { id ->
             val c = settings()
             service<Settings>().loadState(c.withModel(id, session.editing))
-            notice((if (session.editing) "编辑模型 · " else "问答模型 · ") + id)
+            notice(if (id == AUTO_MODEL) "自动 · 根据任务和附件选择可用模型"
+                else (if (session.editing) "编辑模型 · " else "问答模型 · ") + id)
         }
         if (!project.isDefault) {
             project.messageBus.connect(this).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER,
@@ -268,7 +281,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             if (error) notice("未能读取本地历史。")
             launch {
                 Keys.openRouterChanges.collect {
-                    if (settings().chat.backend == Backend.OPENROUTER) updateModel()
+                    if (settings().chat.backend == Backend.OPENROUTER) updateModel(refresh = true)
                 }
             }
             var previous = settings()
@@ -306,7 +319,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun updateHint() {
         input.hint = if (session.editing) "描述要修改的功能，自动查找相关文件…" else "询问项目，或用 @ 引用文件…"
     }
-    private fun updateModel() {
+    private fun updateModel(refresh: Boolean = false) {
         val c = settings()
         center.removeAll()
         center.add(if (c.configured) transcript else JBScrollPane(setup).apply {
@@ -329,7 +342,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         models.reset(if (endpoint.backend == Backend.OPENROUTER) "" else endpoint.model)
         effort.reset(endpoint)
         if (c.configured) setup.clear()
-        if (c.canSendCode()) models.load(scope, endpoint)
+        if (c.canSendCode()) models.load(scope, endpoint, force = refresh)
         updateCurrent()
         center.revalidate(); center.repaint()
     }
@@ -380,7 +393,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun switch(item: Conversation) {
         if (session in sessions) {
             if (item === session) return
-            if (input.document.length > 0 || attachments.isNotEmpty()) drafts[session.id] = Draft(input.styledDocument, attachments.toList())
+            if (input.document.length > 0 || attachments.isNotEmpty() || uploads.isNotEmpty())
+                drafts[session.id] = Draft(input.styledDocument, attachments.toList(), uploads.toList())
         }
         transcript.stopFollowing()
         sessions.remove(item)
@@ -397,6 +411,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         modes.select(item.editing)
         attachments.clear()
         attachments.addAll(draft?.attachments.orEmpty())
+        uploads.clear()
+        uploads.addAll(draft?.uploads.orEmpty())
         refreshChips(); updateHint(); render(); refreshReview(); busy(false)
         notice(if (settings().configured) "按需检索项目 · @ 添加上下文" else "连接模型服务")
     }
@@ -476,11 +492,75 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         selectMode(true)
         chosen.forEach { addRef(Attachment(it)) }
     }
+
+    private fun pasteAttachments(data: Transferable) {
+        if (!ready || task != null) return notice("请等待当前请求结束后再添加附件。")
+        val document = input.document
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
+            pasteLock.withLock {
+                if (input.document !== document) return@withLock
+                notice("正在读取附件…")
+                try {
+                    val (incoming, media) = readAttachments(data) ?: return@withLock
+                    if (input.document !== document) return@withLock
+                    val refs = attachments.filterNot { old -> incoming.any { it.file == old.file } } + incoming
+                    val extra = uploads.filterNot { old -> old.path != null && media.any { it.path == old.path } } + media
+                    if (refs.size + extra.size > 12) throw ServiceProblem("一次最多添加 12 项上下文。")
+                    if (extra.count { it.png != null } > MAX_IMAGES) throw ServiceProblem("一次最多添加 $MAX_IMAGES 张图片。")
+                    if (extra.sumOf { it.png?.size ?: 0 } > MAX_IMAGE_BYTES) throw ServiceProblem("图片合计超过 12 MiB，请减少图片。")
+                    attachments.clear()
+                    attachments.addAll(refs)
+                    uploads.clear()
+                    uploads.addAll(extra)
+                    refreshChips()
+                    SwingUtilities.invokeLater {
+                        if (input.document === document) chips.components.lastOrNull()?.let { chips.scrollRectToVisible(it.bounds) }
+                    }
+                    notice(when {
+                        media.none { it.png != null } -> "已添加文件"
+                        models.acceptsImages == false -> "当前模型不支持图片，请切换到视觉模型。"
+                        else -> "已添加图片 · 点击缩略图预览"
+                    })
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    if (input.document === document) notice(if (e is ServiceProblem) problem(e) else "附件读取失败，请检查格式或文件权限。")
+                }
+            }
+        }
+    }
+
+    private suspend fun readAttachments(data: Transferable): Pair<List<Attachment>, List<PastedFile>>? {
+        if (!FileCopyPasteUtil.isFileListFlavorAvailable(data.transferDataFlavors)) {
+            val name = generateSequence(1) { it + 1 }.map { "剪贴板图片 $it" }.first { label -> uploads.none { it.name == label } }
+            val item = withContext(Dispatchers.IO) { clipboardImage(data, name) }
+            return emptyList<Attachment>() to listOf(item)
+        }
+        val paths = FileCopyPasteUtil.getFiles(data).orEmpty().distinct()
+        if (paths.isEmpty() || paths.any { !it.isAbsolute || it.fileName == null || it != it.normalize() ||
+                it.toString().any(Char::isISOControl) }) throw ServiceProblem("无法识别本地文件，请重新复制。")
+        if (paths.size > 12) throw ServiceProblem("一次最多添加 12 项上下文。")
+        val root = Path.of(project.basePath ?: throw ServiceProblem("请先打开本地项目。"))
+        val external = paths.filterNot { it.startsWith(root) }
+        if (external.isNotEmpty() && !confirmExternal(external)) {
+            notice("已取消添加文件。")
+            return null
+        }
+        val policy = project.policy().copy()
+        return withContext(Dispatchers.IO) { readPastedFiles(ProjectFiles(project, policy), paths) }
+    }
+
+    private fun confirmExternal(files: List<Path>): Boolean {
+        val paths = JTextArea(files.joinToString("\n"), minOf(files.size, 5), 38).apply { isEditable = false }
+        return JOptionPane.showConfirmDialog(this, arrayOf("以下项目外文件将作为本次请求的只读附件。发送后，当前模型会收到图片或文本片段。",
+            JBScrollPane(paths)), "添加项目外文件？", JOptionPane.OK_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE) == JOptionPane.OK_OPTION
+    }
+
     private fun addRef(a: Attachment) {
         if (task != null) return
         if (a.file.isDirectory || !a.file.isInLocalFileSystem || a.file.fileType.isBinary) return notice("请添加本地文本文件。")
         attachments.removeAll { it.file == a.file }
-        if (attachments.size >= 12) return notice("一次最多添加 12 个文件。")
+        if (attachments.size + uploads.size >= 12) return notice("一次最多添加 12 项上下文。")
         attachments += a
         refreshChips(); input.requestFocusInWindow()
     }
@@ -539,7 +619,31 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         }
         if (current != null) chip(explicit ?: Attachment(current), explicit == null)
         attachments.filter { it.file != current }.forEach { chip(it, false) }
-        chipScroll.preferredSize = JBUI.size(1, minOf(3, chips.componentCount) * 28)
+        for (file in uploads) {
+            chips.row(RoundedPanel(7) { UIUtil.getPanelBackground() }.apply {
+                border = JBUI.Borders.empty(0, 8, 0, 4)
+                val label = if (file.preview == null) JLabel(file.name, AllIcons.FileTypes.Text, SwingConstants.LEADING)
+                else JButton(file.name, file.preview).apply {
+                    isContentAreaFilled = false
+                    border = JBUI.Borders.empty()
+                    horizontalAlignment = SwingConstants.LEADING
+                    addActionListener {
+                        scope.launch {
+                            val preview = withContext(Dispatchers.Default) { file.previewImage() }
+                            JOptionPane.showMessageDialog(this@ChatPanel, JLabel(preview), file.name, JOptionPane.PLAIN_MESSAGE)
+                        }
+                    }
+                }
+                label.putClientProperty("html.disable", true)
+                label.toolTipText = file.path?.toString() ?: "预览图片"
+                add(label)
+                add(iconButton("移除 " + file.name, AllIcons.Actions.Close) {
+                    if (task == null) { uploads.remove(file); refreshChips() }
+                }, BorderLayout.EAST)
+                preferredSize = JBUI.size(1, 26)
+            }, 2)
+        }
+        chipScroll.preferredSize = JBUI.size(1, minOf(4, chips.componentCount) * 28)
         chipScroll.isVisible = chips.componentCount > 0
         chips.revalidate(); chips.repaint()
     }
@@ -566,7 +670,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private fun answerActions(item: Exchange) {
         val actions = strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyAnswer(item.answer) },
             iconButton("重试", AllIcons.Actions.Refresh) { start(item) })
-        item.metrics?.let { actions.add(metricsButton(it, item.edit)) }
+        item.metrics?.let { actions.add(metricsButton(it, item.edit, item.model)) }
         timeline.row(actions, 5)
     }
 
@@ -594,7 +698,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             }, 6)
         } else session.items.forEach { item ->
             lastTurnStart = timeline.componentCount
-            timeline.question(project, item.prompt, item.edit, item.files, ::jump)
+            timeline.question(project, item.prompt, item.edit, item.files, ::jump, item.uploads)
             timeline.assistant(item.model, item.complete)
             val summary = detail(item)
             if (summary.isNotEmpty()) {
@@ -654,12 +758,17 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
 
     private fun start(retry: Exchange? = null) {
         if (!ready || task != null || !settings().canSendCode()) return
+        if (pasteLock.isLocked) return notice("正在处理附件，请稍后发送。")
+        val extra = if (retry == null || retry.uploads > 0) uploads.toList() else emptyList()
+        if (retry != null && retry.uploads > 0 && extra.isEmpty()) return notice("原附件未保存，请重新粘贴后重试。")
+        if (extra.any { it.png != null } && models.acceptsImages == false)
+            return notice("当前模型不支持图片，请切换到视觉模型。")
         val (question, links) = if (retry == null) input.question() else retry.prompt to retry.references.orEmpty()
         if (question.isBlank()) return notice("请先输入问题或需求。")
         val edit = retry?.edit ?: session.editing
         val config = settings()
-        val endpoint = config.forMode(edit)
-        if (endpoint.backend == Backend.OPENROUTER && (models.id.isBlank() || models.id != endpoint.model))
+        val selected = config.forMode(edit)
+        if (selected.backend == Backend.OPENROUTER && (models.id.isBlank() || models.id != selected.model))
             return notice("请先选择当前 OpenRouter 密钥可用的模型。")
         if ((proposal?.count ?: 0) > 0 && JOptionPane.showConfirmDialog(this,
             "新请求将丢弃本轮尚未处理的建议，已采纳内容保留。","CodeTwill",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
@@ -667,9 +776,13 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         val refs = selections + attachments.filterNot { a ->
             a in selections || (a.range == null && selections.any { it.file == a.file })
         }
-        if (refs.size > 12) return notice("一次最多添加 12 项上下文。")
-        clearReview(); refreshReview()
+        if (refs.size + extra.size > 12) return notice("一次最多添加 12 项上下文。")
         val current = editorFile()
+        val files = (refs.map { it.file } + listOfNotNull(current)).distinct().size + extra.count { it.png == null }
+        val endpoint = try {
+            config.route(edit, question, files, extra.any { it.png != null }, models.available)
+        } catch (ex: ServiceProblem) { return notice(problem(ex)) }
+        clearReview(); refreshReview()
         val index = session.items.indexOfFirst { it === retry }
         val replaceLast = index >= 0 && index == session.items.lastIndex
         val prior = if (index < 0) session.items.toList() else session.items.take(index)
@@ -686,7 +799,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             while (timeline.componentCount > lastTurnStart) timeline.remove(timeline.componentCount - 1)
         }
         lastTurnStart = timeline.componentCount
-        timeline.question(project, question, edit, retry?.files ?: links.map { it.path }, ::jump)
+        timeline.question(project, question, edit, retry?.files ?: links.map { it.path }, ::jump, extra.size)
         val author = timeline.assistant(endpoint.model)
         val statusRow = timeline.row(progress, 5)
         timeline.row(answer.panel)
@@ -708,7 +821,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                     delay(if (transcript.following) 60 else 180)
                 }
             }
-            val agent = AssistantTask(project, endpoint, edit, first, config.priceFor(endpoint)?.rates())
+            val agent = AssistantTask(project, endpoint, edit, first, config.priceFor(endpoint)?.rates(),
+                uploads = extra, contextWindow = config.window(selected))
             var result: TaskResult? = null
             try {
                 result = agent.run(question,prior,refs,current,
@@ -726,9 +840,13 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 renderJob.cancel()
                 val x = result ?: streamed.value ?: TaskResult("已停止。", emptyList(), null, false)
                 if (first) session.title = x.title ?: session.title ?: localTitle(question, x.files.firstOrNull())
-                val metrics = agent.metrics()
+                val metrics = agent.metrics().copy(routed = endpoint != selected)
                 val record = Exchange(question, x.text, endpoint.base, endpoint.model, x.files, edit, x.complete,
-                    metrics.rounds, x.reads, metrics, x.compressed)
+                    metrics.rounds, x.reads, metrics, x.compressed, extra.size)
+                if (x.complete && extra.isNotEmpty()) {
+                    uploads.clear()
+                    refreshChips()
+                }
                 record.references = links
                 if (replaceLast) session.items[index] = record else session.items += record
                 try {

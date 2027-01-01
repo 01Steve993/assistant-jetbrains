@@ -1,0 +1,284 @@
+{
+  "backend": "openrouter",
+  "mode": "live",
+  "maxRounds": 6,
+  "repeat": 3,
+  "planned": [
+    "rename-email"
+  ],
+  "currency": "USD",
+  "budget": 0.47,
+  "ide": "PY-263.9005.85",
+  "runs": [
+    {
+      "model": "z-ai/glm-5.4",
+      "effort": "default",
+      "cases": [
+        {
+          "id": "rename-email",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798780291696,
+            "durationMs": 13533,
+            "firstTokenMs": 6318,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1802,
+            "outputTokens": 1482,
+            "cost": 0.006195,
+            "traces": [
+              {
+                "offsetMs": 3850,
+                "durationMs": 2496,
+                "firstTokenMs": 2468,
+                "usage": {
+                  "input": 785,
+                  "output": 395,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 6449,
+                    "durationMs": 6,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 6455,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 6456,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 6350,
+                    "durationMs": 106,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00203444,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192
+              },
+              {
+                "offsetMs": 6470,
+                "durationMs": 7045,
+                "firstTokenMs": 6232,
+                "usage": {
+                  "input": 1017,
+                  "output": 1087,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00416056,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-email",
+          "group": "rename",
+          "trial": 2,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798780305233,
+            "durationMs": 8252,
+            "firstTokenMs": 1891,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1802,
+            "outputTokens": 1464,
+            "cost": 0.00293608,
+            "traces": [
+              {
+                "offsetMs": 1,
+                "durationMs": 2247,
+                "firstTokenMs": 1890,
+                "usage": {
+                  "input": 785,
+                  "output": 100,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2260,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2260,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2261,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2249,
+                    "durationMs": 13,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0012312,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192
+              },
+              {
+                "offsetMs": 2270,
+                "durationMs": 5915,
+                "firstTokenMs": 5343,
+                "usage": {
+                  "input": 1017,
+                  "output": 1364,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00170488,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-email",
+          "group": "rename",
+          "trial": 3,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798780313514,
+            "durationMs": 5707,
+            "firstTokenMs": 2092,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1802,
+            "outputTokens": 976,
+            "cost": 0.00219602,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2157,
+                "firstTokenMs": 2089,
+                "usage": {
+                  "input": 785,
+                  "output": 245,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2173,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2174,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2174,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2161,
+                    "durationMs": 13,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00130148,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005568,
+                "outputLimit": 8192
+              },
+              {
+                "offsetMs": 2188,
+                "durationMs": 3513,
+                "firstTokenMs": 2813,
+                "usage": {
+                  "input": 1017,
+                  "output": 731,
+                  "cachedInput": 960
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00089454,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000696,
+                "outputLimit": 8192
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        }
+      ]
+    }
+  ],
+  "knownSpend": 0.0113271,
+  "suiteVersion": "1d33985d6716319b5fd32928e9dd12a142fd594e8031ae023db5befc463d68a8",
+  "pluginSha256": "1d26bcc0321dd23d369a18262faddec2462a6889a6977a0a15f876988d15aca8"
+}

@@ -7,6 +7,8 @@ import com.intellij.openapi.progress.EmptyProgressIndicator
 
 data class Editable(val id: String, val path: String, val text: String)
 
+internal class EditAnchorProblem(val id: String) : ServiceProblem("无法唯一定位修改，未写入。请缩小范围或重试。")
+
 object Edits {
     private fun invalid(): Nothing = throw ServiceProblem("无法唯一定位修改，未写入。请缩小范围或重试。")
 
@@ -36,12 +38,13 @@ object Edits {
                 val text = all[id]?.text ?: invalid()
                 val before = field("before")
                 val after = field("after")
-                if (before.isEmpty() && text.isNotEmpty()) invalid()
+                if (before.isEmpty() && text.isNotEmpty()) throw EditAnchorProblem(id)
                 val pos = if (before.isEmpty()) 0 else text.indexOf(before)
-                if (pos < 0 || (before.isNotEmpty() && text.lastIndexOf(before) != pos)) invalid()
-                if (ranges != null && ranges[id].orEmpty().none { pos >= it.first && pos + before.length <= it.last + 1 }) invalid()
+                if (pos < 0 || (before.isNotEmpty() && text.lastIndexOf(before) != pos)) throw EditAnchorProblem(id)
+                if (ranges != null && ranges[id].orEmpty().none { pos >= it.first && pos + before.length <= it.last + 1 })
+                    throw EditAnchorProblem(id)
                 val changes = pieces.getOrPut(id) { mutableListOf() }
-                if (changes.any { it.start == pos || it.start < pos + before.length && it.end > pos }) invalid()
+                if (changes.any { it.start == pos || it.start < pos + before.length && it.end > pos }) throw EditAnchorProblem(id)
                 changes.add(Part(pos, pos + before.length, after))
             }
             return pieces.mapValues { (id, parts) -> render(all.getValue(id).text, parts) }

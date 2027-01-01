@@ -1,0 +1,5554 @@
+{
+  "backend": "openrouter",
+  "mode": "live",
+  "maxRounds": 6,
+  "repeat": 1,
+  "planned": [
+    "locate",
+    "email-sites",
+    "stock-sites",
+    "expiry-sites",
+    "cost-sites",
+    "cursor-sites",
+    "retry-sites",
+    "port-sites",
+    "rename",
+    "rename-email",
+    "rename-availability",
+    "rename-expiry",
+    "rename-cursor",
+    "rename-port",
+    "boundary",
+    "email-case",
+    "handle-length",
+    "login-limit",
+    "reserved-stock",
+    "low-stock",
+    "subtotal",
+    "expired",
+    "seconds",
+    "free-limit",
+    "pagination",
+    "retry-count",
+    "milliseconds",
+    "last-port",
+    "test",
+    "test-login",
+    "test-restock",
+    "test-ttl",
+    "rename-module",
+    "move-module",
+    "email-and-handle",
+    "retry-policy"
+  ],
+  "currency": "USD",
+  "budget": 0.32,
+  "ide": "PY-263.9005.85",
+  "runs": [
+    {
+      "model": "z-ai/glm-5.4",
+      "effort": "default",
+      "cases": [
+        {
+          "id": "locate",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723149073,
+            "durationMs": 11208,
+            "firstTokenMs": 7804,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1036,
+            "outputTokens": 1006,
+            "cost": 0.00244896,
+            "traces": [
+              {
+                "offsetMs": 2520,
+                "durationMs": 5596,
+                "firstTokenMs": 5284,
+                "usage": {
+                  "input": 463,
+                  "output": 664,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 8117,
+                    "durationMs": 24,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 8141,
+                    "durationMs": 6,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 8147,
+                    "durationMs": 4,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00149148,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              },
+              {
+                "offsetMs": 8152,
+                "durationMs": 3035,
+                "firstTokenMs": 3034,
+                "usage": {
+                  "input": 573,
+                  "output": 342,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00095748,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "email-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723163629,
+            "durationMs": 6339,
+            "firstTokenMs": 2361,
+            "rounds": 2,
+            "toolCalls": 1,
+            "duplicates": 0,
+            "inputTokens": 1005,
+            "outputTokens": 794,
+            "cost": 0.00203664,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2425,
+                "firstTokenMs": 2357,
+                "usage": {
+                  "input": 463,
+                  "output": 284,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2429,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00077416,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2437,
+                "durationMs": 3901,
+                "firstTokenMs": 3373,
+                "usage": {
+                  "input": 542,
+                  "output": 510,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00126248,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "stock-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_citations",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723171887,
+            "durationMs": 7690,
+            "firstTokenMs": 4631,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 994,
+            "outputTokens": 824,
+            "cost": 0.00390728,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 4630,
+                "firstTokenMs": 4629,
+                "usage": {
+                  "input": 462,
+                  "output": 575,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 4632,
+                    "durationMs": 22,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 4654,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0031768,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 4661,
+                "durationMs": 3024,
+                "firstTokenMs": 2346,
+                "usage": {
+                  "input": 532,
+                  "output": 249,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00073048,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "expiry-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723182241,
+            "durationMs": 6783,
+            "firstTokenMs": 1585,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 1000,
+            "outputTokens": 439,
+            "cost": 0.00156898,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 2167,
+                "firstTokenMs": 1583,
+                "usage": {
+                  "input": 463,
+                  "output": 92,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2169,
+                    "durationMs": 8,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 2177,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0006375,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2183,
+                "durationMs": 4599,
+                "firstTokenMs": 4524,
+                "usage": {
+                  "input": 537,
+                  "output": 347,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00093148,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "cost-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723193103,
+            "durationMs": 10567,
+            "firstTokenMs": 8268,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1084,
+            "outputTokens": 683,
+            "cost": 0.0019148,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 8382,
+                "firstTokenMs": 8266,
+                "usage": {
+                  "input": 463,
+                  "output": 401,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 8385,
+                    "durationMs": 13,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 8398,
+                    "durationMs": 6,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 8404,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00096548,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              },
+              {
+                "offsetMs": 8410,
+                "durationMs": 2156,
+                "firstTokenMs": 2155,
+                "usage": {
+                  "input": 621,
+                  "output": 282,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00094932,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "cursor-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723205336,
+            "durationMs": 3407,
+            "firstTokenMs": 1523,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 1028,
+            "outputTokens": 480,
+            "cost": 0.00256276,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 1871,
+                "firstTokenMs": 1521,
+                "usage": {
+                  "input": 462,
+                  "output": 346,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 1874,
+                    "durationMs": 13,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1887,
+                    "durationMs": 3,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0021692,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1891,
+                "durationMs": 1514,
+                "firstTokenMs": 1484,
+                "usage": {
+                  "input": 566,
+                  "output": 134,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00039356,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "retry-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723213371,
+            "durationMs": 7232,
+            "firstTokenMs": 3820,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 997,
+            "outputTokens": 985,
+            "cost": 0.00455756,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 3851,
+                "firstTokenMs": 3818,
+                "usage": {
+                  "input": 463,
+                  "output": 598,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3853,
+                    "durationMs": 4,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 3857,
+                    "durationMs": 3,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0023766,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 3860,
+                "durationMs": 3370,
+                "firstTokenMs": 3369,
+                "usage": {
+                  "input": 534,
+                  "output": 387,
+                  "cachedInput": 8
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00218096,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 5.68e-06
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "port-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723223958,
+            "durationMs": 4600,
+            "firstTokenMs": 1827,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 991,
+            "outputTokens": 593,
+            "cost": 0.00331032,
+            "traces": [
+              {
+                "offsetMs": 8,
+                "durationMs": 1820,
+                "firstTokenMs": 1819,
+                "usage": {
+                  "input": 463,
+                  "output": 93,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1828,
+                    "durationMs": 6,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 1834,
+                    "durationMs": 4,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0009276,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1839,
+                "durationMs": 2760,
+                "firstTokenMs": 2751,
+                "usage": {
+                  "input": 528,
+                  "output": 500,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00238272,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00018176
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723230294,
+            "durationMs": 6128,
+            "firstTokenMs": 3721,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1457,
+            "outputTokens": 1016,
+            "cost": 0.00254052,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 3719,
+                "firstTokenMs": 3718,
+                "usage": {
+                  "input": 689,
+                  "output": 668,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3734,
+                    "durationMs": 12,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3746,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3724,
+                    "durationMs": 23,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3747,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00157572,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 3753,
+                "durationMs": 2350,
+                "firstTokenMs": 2021,
+                "usage": {
+                  "input": 768,
+                  "output": 348,
+                  "cachedInput": 640
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0009648,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0004544
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-email",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723241534,
+            "durationMs": 9016,
+            "firstTokenMs": 2481,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1508,
+            "outputTokens": 1840,
+            "cost": 0.00321642,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2510,
+                "firstTokenMs": 2477,
+                "usage": {
+                  "input": 689,
+                  "output": 256,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2522,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2523,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2523,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2514,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0012345,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2524,
+                "durationMs": 6489,
+                "firstTokenMs": 6016,
+                "usage": {
+                  "input": 819,
+                  "output": 1584,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00198192,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-availability",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723254773,
+            "durationMs": 5983,
+            "firstTokenMs": 2432,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1475,
+            "outputTokens": 1192,
+            "cost": 0.00434526,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2448,
+                "firstTokenMs": 2429,
+                "usage": {
+                  "input": 689,
+                  "output": 511,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2456,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2457,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2451,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.003213,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2458,
+                "durationMs": 3523,
+                "firstTokenMs": 2955,
+                "usage": {
+                  "input": 786,
+                  "output": 681,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00113226,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-expiry",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723264670,
+            "durationMs": 10083,
+            "firstTokenMs": 3932,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1475,
+            "outputTokens": 1047,
+            "cost": 0.00378532,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 3930,
+                "firstTokenMs": 3929,
+                "usage": {
+                  "input": 690,
+                  "output": 436,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3940,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3942,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3933,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0022276,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 3944,
+                "durationMs": 6134,
+                "firstTokenMs": 6132,
+                "usage": {
+                  "input": 785,
+                  "output": 611,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00155772,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-cursor",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723278856,
+            "durationMs": 8433,
+            "firstTokenMs": 2328,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1527,
+            "outputTokens": 1293,
+            "cost": 0.004516886,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2348,
+                "firstTokenMs": 2325,
+                "usage": {
+                  "input": 688,
+                  "output": 348,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2356,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2357,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2351,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00054232,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2358,
+                "durationMs": 6070,
+                "firstTokenMs": 5240,
+                "usage": {
+                  "input": 839,
+                  "output": 945,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.003974566,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-port",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723291597,
+            "durationMs": 7723,
+            "firstTokenMs": 2464,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1491,
+            "outputTokens": 1293,
+            "cost": 0.00169058,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 2462,
+                "firstTokenMs": 2462,
+                "usage": {
+                  "input": 689,
+                  "output": 298,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2470,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2471,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2464,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00049844,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2472,
+                "durationMs": 5249,
+                "firstTokenMs": 4525,
+                "usage": {
+                  "input": 802,
+                  "output": 995,
+                  "cachedInput": 640
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00119214,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0004544
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "boundary",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723301681,
+            "durationMs": 10158,
+            "firstTokenMs": 6036,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1443,
+            "outputTokens": 700,
+            "cost": 0.00335754,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 6654,
+                "firstTokenMs": 6033,
+                "usage": {
+                  "input": 687,
+                  "output": 361,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 6663,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 6664,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 6657,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00109434,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 6664,
+                "durationMs": 3493,
+                "firstTokenMs": 3350,
+                "usage": {
+                  "input": 756,
+                  "output": 339,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0022632,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "email-case",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723315391,
+            "durationMs": 5033,
+            "firstTokenMs": 2179,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1506,
+            "outputTokens": 478,
+            "cost": 0.00251072,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2176,
+                "firstTokenMs": 2175,
+                "usage": {
+                  "input": 688,
+                  "output": 63,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2187,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2187,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2187,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2181,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00036472,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2188,
+                "durationMs": 2844,
+                "firstTokenMs": 2555,
+                "usage": {
+                  "input": 818,
+                  "output": 415,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.002146,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "handle-length",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723324846,
+            "durationMs": 3986,
+            "firstTokenMs": 2209,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1468,
+            "outputTokens": 451,
+            "cost": 0.00090702,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2207,
+                "firstTokenMs": 2206,
+                "usage": {
+                  "input": 684,
+                  "output": 241,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2215,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2216,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2210,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00044154,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2216,
+                "durationMs": 1769,
+                "firstTokenMs": 1641,
+                "usage": {
+                  "input": 784,
+                  "output": 210,
+                  "cachedInput": 640
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00046548,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0004544
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "login-limit",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723333503,
+            "durationMs": 4290,
+            "firstTokenMs": 1806,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1457,
+            "outputTokens": 394,
+            "cost": 0.00118218,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 1804,
+                "firstTokenMs": 1804,
+                "usage": {
+                  "input": 686,
+                  "output": 95,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1812,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1814,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1806,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00031238,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 1815,
+                "durationMs": 2472,
+                "firstTokenMs": 2159,
+                "usage": {
+                  "input": 771,
+                  "output": 299,
+                  "cachedInput": 640
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0008698,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0004544
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "reserved-stock",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723341766,
+            "durationMs": 5966,
+            "firstTokenMs": 2534,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1485,
+            "outputTokens": 833,
+            "cost": 0.0021043,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2562,
+                "firstTokenMs": 2531,
+                "usage": {
+                  "input": 694,
+                  "output": 380,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2572,
+                    "durationMs": 4,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2576,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2565,
+                    "durationMs": 12,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00057784,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2577,
+                "durationMs": 3385,
+                "firstTokenMs": 3315,
+                "usage": {
+                  "input": 791,
+                  "output": 453,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00152646,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00027264
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "low-stock",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723351242,
+            "durationMs": 9327,
+            "firstTokenMs": 1832,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1492,
+            "outputTokens": 551,
+            "cost": 0.00269406,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 1835,
+                "firstTokenMs": 1828,
+                "usage": {
+                  "input": 690,
+                  "output": 227,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1846,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1846,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1839,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00043566,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 1847,
+                "durationMs": 7479,
+                "firstTokenMs": 7000,
+                "usage": {
+                  "input": 802,
+                  "output": 324,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0022584,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "subtotal",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723364313,
+            "durationMs": 5823,
+            "firstTokenMs": 2113,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1466,
+            "outputTokens": 464,
+            "cost": 0.00129742,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2232,
+                "firstTokenMs": 2109,
+                "usage": {
+                  "input": 685,
+                  "output": 226,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2242,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2242,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2236,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00074994,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2243,
+                "durationMs": 3577,
+                "firstTokenMs": 3208,
+                "usage": {
+                  "input": 781,
+                  "output": 238,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00054748,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "expired",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723374194,
+            "durationMs": 6292,
+            "firstTokenMs": 2404,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1463,
+            "outputTokens": 734,
+            "cost": 0.00284164,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2624,
+                "firstTokenMs": 2400,
+                "usage": {
+                  "input": 684,
+                  "output": 218,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2635,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2637,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2628,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00147992,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2639,
+                "durationMs": 3652,
+                "firstTokenMs": 3231,
+                "usage": {
+                  "input": 779,
+                  "output": 516,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00136172,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "seconds",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723385350,
+            "durationMs": 4422,
+            "firstTokenMs": 1984,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1466,
+            "outputTokens": 476,
+            "cost": 0.001969,
+            "traces": [
+              {
+                "offsetMs": 6,
+                "durationMs": 1980,
+                "firstTokenMs": 1978,
+                "usage": {
+                  "input": 687,
+                  "output": 244,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1994,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1994,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1986,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0004476,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 1995,
+                "durationMs": 2424,
+                "firstTokenMs": 2411,
+                "usage": {
+                  "input": 779,
+                  "output": 232,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0015214,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "free-limit",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723394320,
+            "durationMs": 4174,
+            "firstTokenMs": 2223,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1526,
+            "outputTokens": 494,
+            "cost": 0.00130838,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2267,
+                "firstTokenMs": 2219,
+                "usage": {
+                  "input": 686,
+                  "output": 207,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2278,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2279,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2271,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00065072,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2280,
+                "durationMs": 1892,
+                "firstTokenMs": 1815,
+                "usage": {
+                  "input": 840,
+                  "output": 287,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00065766,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "pagination",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723402576,
+            "durationMs": 3519,
+            "firstTokenMs": 1631,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1527,
+            "outputTokens": 274,
+            "cost": 0.00094406,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 1774,
+                "firstTokenMs": 1627,
+                "usage": {
+                  "input": 688,
+                  "output": 55,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1781,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1781,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1778,
+                    "durationMs": 4,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00034872,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 1782,
+                "durationMs": 1735,
+                "firstTokenMs": 1647,
+                "usage": {
+                  "input": 839,
+                  "output": 219,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00059534,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "retry-count",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723410686,
+            "durationMs": 4718,
+            "firstTokenMs": 2386,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1509,
+            "outputTokens": 693,
+            "cost": 0.00248262,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2460,
+                "firstTokenMs": 2382,
+                "usage": {
+                  "input": 687,
+                  "output": 303,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2490,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2491,
+                    "durationMs": 3,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2470,
+                    "durationMs": 24,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0005007,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 2494,
+                "durationMs": 2223,
+                "firstTokenMs": 2192,
+                "usage": {
+                  "input": 822,
+                  "output": 390,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00198192,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "milliseconds",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723419415,
+            "durationMs": 12378,
+            "firstTokenMs": 5225,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1534,
+            "outputTokens": 1381,
+            "cost": 0.00206062,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 5827,
+                "firstTokenMs": 5221,
+                "usage": {
+                  "input": 689,
+                  "output": 212,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 5842,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 5842,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 5832,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00066372,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 5843,
+                "durationMs": 6534,
+                "firstTokenMs": 6276,
+                "usage": {
+                  "input": 845,
+                  "output": 1169,
+                  "cachedInput": 640
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0013969,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0004544
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "last-port",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723435608,
+            "durationMs": 7951,
+            "firstTokenMs": 3846,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1504,
+            "outputTokens": 988,
+            "cost": 0.0023037,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 3843,
+                "firstTokenMs": 3842,
+                "usage": {
+                  "input": 690,
+                  "output": 415,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3854,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3854,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3848,
+                    "durationMs": 6,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3854,
+                    "durationMs": 12,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00060486,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 3866,
+                "durationMs": 4084,
+                "firstTokenMs": 3546,
+                "usage": {
+                  "input": 814,
+                  "output": 573,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00169884,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723447307,
+            "durationMs": 9067,
+            "firstTokenMs": 3388,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1523,
+            "outputTokens": 1372,
+            "cost": 0.0063055,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 3509,
+                "firstTokenMs": 3384,
+                "usage": {
+                  "input": 727,
+                  "output": 495,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3521,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3523,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3513,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0018423,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 3524,
+                "durationMs": 5539,
+                "firstTokenMs": 5136,
+                "usage": {
+                  "input": 796,
+                  "output": 877,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0044632,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test-login",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723459531,
+            "durationMs": 5752,
+            "firstTokenMs": 3034,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1537,
+            "outputTokens": 933,
+            "cost": 0.0032039,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 3030,
+                "firstTokenMs": 3029,
+                "usage": {
+                  "input": 726,
+                  "output": 491,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3042,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3043,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3036,
+                    "durationMs": 8,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00071358,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 3044,
+                "durationMs": 2705,
+                "firstTokenMs": 2406,
+                "usage": {
+                  "input": 811,
+                  "output": 442,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00249032,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00018176
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test-restock",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723469888,
+            "durationMs": 6500,
+            "firstTokenMs": 1270,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1574,
+            "outputTokens": 890,
+            "cost": 0.0040612,
+            "traces": [
+              {
+                "offsetMs": 6,
+                "durationMs": 1633,
+                "firstTokenMs": 1264,
+                "usage": {
+                  "input": 731,
+                  "output": 72,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1651,
+                    "durationMs": 4,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1655,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1640,
+                    "durationMs": 16,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00034208,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 1657,
+                "durationMs": 4840,
+                "firstTokenMs": 4667,
+                "usage": {
+                  "input": 843,
+                  "output": 818,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00371912,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test-ttl",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723480753,
+            "durationMs": 13533,
+            "firstTokenMs": 3844,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1561,
+            "outputTokens": 2208,
+            "cost": 0.00322664,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 5095,
+                "firstTokenMs": 3839,
+                "usage": {
+                  "input": 733,
+                  "output": 518,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 5107,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 5108,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 5100,
+                    "durationMs": 8,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00131972,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 5109,
+                "durationMs": 8420,
+                "firstTokenMs": 7528,
+                "usage": {
+                  "input": 828,
+                  "output": 1690,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00190692,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-module",
+          "group": "path",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723498672,
+            "durationMs": 6988,
+            "firstTokenMs": 2548,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1429,
+            "outputTokens": 1332,
+            "cost": 0.00262386,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 3145,
+                "firstTokenMs": 2544,
+                "usage": {
+                  "input": 686,
+                  "output": 419,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3159,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3161,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3149,
+                    "durationMs": 13,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00060398,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              },
+              {
+                "offsetMs": 3163,
+                "durationMs": 3810,
+                "firstTokenMs": 3547,
+                "usage": {
+                  "input": 743,
+                  "output": 913,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_references",
+                    "offsetMs": 6981,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00201988,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00049984
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "move-module",
+          "group": "path",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723509917,
+            "durationMs": 16139,
+            "firstTokenMs": 11556,
+            "rounds": 2,
+            "toolCalls": 5,
+            "duplicates": 0,
+            "inputTokens": 1486,
+            "outputTokens": 1359,
+            "cost": 0.00583892,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 11554,
+                "firstTokenMs": 11552,
+                "usage": {
+                  "input": 686,
+                  "output": 870,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 11567,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 11568,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 11559,
+                    "durationMs": 10,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "list_files",
+                    "offsetMs": 11569,
+                    "durationMs": 1,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00383072,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 11572,
+                "durationMs": 4553,
+                "firstTokenMs": 3873,
+                "usage": {
+                  "input": 800,
+                  "output": 489,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_references",
+                    "offsetMs": 16130,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0020082,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "email-and-handle",
+          "group": "combined",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723532607,
+            "durationMs": 3745,
+            "firstTokenMs": 1756,
+            "rounds": 2,
+            "toolCalls": 5,
+            "duplicates": 0,
+            "inputTokens": 1566,
+            "outputTokens": 413,
+            "cost": 0.00328052,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1902,
+                "firstTokenMs": 1753,
+                "usage": {
+                  "input": 695,
+                  "output": 113,
+                  "cachedInput": 556
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1917,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1917,
+                    "durationMs": 3,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1920,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1906,
+                    "durationMs": 15,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1921,
+                    "durationMs": 3,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00074112,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00039476
+              },
+              {
+                "offsetMs": 1925,
+                "durationMs": 1819,
+                "firstTokenMs": 1819,
+                "usage": {
+                  "input": 871,
+                  "output": 300,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0025394,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "retry-policy",
+          "group": "combined",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723540539,
+            "durationMs": 10768,
+            "firstTokenMs": 4492,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1515,
+            "outputTokens": 1977,
+            "cost": 0.00816732,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 4489,
+                "firstTokenMs": 4489,
+                "usage": {
+                  "input": 690,
+                  "output": 492,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 4497,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 4498,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 4492,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0018018,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 4498,
+                "durationMs": 6266,
+                "firstTokenMs": 5959,
+                "usage": {
+                  "input": 825,
+                  "output": 1485,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00636552,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.00040896
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        }
+      ]
+    },
+    {
+      "model": "qwen/qwen3-coder-next",
+      "effort": "default",
+      "cases": [
+        {
+          "id": "locate",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723160287,
+            "durationMs": 3340,
+            "firstTokenMs": 1298,
+            "rounds": 2,
+            "toolCalls": 1,
+            "duplicates": 0,
+            "inputTokens": 1000,
+            "outputTokens": 41,
+            "cost": 0.0001528,
+            "traces": [
+              {
+                "offsetMs": 1,
+                "durationMs": 1984,
+                "firstTokenMs": 1297,
+                "usage": {
+                  "input": 472,
+                  "output": 23,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1986,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.504e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2007,
+                "durationMs": 1332,
+                "firstTokenMs": 1113,
+                "usage": {
+                  "input": 528,
+                  "output": 18,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 7.776e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "email-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": false,
+          "reason": "missing_source",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723169970,
+            "durationMs": 1915,
+            "firstTokenMs": 1009,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 472,
+            "outputTokens": 19,
+            "cost": 7.184e-05,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 1912,
+                "firstTokenMs": 1007,
+                "usage": {
+                  "input": 472,
+                  "output": 19,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 7.184e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "stock-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723179579,
+            "durationMs": 2660,
+            "firstTokenMs": 1076,
+            "rounds": 2,
+            "toolCalls": 1,
+            "duplicates": 0,
+            "inputTokens": 998,
+            "outputTokens": 35,
+            "cost": 0.00014776,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1295,
+                "firstTokenMs": 1073,
+                "usage": {
+                  "input": 471,
+                  "output": 18,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1298,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.092e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1306,
+                "durationMs": 1353,
+                "firstTokenMs": 1086,
+                "usage": {
+                  "input": 527,
+                  "output": 17,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 7.684e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "expiry-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_citations",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723189026,
+            "durationMs": 4075,
+            "firstTokenMs": 1046,
+            "rounds": 2,
+            "toolCalls": 1,
+            "duplicates": 0,
+            "inputTokens": 1003,
+            "outputTokens": 54,
+            "cost": 0.00015825,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 1374,
+                "firstTokenMs": 1044,
+                "usage": {
+                  "input": 472,
+                  "output": 23,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1376,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.504e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1383,
+                "durationMs": 2689,
+                "firstTokenMs": 1802,
+                "usage": {
+                  "input": 531,
+                  "output": 31,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 8.321e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "cost-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": false,
+          "reason": "missing_source",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723203672,
+            "durationMs": 1661,
+            "firstTokenMs": 1471,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 472,
+            "outputTokens": 19,
+            "cost": 6.712e-05,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1657,
+                "firstTokenMs": 1468,
+                "usage": {
+                  "input": 472,
+                  "output": 19,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 6.712e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "cursor-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_citations",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723208745,
+            "durationMs": 4623,
+            "firstTokenMs": 1196,
+            "rounds": 3,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1537,
+            "outputTokens": 70,
+            "cost": 0.00024044,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 1723,
+                "firstTokenMs": 1194,
+                "usage": {
+                  "input": 471,
+                  "output": 31,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1725,
+                    "durationMs": 7,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1732,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 8.132e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1737,
+                "durationMs": 1447,
+                "firstTokenMs": 1015,
+                "usage": {
+                  "input": 498,
+                  "output": 15,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3184,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.176e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 3191,
+                "durationMs": 1431,
+                "firstTokenMs": 1323,
+                "usage": {
+                  "input": 568,
+                  "output": 24,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 8.736e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "retry-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723220608,
+            "durationMs": 3348,
+            "firstTokenMs": 1090,
+            "rounds": 2,
+            "toolCalls": 1,
+            "duplicates": 0,
+            "inputTokens": 996,
+            "outputTokens": 32,
+            "cost": 0.00013988,
+            "traces": [
+              {
+                "offsetMs": 6,
+                "durationMs": 1485,
+                "firstTokenMs": 1084,
+                "usage": {
+                  "input": 472,
+                  "output": 15,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1492,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 6.864e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1498,
+                "durationMs": 1848,
+                "firstTokenMs": 1707,
+                "usage": {
+                  "input": 524,
+                  "output": 17,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 7.124e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "port-sites",
+          "group": "locate",
+          "trial": 1,
+          "passed": false,
+          "reason": "missing_source",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723228560,
+            "durationMs": 1728,
+            "firstTokenMs": 1555,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 472,
+            "outputTokens": 27,
+            "cost": 7.352e-05,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1725,
+                "firstTokenMs": 1552,
+                "usage": {
+                  "input": 472,
+                  "output": 27,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 7.352e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723236424,
+            "durationMs": 5108,
+            "firstTokenMs": 1508,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1471,
+            "outputTokens": 152,
+            "cost": 0.00026234,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1595,
+                "firstTokenMs": 1505,
+                "usage": {
+                  "input": 698,
+                  "output": 15,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1606,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1607,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1599,
+                    "durationMs": 8,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 8.878e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1608,
+                "durationMs": 3498,
+                "firstTokenMs": 1080,
+                "usage": {
+                  "input": 773,
+                  "output": 137,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00017356,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-email",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723250552,
+            "durationMs": 4219,
+            "firstTokenMs": 1608,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1529,
+            "outputTokens": 261,
+            "cost": 0.00037699,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 1720,
+                "firstTokenMs": 1606,
+                "usage": {
+                  "input": 698,
+                  "output": 15,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1731,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1731,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1732,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1723,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 8.878e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1733,
+                "durationMs": 2484,
+                "firstTokenMs": 1731,
+                "usage": {
+                  "input": 831,
+                  "output": 246,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00028821,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-availability",
+          "group": "rename",
+          "trial": 1,
+          "passed": false,
+          "reason": "missing_source",
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723260757,
+            "durationMs": 3910,
+            "firstTokenMs": 1042,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1467,
+            "outputTokens": 85,
+            "cost": 0.00018644,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2306,
+                "firstTokenMs": 1039,
+                "usage": {
+                  "input": 698,
+                  "output": 40,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2315,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2309,
+                    "durationMs": 6,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2315,
+                    "durationMs": 5,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2320,
+                    "durationMs": 3,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 8.696e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 2324,
+                "durationMs": 1584,
+                "firstTokenMs": 1228,
+                "usage": {
+                  "input": 769,
+                  "output": 45,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 9.948e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-expiry",
+          "group": "rename",
+          "trial": 1,
+          "passed": false,
+          "reason": "missing_source",
+          "metrics": {
+            "outcome": "no_edits",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723274755,
+            "durationMs": 4098,
+            "firstTokenMs": 1045,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1398,
+            "outputTokens": 83,
+            "cost": 0.00019837,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2106,
+                "firstTokenMs": 1042,
+                "usage": {
+                  "input": 699,
+                  "output": 77,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00011668,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 2110,
+                "durationMs": 1987,
+                "firstTokenMs": 1853,
+                "usage": {
+                  "input": 699,
+                  "output": 6,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 8.169e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-cursor",
+          "group": "rename",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723287291,
+            "durationMs": 4303,
+            "firstTokenMs": 1037,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1552,
+            "outputTokens": 155,
+            "cost": 0.00025264,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1253,
+                "firstTokenMs": 1034,
+                "usage": {
+                  "input": 697,
+                  "output": 15,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1263,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1264,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1256,
+                    "durationMs": 8,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 6.684e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1264,
+                "durationMs": 3036,
+                "firstTokenMs": 1265,
+                "usage": {
+                  "input": 855,
+                  "output": 140,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0001858,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-port",
+          "group": "rename",
+          "trial": 1,
+          "passed": false,
+          "reason": "missing_source",
+          "metrics": {
+            "outcome": "no_edits",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723299322,
+            "durationMs": 2354,
+            "firstTokenMs": 1095,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 698,
+            "outputTokens": 22,
+            "cost": 7.256e-05,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 2350,
+                "firstTokenMs": 1093,
+                "usage": {
+                  "input": 698,
+                  "output": 22,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 7.256e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "boundary",
+          "group": "fix",
+          "trial": 1,
+          "passed": false,
+          "reason": "incomplete",
+          "metrics": {
+            "outcome": "invalid_response",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723311840,
+            "durationMs": 3546,
+            "firstTokenMs": 1089,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1396,
+            "outputTokens": 102,
+            "cost": 0.00019152,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1683,
+                "firstTokenMs": 1086,
+                "usage": {
+                  "input": 698,
+                  "output": 50,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 9.496e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1686,
+                "durationMs": 1859,
+                "firstTokenMs": 1055,
+                "usage": {
+                  "input": 698,
+                  "output": 52,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 9.656e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "email-case",
+          "group": "fix",
+          "trial": 1,
+          "passed": false,
+          "reason": "incomplete",
+          "metrics": {
+            "outcome": "invalid_response",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723320426,
+            "durationMs": 4418,
+            "firstTokenMs": 2294,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1396,
+            "outputTokens": 94,
+            "cost": 0.00020694,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2758,
+                "firstTokenMs": 2291,
+                "usage": {
+                  "input": 698,
+                  "output": 52,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00011838,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2762,
+                "durationMs": 1656,
+                "firstTokenMs": 1486,
+                "usage": {
+                  "input": 698,
+                  "output": 42,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 8.856e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "handle-length",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723328834,
+            "durationMs": 4668,
+            "firstTokenMs": 2400,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1494,
+            "outputTokens": 82,
+            "cost": 0.00020913,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 2399,
+                "firstTokenMs": 2398,
+                "usage": {
+                  "input": 695,
+                  "output": 23,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2407,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2407,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2401,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 9.485e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2408,
+                "durationMs": 2258,
+                "firstTokenMs": 1011,
+                "usage": {
+                  "input": 799,
+                  "output": 59,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00011428,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "login-limit",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723337796,
+            "durationMs": 3968,
+            "firstTokenMs": 1780,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1481,
+            "outputTokens": 71,
+            "cost": 0.00019876,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 2152,
+                "firstTokenMs": 1777,
+                "usage": {
+                  "input": 696,
+                  "output": 15,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2169,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2169,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2155,
+                    "durationMs": 14,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 8.856e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2170,
+                "durationMs": 1796,
+                "firstTokenMs": 1085,
+                "usage": {
+                  "input": 785,
+                  "output": 56,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0001102,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "reserved-stock",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723347733,
+            "durationMs": 3505,
+            "firstTokenMs": 1100,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1507,
+            "outputTokens": 71,
+            "cost": 0.00018004,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 1289,
+                "firstTokenMs": 1096,
+                "usage": {
+                  "input": 703,
+                  "output": 18,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1297,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1297,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1293,
+                    "durationMs": 4,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 6.996e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1297,
+                "durationMs": 2206,
+                "firstTokenMs": 1259,
+                "usage": {
+                  "input": 804,
+                  "output": 53,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00011008,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "low-stock",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723360570,
+            "durationMs": 3741,
+            "firstTokenMs": 1806,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1519,
+            "outputTokens": 84,
+            "cost": 0.00021367,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1804,
+                "firstTokenMs": 1803,
+                "usage": {
+                  "input": 701,
+                  "output": 24,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1814,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1814,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1808,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 9.631e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1815,
+                "durationMs": 1923,
+                "firstTokenMs": 1027,
+                "usage": {
+                  "input": 818,
+                  "output": 60,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00011736,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "subtotal",
+          "group": "fix",
+          "trial": 1,
+          "passed": false,
+          "reason": "incomplete",
+          "metrics": {
+            "outcome": "invalid_response",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723370137,
+            "durationMs": 4054,
+            "firstTokenMs": 1625,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1392,
+            "outputTokens": 81,
+            "cost": 0.00019608,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2285,
+                "firstTokenMs": 1621,
+                "usage": {
+                  "input": 696,
+                  "output": 42,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00011016,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2290,
+                "durationMs": 1764,
+                "firstTokenMs": 1277,
+                "usage": {
+                  "input": 696,
+                  "output": 39,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 8.592e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "expired",
+          "group": "fix",
+          "trial": 1,
+          "passed": false,
+          "reason": "incomplete",
+          "metrics": {
+            "outcome": "invalid_response",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723380489,
+            "durationMs": 4856,
+            "firstTokenMs": 2506,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1390,
+            "outputTokens": 72,
+            "cost": 0.00018865,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 3183,
+                "firstTokenMs": 2502,
+                "usage": {
+                  "input": 695,
+                  "output": 41,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00010925,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 3187,
+                "durationMs": 1669,
+                "firstTokenMs": 1043,
+                "usage": {
+                  "input": 695,
+                  "output": 31,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 7.94e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "seconds",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723389776,
+            "durationMs": 4540,
+            "firstTokenMs": 1936,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1491,
+            "outputTokens": 76,
+            "cost": 0.00022481,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 2193,
+                "firstTokenMs": 1931,
+                "usage": {
+                  "input": 697,
+                  "output": 19,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2206,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2206,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2199,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 9.187e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2207,
+                "durationMs": 2330,
+                "firstTokenMs": 1845,
+                "usage": {
+                  "input": 794,
+                  "output": 57,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00013294,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "free-limit",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723398495,
+            "durationMs": 4079,
+            "firstTokenMs": 1317,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1553,
+            "outputTokens": 124,
+            "cost": 0.00022796,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 1660,
+                "firstTokenMs": 1313,
+                "usage": {
+                  "input": 696,
+                  "output": 19,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1671,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1671,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1665,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 6.992e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1672,
+                "durationMs": 2406,
+                "firstTokenMs": 1208,
+                "usage": {
+                  "input": 857,
+                  "output": 105,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00015804,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "pagination",
+          "group": "fix",
+          "trial": 1,
+          "passed": false,
+          "reason": "incomplete",
+          "metrics": {
+            "outcome": "invalid_response",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723406097,
+            "durationMs": 4587,
+            "firstTokenMs": 1633,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1398,
+            "outputTokens": 90,
+            "cost": 0.00020397,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 2147,
+                "firstTokenMs": 1628,
+                "usage": {
+                  "input": 699,
+                  "output": 45,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00011289,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2153,
+                "durationMs": 2434,
+                "firstTokenMs": 1023,
+                "usage": {
+                  "input": 699,
+                  "output": 45,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 9.108e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "retry-count",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723415405,
+            "durationMs": 4007,
+            "firstTokenMs": 1029,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1535,
+            "outputTokens": 94,
+            "cost": 0.0002018,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1390,
+                "firstTokenMs": 1026,
+                "usage": {
+                  "input": 697,
+                  "output": 19,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1399,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1400,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1393,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.004e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1400,
+                "durationMs": 2606,
+                "firstTokenMs": 1005,
+                "usage": {
+                  "input": 838,
+                  "output": 75,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00013176,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "milliseconds",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723431795,
+            "durationMs": 3810,
+            "firstTokenMs": 1460,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1560,
+            "outputTokens": 110,
+            "cost": 0.00023941,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1752,
+                "firstTokenMs": 1457,
+                "usage": {
+                  "input": 699,
+                  "output": 30,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1760,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1761,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1755,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00010089,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 1761,
+                "durationMs": 2044,
+                "firstTokenMs": 1075,
+                "usage": {
+                  "input": 861,
+                  "output": 80,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00013852,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "last-port",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723443561,
+            "durationMs": 3744,
+            "firstTokenMs": 1399,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1528,
+            "outputTokens": 107,
+            "cost": 0.00021136,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 1552,
+                "firstTokenMs": 1395,
+                "usage": {
+                  "input": 703,
+                  "output": 20,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1563,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1563,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1556,
+                    "durationMs": 7,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.156e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1564,
+                "durationMs": 2178,
+                "firstTokenMs": 1043,
+                "usage": {
+                  "input": 825,
+                  "output": 87,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0001398,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723456378,
+            "durationMs": 3150,
+            "firstTokenMs": 1043,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1553,
+            "outputTokens": 88,
+            "cost": 0.00021982,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 1212,
+                "firstTokenMs": 1038,
+                "usage": {
+                  "input": 739,
+                  "output": 15,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1222,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1223,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1218,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.188e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1223,
+                "durationMs": 1925,
+                "firstTokenMs": 1676,
+                "usage": {
+                  "input": 814,
+                  "output": 73,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00014794,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test-login",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723465287,
+            "durationMs": 4598,
+            "firstTokenMs": 1821,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1559,
+            "outputTokens": 105,
+            "cost": 0.00025549,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 2092,
+                "firstTokenMs": 1816,
+                "usage": {
+                  "input": 735,
+                  "output": 15,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2102,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2102,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2097,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 9.285e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              },
+              {
+                "offsetMs": 2104,
+                "durationMs": 2490,
+                "firstTokenMs": 1721,
+                "usage": {
+                  "input": 824,
+                  "output": 90,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00016264,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test-restock",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723476391,
+            "durationMs": 4360,
+            "firstTokenMs": 1014,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1599,
+            "outputTokens": 119,
+            "cost": 0.00022948,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 1370,
+                "firstTokenMs": 1009,
+                "usage": {
+                  "input": 741,
+                  "output": 20,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1382,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1382,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1375,
+                    "durationMs": 8,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.612e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1383,
+                "durationMs": 2976,
+                "firstTokenMs": 997,
+                "usage": {
+                  "input": 858,
+                  "output": 99,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00015336,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "test-ttl",
+          "group": "test",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723494288,
+            "durationMs": 4380,
+            "firstTokenMs": 1105,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1584,
+            "outputTokens": 92,
+            "cost": 0.00020608,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 2066,
+                "firstTokenMs": 1101,
+                "usage": {
+                  "input": 742,
+                  "output": 15,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2082,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 2082,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2071,
+                    "durationMs": 11,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.224e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 2083,
+                "durationMs": 2294,
+                "firstTokenMs": 1063,
+                "usage": {
+                  "input": 842,
+                  "output": 77,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00013384,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "rename-module",
+          "group": "path",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723505663,
+            "durationMs": 4251,
+            "firstTokenMs": 1247,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1448,
+            "outputTokens": 116,
+            "cost": 0.00020896,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 1372,
+                "firstTokenMs": 1243,
+                "usage": {
+                  "input": 694,
+                  "output": 15,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1387,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1388,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1377,
+                    "durationMs": 12,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 6.648e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1390,
+                "durationMs": 2850,
+                "firstTokenMs": 1019,
+                "usage": {
+                  "input": 754,
+                  "output": 101,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_references",
+                    "offsetMs": 4245,
+                    "durationMs": 6,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00014248,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "move-module",
+          "group": "path",
+          "trial": 1,
+          "passed": false,
+          "reason": "service_problem",
+          "metrics": {
+            "outcome": "invalid_proposal",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723526058,
+            "durationMs": 6545,
+            "firstTokenMs": 1085,
+            "rounds": 3,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 2176,
+            "outputTokens": 187,
+            "cost": 0.00034557,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 1459,
+                "firstTokenMs": 1081,
+                "usage": {
+                  "input": 695,
+                  "output": 15,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1468,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 1463,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 6.66e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1469,
+                "durationMs": 2527,
+                "firstTokenMs": 1038,
+                "usage": {
+                  "input": 726,
+                  "output": 111,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_references",
+                    "offsetMs": 3998,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00014712,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 4005,
+                "durationMs": 2538,
+                "firstTokenMs": 1685,
+                "usage": {
+                  "input": 755,
+                  "output": 61,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00013185,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "PROPOSAL_REJECTED",
+                "cacheSavings": 0.0
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "email-and-handle",
+          "group": "combined",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_patch",
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723536354,
+            "durationMs": 4183,
+            "firstTokenMs": 996,
+            "rounds": 2,
+            "toolCalls": 5,
+            "duplicates": 0,
+            "inputTokens": 1587,
+            "outputTokens": 124,
+            "cost": 0.00023204,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 1756,
+                "firstTokenMs": 993,
+                "usage": {
+                  "input": 704,
+                  "output": 25,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1767,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1767,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1768,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1759,
+                    "durationMs": 10,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1769,
+                    "durationMs": 5,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.568e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1774,
+                "durationMs": 2408,
+                "firstTokenMs": 1090,
+                "usage": {
+                  "input": 883,
+                  "output": 99,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00015636,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        },
+        {
+          "id": "retry-policy",
+          "group": "combined",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_patch",
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798723551311,
+            "durationMs": 4348,
+            "firstTokenMs": 993,
+            "rounds": 2,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 1539,
+            "outputTokens": 151,
+            "cost": 0.00024788,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 1283,
+                "firstTokenMs": 988,
+                "usage": {
+                  "input": 699,
+                  "output": 19,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1297,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 1297,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 1289,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 7.028e-05,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              },
+              {
+                "offsetMs": 1298,
+                "durationMs": 3046,
+                "firstTokenMs": 991,
+                "usage": {
+                  "input": 840,
+                  "output": 132,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0001776,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 3.4848e-05
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          }
+        }
+      ]
+    }
+  ],
+  "knownSpend": 0.114313776,
+  "suiteVersion": "61d5dc39cf6aeef1b0088d2b9da6a675713ce2610ccb79db94d6acf7d6afdbd5",
+  "pluginSha256": "a3377e7b4331cbd763fffcc8a4efaa13ab1d1e088f898c24ba1fced08154923f"
+}

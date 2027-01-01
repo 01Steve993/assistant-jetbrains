@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "offline",
+    "build": "old",
+    "pluginSha256": "a81abbc722c1e1e20a155b504e1b4498bb5cfe0fb4557598496767bde45190d6",
+    "task": "py-totals",
+    "suiteVersion": "a1e235af54ce6b0235572233c8809a5255a50a2d628e1da423ea9afec0f98759",
+    "firstProposalSha256": "0f5ce6abac58ac6b4e22f910458ba9bd5ed0331048bb51840f5cc79d7920f04f",
+    "rounds": 2,
+    "issues": [],
+    "result": "test_failure"
+  },
+  {
+    "mode": "offline",
+    "build": "old",
+    "pluginSha256": "a81abbc722c1e1e20a155b504e1b4498bb5cfe0fb4557598496767bde45190d6",
+    "task": "stable-cursor",
+    "suiteVersion": "b2ae7a5bb28155a4021a0d7ee1e532f816ddadc4caf95a876db6e5341dfa5041",
+    "firstProposalSha256": "7888930054cbbb98b83a768622dc8d194526572345956212ff0dd2a27b4d299a",
+    "rounds": 2,
+    "issues": [],
+    "result": "compile_error"
+  },
+  {
+    "mode": "offline",
+    "build": "new",
+    "pluginSha256": "0ec741bda7ea5c32b049c25d53f32441fc903820658773f7149bf7c3e03959ea",
+    "task": "py-totals",
+    "suiteVersion": "a1e235af54ce6b0235572233c8809a5255a50a2d628e1da423ea9afec0f98759",
+    "firstProposalSha256": "0f5ce6abac58ac6b4e22f910458ba9bd5ed0331048bb51840f5cc79d7920f04f",
+    "rounds": 3,
+    "issues": [
+      "PYTHON_IMPORT"
+    ],
+    "result": "pass"
+  },
+  {
+    "mode": "offline",
+    "build": "new",
+    "pluginSha256": "0ec741bda7ea5c32b049c25d53f32441fc903820658773f7149bf7c3e03959ea",
+    "task": "stable-cursor",
+    "suiteVersion": "b2ae7a5bb28155a4021a0d7ee1e532f816ddadc4caf95a876db6e5341dfa5041",
+    "firstProposalSha256": "7888930054cbbb98b83a768622dc8d194526572345956212ff0dd2a27b4d299a",
+    "rounds": 3,
+    "issues": [
+      "JAVA_DIAGNOSTIC"
+    ],
+    "result": "pass"
+  }
+]

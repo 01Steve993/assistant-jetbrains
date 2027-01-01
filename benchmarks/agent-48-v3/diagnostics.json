@@ -1,0 +1,108 @@
+{
+  "model": "gpt-5.3-codex",
+  "effort": "low",
+  "includedInBenchmark": false,
+  "protocolUSD": "0.01790950",
+  "protocol": [
+    {
+      "id": "stock-sites",
+      "messages": [
+        "commentary",
+        "final_answer"
+      ],
+      "input": 464,
+      "cached": 0,
+      "output": 125
+    },
+    {
+      "id": "retry-sites",
+      "messages": [
+        "commentary",
+        "commentary",
+        "commentary",
+        "commentary",
+        "commentary",
+        "final_answer"
+      ],
+      "input": 465,
+      "cached": 0,
+      "output": 654
+    },
+    {
+      "id": "fix-retry-sites",
+      "messages": [
+        "final_answer"
+      ],
+      "input": 501,
+      "cached": 0,
+      "output": 108
+    },
+    {
+      "id": "fix-stock-sites",
+      "messages": [
+        "final_answer"
+      ],
+      "input": 500,
+      "cached": 0,
+      "output": 151
+    }
+  ],
+  "cacheUSD": "0.01058365",
+  "cache": [
+    {
+      "syntheticFunctions": 7,
+      "input": 132,
+      "cached": 0,
+      "output": 27,
+      "correct": true
+    },
+    {
+      "syntheticFunctions": 7,
+      "input": 132,
+      "cached": 0,
+      "output": 31,
+      "correct": true
+    },
+    {
+      "syntheticFunctions": 280,
+      "input": 3681,
+      "cached": 0,
+      "output": 33,
+      "correct": true
+    },
+    {
+      "syntheticFunctions": 280,
+      "input": 3681,
+      "cached": 3584,
+      "output": 27,
+      "correct": true
+    },
+    {
+      "syntheticFunctions": 280,
+      "input": 3681,
+      "cached": 3584,
+      "output": 31,
+      "correct": true
+    }
+  ],
+  "diagnosisUSD": 0.0397005,
+  "diagnosis": [
+    {
+      "id": "atomic-stock",
+      "outcome": "invalid_proposal",
+      "grade": "service_problem",
+      "normalizedSourceMatch": "size=21 match=unique seen=0..407 original=408; size=336 match=whitespace seen=0..407 original=408"
+    },
+    {
+      "id": "journal-reversal",
+      "outcome": "proposed",
+      "grade": "compile_error",
+      "normalizedSourceMatch": "size=222 match=unique seen=41..378 original=380"
+    }
+  ],
+  "startup": {
+    "stopReason": "cost_unknown",
+    "durationMs": 8036,
+    "usage": null
+  }
+}

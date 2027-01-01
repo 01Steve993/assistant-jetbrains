@@ -18,16 +18,20 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from smoke import ide_command, modules
 
 sys.path.insert(0, str(Path("tests/eval").resolve()))
-from suite import cases, sources
+import suite as standard
 
 
-def scripted(prompt, faulty):
-    task = next(t for t in cases.values() if prompt.endswith(t["prompt"]))
+def scripted(prompt, faulty, suite):
+    task = next(t for t in suite.cases.values() if prompt.split("\n\n", 1)[0] == "用户要求\n" + t["prompt"])
     if "Tool find_symbol" not in prompt:
-        return {"title": "工程检索", "tools": [{"tool": op, "query": task["symbol"]}
-                                         for op in ("find_symbol", "find_references")]}
-    if task["citations"]:
-        refs = task["citations"][:]
+        calls = [{"tool": op, "query": task["symbol"]} for op in ("find_symbol", "find_references")]
+        calls.extend({"tool": "find_references", "query": alias} for alias in task.get("aliases", []))
+        return {"title": "工程检索", "tools": calls}
+    if task["group"] in ("locate", "retrieval"):
+        # Only use lines returned by the IDE. Imports carry a separate [import] prefix.
+        refs = list(dict.fromkeys(re.findall(r"(?m)^([\w./-]+:\d+) ", prompt)))
+        if not refs:
+            return "未找到声明或调用位置。"
         if faulty:
             refs[0] = refs[0].split(":")[0] + ":999"
         return " 和 ".join(chr(96) + ref + chr(96) for ref in refs)
@@ -42,11 +46,14 @@ def scripted(prompt, faulty):
             continue
         file_id = re.search(r"(?m)^(F\d+) " + re.escape(path) + r" L\d+", prompt)[1]
         if op == "modify":
-            before = sources[path].rstrip("\n")
+            before = suite.sources[path].rstrip("\n")
             after = before
             for x in group:
                 after = after.replace(x["before"], x["after"])
-            if faulty and len(task["sources"]) == 1:
+            if faulty and task["group"] == "style":
+                after = before.replace("raise NotImplementedError", "pass").replace(
+                    "UnsupportedOperationException()", "AssertionError()").replace("TODO()", 'error("unfinished")')
+            elif faulty and len(task["sources"]) == 1:
                 after = "# incorrect\n" + after
             edits.append(dict(op=op, id=file_id, before=before, after=after))
         else:
@@ -61,7 +68,7 @@ class Replay(BaseHTTPRequestHandler):
         if self.path != "/v1/chat/completions" or "Authorization" in self.headers:
             return self.send_error(400)
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
-        reply = scripted(body["messages"][-1]["content"], body["model"] == "faulty")
+        reply = scripted(body["messages"][-1]["content"], body["model"] == "faulty", self.server.suite)
         text = reply if isinstance(reply, str) else json.dumps(reply)
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
@@ -87,13 +94,16 @@ def arguments():
     parser.add_argument("--live", choices=["deepseek", "openai", "ollama", "bailian", "openrouter"])
     parser.add_argument("--model", action="append", help="同平台模型 ID，可重复传入或逗号分隔。省略后交互选择")
     parser.add_argument("--list-models", action="store_true", help="只获取目录，不提交推理请求")
+    parser.add_argument("--verify-models", action="store_true", help="单独验证最多 6 个 OpenRouter 模型，每个发送一次短测试，可能计费")
     parser.add_argument("--workspace", help="百炼北京的业务空间 ID，可省略")
     parser.add_argument("--replay", choices=["scripted", "faulty", "unmetered"], action="append",
                         help="离线回放正确、故意错误或缺失用量的响应。可重复传入")
     parser.add_argument("--effort", choices="default none minimal low medium high xhigh max".split())
     parser.add_argument("--max-rounds", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
-    parser.add_argument("--case", choices=list(cases), action="append", help="只测指定题，可重复传入")
+    parser.add_argument("--suite", choices=["standard", "engineering", "context"], default="standard",
+                        help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
+    parser.add_argument("--case", action="append", help="只测指定题，可重复传入")
     parser.add_argument("--budget", help="所有模型及重复轮次共用的预算，百炼为人民币，其他为美元")
     for kind in ("input", "output", "cached"):
         parser.add_argument(f"--{kind}-rate", help="手动覆盖每百万 token 单价，仅用于单模型")
@@ -110,9 +120,20 @@ def arguments():
         parser.error("重复次数范围为 1 至 100")
     if args.case and len(set(args.case)) != len(args.case):
         parser.error("重复的题号，请使用 --repeat")
+    args.bank = standard
+    if args.suite == "engineering":
+        import engineering
+        args.bank = engineering
+    elif args.suite == "context":
+        import context_suite
+        args.bank = context_suite
+    if args.case and not set(args.case) <= args.bank.cases.keys():
+        parser.error("题号不在所选题库中，可选题号为 " + ", ".join(args.bank.cases))
     if args.workspace is not None and (args.live != "bailian" or not re.fullmatch("[a-zA-Z0-9-]{1,63}", args.workspace)
                                        or args.workspace.startswith("sk-")):
         parser.error("请指定北京地域的业务空间 ID")
+    if args.verify_models and (args.live != "openrouter" or args.list_models or args.case or args.budget):
+        parser.error("--verify-models 单独与 --live openrouter 使用，可指定 --model，每次最多 6 个模型")
     if not args.live and (args.model or args.effort or args.list_models):
         parser.error("--model、--list-models 和 --effort 仅用于 --live")
     if args.live and args.replay:
@@ -141,17 +162,18 @@ def catalog(env, props):
     if result.returncode:
         sys.exit(result.stderr.strip().splitlines()[-1] if result.stderr.strip() else "模型目录获取失败")
     models = [entry for entry in json.loads(result.stdout) if valid_id(entry["id"])]
-    if not models:
-        sys.exit("没有可用文本模型。")
     return models
 
 
 def select_models(args, models):
+    if not models:
+        if args.live == "openrouter":
+            sys.exit("当前目录没有可选的文本模型，请检查服务权限并刷新。")
+        sys.exit("没有可用文本模型。")
     if args.models and not args.list_models:
         allowed = {entry["id"] for entry in models}
-        missing = [model for model in args.models if model not in allowed]
-        if missing:
-            sys.exit("以下模型不在当前 OpenRouter 密钥的目录中，未发起推理：" + "、".join(missing))
+        if any(model not in allowed for model in args.models):
+            sys.exit("有模型不在当前 OpenRouter 目录中，整批未发起推理。请刷新列表并核对模型 ID。")
         return
     print("当前时段、1024 个输入 Token 所属档位 · 每百万 Token 输入 / 输出单价")
     for number, entry in enumerate(models, 1):
@@ -171,9 +193,20 @@ def run(args, root, stack):
     key = env.pop("CODETWILL_EVAL_KEY", "").strip()
     config = {"backend": args.live or "scripted", "workspace": args.workspace}
     props = [f"-Deval.{k}={v}" for k, v in config.items() if v is not None]
-    tasks = [cases[name] for name in (args.case or cases)]
+    bank = args.bank
+    tasks = [bank.cases[name] for name in (args.case or bank.cases)]
+    export_edits = args.suite in ("engineering", "context")
+    if export_edits and not (args.list_models or args.verify_models):
+        if args.suite == "context":
+            import context_checks
+            context_checks.preflight(tasks)
+        else:
+            from java_checks import check_candidate, preflight
+            preflight()
+        # The IDE's engineering path exports proposed files and scores citations in place.
+        props.append("-Deval.suite=engineering")
     if args.live:
-        if not args.models and not args.list_models and not sys.stdin.isatty():
+        if not args.models and not args.list_models and not args.verify_models and not sys.stdin.isatty():
             sys.exit("请指定 --model 或在交互终端选择模型。")
         if args.live != "ollama":
             if not key and sys.stdin.isatty():
@@ -183,6 +216,12 @@ def run(args, root, stack):
             if args.live == "bailian" and key.startswith("sk-sp-"):
                 sys.exit("请使用百炼通用 API Key，不能使用 Coding Plan。")
             env["CODETWILL_EVAL_KEY"] = key
+        if args.verify_models:
+            cp = os.pathsep.join([env["EVAL_RUNNER"], "build/local/Assistant/lib/assistant.jar", env["EVAL_CP"]])
+            result = subprocess.run(["java", "-cp", cp, "sandbox.VerifyModels", *args.models], env=env)
+            if result.returncode:
+                sys.exit(result.returncode)
+            return None
         if args.list_models or not args.models or args.live == "openrouter":
             select_models(args, catalog(env, props))
             if args.list_models:
@@ -201,6 +240,7 @@ def run(args, root, stack):
     else:
         print("离线回放，响应、价格与 token 用量均为模拟值。", flush=True)
         server = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Replay))
+        server.suite = bank
         threading.Thread(target=server.serve_forever, daemon=True).start()
         stack.callback(server.shutdown)
         props.append(f"-Deval.port={server.server_port}")
@@ -214,14 +254,18 @@ def run(args, root, stack):
         shutil.copy(jar, folder)
     sample = root / "sample"
     suite = hashlib.sha256(Path("tests/eval/Evaluation.kt").read_bytes())
-    suite.update(Path("tests/eval/suite.py").read_bytes())
+    suite.update(Path(bank.__file__).read_bytes())
+    if export_edits:
+        suite.update(Path("tests/eval/java_checks.py").read_bytes())
+    if args.suite == "context":
+        suite.update(Path("tests/eval/context_checks.py").read_bytes())
     (root / "tasks.json").write_text(json.dumps(tasks))
-    for name, content in sorted(sources.items()):
+    for name, content in sorted(bank.sources.items()):
         dest = sample / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(content, encoding="utf-8")
         suite.update(dest.read_bytes())
-    modules(sample)
+    modules(sample, bank.dependencies if export_edits else None)
     config = {"models": ",".join(args.models), "effort": args.effort, "rounds": args.max_rounds,
               "input": args.input_rate, "output": args.output_rate, "cached": args.cached_rate,
               "budget": args.budget, "repeat": args.repeat}
@@ -238,6 +282,23 @@ def run(args, root, stack):
     if not report.is_file():
         sys.exit("沙箱没有产生记录，检查模型的思考档位、PyCharm 环境或中断状态。")
     data = json.loads(report.read_text())
+    if export_edits:
+        for i, run_data in enumerate(data["runs"]):
+            for case in run_data["cases"]:
+                if case.get("reason") != "pending_tests":
+                    continue
+                key, trial = case["id"], case["trial"]
+                candidate = root / f"candidate-{i}-{trial}-{key}.json"
+                files = json.loads(candidate.read_text())
+                if args.suite == "context":
+                    reason, case["checks"] = context_checks.grade(key, files)
+                else:
+                    reason = check_candidate(key, files)
+                case["passed"] = reason is None
+                if reason:
+                    case["reason"] = reason
+                else:
+                    del case["reason"]
     if interrupted:
         data["stopReason"] = interrupted
     data["suiteVersion"] = suite.hexdigest()

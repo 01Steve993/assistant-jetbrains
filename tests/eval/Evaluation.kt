@@ -20,7 +20,7 @@ private data class Expected(val op: String, val path: String, val before: String
 private data class Task(val id: String, val group: String, val prompt: String, val sources: List<String>,
                         val citations: List<String>, val edits: List<Expected>)
 
-private fun grade(task: Task, result: TaskResult, source: Map<String, String>): String? {
+private fun grade(task: Task, result: TaskResult, source: Map<String, String>, candidate: Path?): String? {
     if (!result.complete) return "incomplete"
     if (!result.files.containsAll(task.sources)) return "missing_source"
     if (task.citations.isNotEmpty()) {
@@ -30,6 +30,12 @@ private fun grade(task: Task, result: TaskResult, source: Map<String, String>): 
     val proposal = result.proposal ?: return "no_proposal"
     val grouped = task.edits.groupBy { it.path }
     if (proposal.files.map { it.path }.toSet() != grouped.keys) return "wrong_files"
+    if (candidate != null) {
+        if (proposal.files.any { it.op != Operation.MODIFY }) return "wrong_operation"
+        val files = proposal.files.associate { it.path to it.content(it.pending) }
+        Files.writeString(candidate, Gson().toJson(files))
+        return "pending_tests"
+    }
     for (file in proposal.files) {
         val edits = grouped.getValue(file.path)
         val first = edits.first()
@@ -117,6 +123,7 @@ class Evaluation : ApplicationStarter {
             val budget = System.getProperty("eval.budget")?.let { RequestBudget(BigDecimal(it), currency) }
             val rounds = System.getProperty("eval.rounds").toInt()
             val repeats = System.getProperty("eval.repeat").toInt()
+            val engineering = System.getProperty("eval.suite") == "engineering"
             val tasks = gson.fromJson(Files.readString(root.parent.resolve("tasks.json")), Array<Task>::class.java)
             val source = tasks.flatMap { it.sources }.distinct().associateWith { Files.readString(root.resolve(it)) }
             val runs = configs.map { Run(it.chat.model, it.target(true).effort.name.lowercase()) }
@@ -136,7 +143,8 @@ class Evaluation : ApplicationStarter {
                     val task = AssistantTask(project, config.target(true), item.edits.isNotEmpty(), newSession = true,
                         rates = rates, maxRounds = rounds, budget = budget, keyProvider = { key })
                     val failure = try {
-                        grade(item, task.run(item.prompt, emptyList(), emptyList(), null, {}, {}), source)
+                        val candidate = if (engineering) report.resolveSibling("candidate-$i-$trial-${item.id}.json") else null
+                        grade(item, task.run(item.prompt, emptyList(), emptyList(), null, {}, {}), source, candidate)
                     } catch (_: ServiceProblem) {
                         "service_problem"
                     }

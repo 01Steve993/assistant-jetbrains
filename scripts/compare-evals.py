@@ -52,6 +52,14 @@ def read_report(path):
             label(case.get("group", "task"))
             if not case["passed"]:
                 label(case["reason"])
+            if "checks" in case and case["checks"] != {}:
+                checks = case["checks"]
+                if (not isinstance(checks, dict) or type(checks.get("behavior")) is not bool or
+                        not isinstance(checks.get("missed"), list) or
+                        case["passed"] != (checks["behavior"] and not checks["missed"])):
+                    raise ValueError("功能与风格判分不一致")
+                for rule in checks["missed"]:
+                    label(rule)
             m = case["metrics"]
             label(m["outcome"])
             for field in ("rounds", "toolCalls", "durationMs", "firstTokenMs", "inputTokens", "outputTokens"):
@@ -60,6 +68,16 @@ def read_report(path):
                 if type(m[field]) is not int or m[field] < 0:
                     raise ValueError("无效指标 " + field)
             if "traces" in m:
+                if len(m["traces"]) != m["rounds"]:
+                    raise ValueError("模型轮次与明细不符")
+                for trace in m["traces"]:
+                    usage = trace.get("usage")
+                    if usage is None:
+                        continue
+                    hits = usage.get("cachedInput")
+                    if (type(usage["input"]) is not int or usage["input"] < 0 or
+                            hits is not None and (type(hits) is not int or not 0 <= hits <= usage["input"])):
+                        raise ValueError("缓存命中数据无效")
                 results = [t["succeeded"] for trace in m["traces"] for t in trace["tools"]]
                 if len(results) != m["toolCalls"] or any(type(ok) is not bool for ok in results):
                     raise ValueError("工具调用记录与汇总不符")
@@ -70,6 +88,26 @@ def read_report(path):
         if not report.get("stopReason") and seen != expected:
             raise ValueError("未完成应测题目")
     return report, runs, expected
+
+
+def cost_per_success(run):
+    passed = sum(c["passed"] for c in run["cases"])
+    costs = [c["metrics"].get("cost") for c in run["cases"]]
+    if not passed or None in costs:
+        return None
+    return sum(costs, Decimal(0)) / passed
+
+
+def cache_summary(metrics):
+    rounds = sum(m["rounds"] for m in metrics)
+    measured = [t["usage"] for m in metrics for t in m.get("traces", [])
+                if t.get("usage") and t["usage"].get("cachedInput") is not None]
+    coverage = f"命中用量覆盖 {len(measured)}/{rounds} 轮"
+    total = sum(u["input"] for u in measured)
+    if not total or len(measured) != rounds:
+        return f"{coverage} · 整体命中率未知"
+    hits = sum(u["cachedInput"] for u in measured)
+    return f"{coverage} · 命中 {hits} · 未命中 {total - hits} · 输入命中率 {hits / total:.2%}"
 
 
 def summary(report, run, total, number):
@@ -105,6 +143,7 @@ def summary(report, run, total, number):
     sources = "、".join(f"{name} {count}" for name, count in provenance.items())
     details = [f"## {title}", "", f"插件 {report['pluginSha256'][:12]} · 首段覆盖 {len(timed)}/{size} · 平均耗时 {mean(durations):.1f} ms",
                f"总输入 / 输出 Token {tokens}（{len(used)}/{size}） · 总费用 {money(1)}（{len(costs)}/{size}） · {sources}", ""]
+    details.extend([cache_summary(metrics), ""])
     if all("traces" in m for m in metrics):
         results = [t["succeeded"] for m in metrics for trace in m["traces"] for t in trace["tools"]]
         if results:
@@ -115,9 +154,16 @@ def summary(report, run, total, number):
     success = Counter(c.get("group", "task") for c in graded if c["passed"])
     if groups:
         details += [" · ".join(f"{name} {success[name]}/{count}" for name, count in groups.items()), ""]
+    if groups["style"]:
+        checked = [c["checks"] for c in graded if c.get("group") == "style" and c.get("checks")]
+        functional = sum(item["behavior"] for item in checked)
+        details += [f"同包风格卷共 {groups['style']} 题，{len(checked)} 份提案进入隔离检查。"
+                    f"功能通过 {functional} 题，同时符合风格 {success['style']} 题。", ""]
     details += ["| 题号 | 第几次 | 判分 | 结束原因 | 轮次 | 工具调用 | 耗时 ms |", "| --- | --- | --- | --- | --- | --- | --- |"]
     for c, m in zip(cases, metrics):
         verdict = "通过" if c["passed"] else c["reason"]
+        if c.get("checks", {}).get("missed"):
+            verdict += " · 未满足 " + "、".join(c["checks"]["missed"])
         if m["outcome"] in stops:
             verdict = "预算中止"
         details.append(f"| {c['id']} | {c.get('trial', 1)} | {verdict} | {m['outcome']} | {m['rounds']} | {m['toolCalls']} | {m['durationMs']} |")
@@ -129,10 +175,14 @@ def main():
     parser.add_argument("reports", nargs="+", type=Path)
     parser.add_argument("--markdown", type=Path, help="另存不覆盖的 Markdown 对比报告")
     parser.add_argument("--fail-on-regression", action="store_true", help="首组通过的任一题后续失败时返回 1")
+    parser.add_argument("--fail-on-cost-regression", action="store_true", help="相同配置下每次成功成本上升时返回 1，用量不足以判定时返回 3")
     args = parser.parse_args()
     first = None
     count = 0
     lost = []
+    cost_deltas = []
+    cost_increased = False
+    unknown_cost = False
     stops = []
     interrupted = False
     rows, notes = [], []
@@ -159,13 +209,28 @@ def main():
                 row, details = summary(r, run, len(expected), count)
                 rows.append(row)
                 notes.extend(details)
+                config = (r["backend"], run["model"], run["effort"], r["maxRounds"], r.get("currency", "USD"), r.get("rates"))
+                unit = None if r.get("stopReason") else cost_per_success(run)
+                if count == 1:
+                    base_config, base_cost = config, unit
+                elif config == base_config:
+                    if unit is None or base_cost is None:
+                        unknown_cost = True
+                        cost_deltas.append(f"第 {count} 组每次成功成本无法比较。")
+                    else:
+                        delta = unit - base_cost
+                        cost_increased |= delta > 0
+                        ratio = f"（{delta / base_cost:+.2%}）" if base_cost else ""
+                        cost_deltas.append(f"第 {count} 组每次成功成本相对首组变化 {config[4]} {delta:+.8f}{ratio}。")
+                elif args.fail_on_cost_regression:
+                    parser.error("成本回归检查需使用相同服务、模型、思考深度、轮次上限、币种和自定义单价")
                 for c in run["cases"]:
                     key = c["id"], c.get("trial", 1)
                     if key in baseline and not c["passed"] and not r.get("stopReason"):
                         lost.append(f"组 {count} {key[0]} 第 {key[1]} 次")
         except (OSError, ValueError, KeyError, TypeError, AttributeError, ArithmeticError) as exc:
             parser.error(f"无法读取 {path}，请检查报告格式 ({exc})")
-    if args.fail_on_regression and count < 2:
+    if (args.fail_on_regression or args.fail_on_cost_regression) and count < 2:
         parser.error("回归检查至少需要两组模型结果")
     mode = "离线回放，模型响应、价格与用量均为模拟值。" if first[1] == "offline" else "真实调用。估算金额以服务商账单为准。"
     lines = ["# CodeTwill 模型评测", "", mode, "", *stops, "",
@@ -174,6 +239,8 @@ def main():
              "每次成功成本按所有已测题目的总费用除以通过次数计算，包含失败成本。不同币种分开列示。", ""]
     if lost:
         lines += ["相对首组退步的题目包括 " + "、".join(lost), ""]
+    if cost_deltas:
+        lines.extend(cost_deltas + [""])
     print("\n".join(lines))
     if args.markdown:
         try:
@@ -182,9 +249,9 @@ def main():
             print("Markdown", args.markdown)
         except OSError as exc:
             parser.error(str(exc))
-    if interrupted:
+    if interrupted or (args.fail_on_cost_regression and unknown_cost):
         return 3
-    return int(args.fail_on_regression and bool(lost))
+    return int((args.fail_on_regression and bool(lost)) or (args.fail_on_cost_regression and cost_increased))
 
 
 if __name__ == "__main__":

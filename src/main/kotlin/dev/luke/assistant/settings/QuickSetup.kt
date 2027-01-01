@@ -54,9 +54,10 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
                 try {
                     val choices = Catalog.list(p.endpoint("chat"), key, force)
                     ensureActive()
-                    chat.setChoices(choices, p.backend.defaultModel)
+                    chat.setChoices(choices, p.backend.defaultModel, accountOnly = p.backend == Backend.OPENROUTER)
                     val completions = fill.setChoices(choices, p.backend.defaultModel)
                     result.text = when {
+                        choices.isEmpty() && p.backend == Backend.OPENROUTER -> "当前账号没有可选的聊天模型"
                         choices.isEmpty() -> "当前服务没有可用模型"
                         fill.id.isEmpty() -> "仅启用对话和编辑，可在设置中另配补全"
                         else -> "对话 ${choices.size} 个模型 · 补全 $completions 个"
@@ -99,6 +100,7 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
         provider.addActionListener {
             val option = provider.selectedItem as ServiceOption
             val supportsFill = option != ServiceOption.BAILIAN && option != ServiceOption.OPENROUTER
+            chat.verify.isVisible = option == ServiceOption.OPENROUTER
             option.configure(base)
             field.text = ""
             base.toolTipText = when (option) {
@@ -113,6 +115,9 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
             form.repaint()
         }
         for (picker in listOf(chat, fill)) picker.refresh.addActionListener { load(true) }
+        chat.verify.addActionListener {
+            chat.verifyModels(scope, profile("").endpoint("chat"), String(field.password).trim()) { load(true) }
+        }
         field.addActionListener { if (confirm.isEnabled) confirm.requestFocusInWindow() else load(true) }
         confirm.addActionListener {
             if (settings().configured) return@addActionListener

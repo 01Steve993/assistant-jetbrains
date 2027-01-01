@@ -1,0 +1,97 @@
+[
+  {
+    "model": "ds",
+    "task": "cent-allocation",
+    "trial": 1,
+    "result": "test_failure",
+    "usd": "0.002332578",
+    "rounds": 3,
+    "issues": [
+      "EDIT_FORMAT"
+    ],
+    "sha256": "b53bf9bc773dfdfacd0c34858b253b7c0f421b7cd29c0859d01d379cb760dbd0",
+    "ordinary": "pass",
+    "max_value": "test_failure",
+    "replace_arithmetic_only": "pass"
+  },
+  {
+    "model": "ds",
+    "task": "cent-allocation",
+    "trial": 2,
+    "result": "pass",
+    "usd": "0.000418074",
+    "rounds": 2,
+    "issues": [],
+    "sha256": "561eeeca761f657f845b74e6ce34436c6afb7e4d792cde8a105cc491e29cd301"
+  },
+  {
+    "model": "ds",
+    "task": "cent-allocation",
+    "trial": 3,
+    "result": "pass",
+    "usd": "0.000449874",
+    "rounds": 2,
+    "issues": [],
+    "sha256": "9aefbbe40d479f0c18489aed3aa8aa13eb7775c6619d162ef3dfa0f13e1d9292"
+  },
+  {
+    "model": "ds",
+    "task": "cent-allocation",
+    "trial": 4,
+    "result": "test_failure",
+    "usd": "0.000484074",
+    "rounds": 2,
+    "issues": [],
+    "sha256": "1cc589d4728bfb4bfeb62dc590c872bac6f07c81fc187906805cd718f955c988",
+    "ordinary": "pass",
+    "max_value": "test_failure",
+    "replace_arithmetic_only": "pass"
+  },
+  {
+    "model": "codex",
+    "task": "java-time",
+    "trial": 1,
+    "result": "pass",
+    "usd": "0.00866425",
+    "rounds": 2,
+    "issues": [],
+    "sha256": "0b592dbfbf2cbbc745c3a4ea5c0e5dcac7a6768d221e5c469be56043c8f6e313"
+  },
+  {
+    "model": "codex",
+    "task": "java-time",
+    "trial": 2,
+    "result": "pass",
+    "usd": "0.01037225",
+    "rounds": 2,
+    "issues": [],
+    "sha256": "0b592dbfbf2cbbc745c3a4ea5c0e5dcac7a6768d221e5c469be56043c8f6e313"
+  },
+  {
+    "model": "glm",
+    "task": "rename-email",
+    "trial": 1,
+    "result": "pass",
+    "usd": "0.006195",
+    "rounds": 2,
+    "issues": []
+  },
+  {
+    "model": "glm",
+    "task": "rename-email",
+    "trial": 2,
+    "result": "pass",
+    "usd": "0.00293608",
+    "rounds": 2,
+    "issues": []
+  },
+  {
+    "model": "glm",
+    "task": "rename-email",
+    "trial": 3,
+    "result": "pass",
+    "usd": "0.00219602",
+    "rounds": 2,
+    "issues": []
+  }
+]

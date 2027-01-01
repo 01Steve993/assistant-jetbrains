@@ -7,9 +7,16 @@ import com.intellij.codeInsight.inline.completion.session.InlineCompletionContex
 import com.intellij.codeInsight.lookup.LookupArranger
 import com.intellij.codeInsight.lookup.LookupElementBuilder
 import com.intellij.codeInsight.lookup.LookupManager
+import com.intellij.openapi.actionSystem.*
+import com.intellij.openapi.actionSystem.impl.SimpleDataContext
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.command.WriteCommandAction
+import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
+import com.intellij.openapi.keymap.KeymapManager
+import com.intellij.openapi.keymap.KeymapUtil
+import dev.luke.assistant.Settings
+import dev.luke.assistant.settings
 import kotlinx.coroutines.*
 import java.io.File
 
@@ -24,7 +31,7 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
     delay(250)
     report.appendText("Editor type " + InlineCompletionEditorType.get(editor) + "\n")
     val before = editor.document.text
-    suspend fun show(automatic: Boolean) {
+    suspend fun show(automatic: Boolean, expected: String = "load()") {
         val event = if (automatic) InlineCompletionEvent.DocumentChange(
             com.intellij.codeInsight.inline.completion.TypingEvent.OneSymbol('.', offset - 1), editor)
             else InlineCompletionEvent.DirectCall(editor, editor.caretModel.currentCaret)
@@ -36,7 +43,7 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
         val session = com.intellij.codeInsight.inline.completion.session.InlineCompletionSession.getOrNull(editor)
         check(session?.provider is dev.luke.assistant.InlineProvider) { "Unexpected provider: " + session?.provider?.javaClass }
         withTimeout(6000) {
-            while (InlineCompletionContext.getOrNull(editor)?.textToInsert() != "load()") delay(50)
+            while (InlineCompletionContext.getOrNull(editor)?.textToInsert() != expected) delay(50)
         }
     }
     val start = System.nanoTime()
@@ -45,6 +52,56 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
     report.appendText("PASS native document-change trigger and debounce\n")
     handler.cancel()
     check(editor.document.text == before)
+    val all = IdeActions.ACTION_INSERT_INLINE_COMPLETION
+    val line = IdeActions.ACTION_INSERT_INLINE_COMPLETION_LINE
+    val keymap = KeymapManager.getInstance().activeKeymap
+    val context = SimpleDataContext.builder().add(CommonDataKeys.EDITOR, editor)
+        .add(CommonDataKeys.PROJECT, editor.project).add(PlatformCoreDataKeys.CONTEXT_COMPONENT, editor.contentComponent).build()
+    fun press(id: String, enabled: Boolean = true) {
+        val action = checkNotNull(ActionManager.getInstance().getAction(id))
+        val event = AnActionEvent.createEvent(action, context, null, ActionPlaces.KEYBOARD_SHORTCUT, ActionUiKind.NONE, null)
+        action.update(event)
+        check(event.presentation.isEnabled == enabled) { "$id enabled should be $enabled" }
+        if (enabled) action.actionPerformed(event)
+    }
+    val hint = dev.luke.assistant.InlineProvider().providerPresentation.getTooltip(editor.project) as javax.swing.JLabel
+    val shortcuts = listOf(all, line).map { KeymapUtil.getFirstKeyboardShortcutText(it) }
+    check(shortcuts.distinct().size == 2 && shortcuts.all { it.isNotBlank() && it in hint.text })
+    report.appendText("PASS " + keymap.name + " " + hint.text + "\n")
+    press(line, false)
+    val config = settings()
+    service<Settings>().loadState(config.copy(fill = config.fill.copy(model = "line-accept")))
+    val suggestion = "load()\n    second()\n    third()"
+    fun checkInserted(inserted: String) {
+        check(editor.document.text == before.take(offset) + inserted + before.drop(offset))
+        check(editor.caretModel.offset == offset + inserted.length)
+    }
+    suspend fun accept(actions: List<String>) {
+        show(true, suggestion)
+        val session = checkNotNull(InlineCompletionContext.getOrNull(editor))
+        for ((i, action) in actions.withIndex()) {
+            press(action)
+            val remaining = if (action == all) "" else suggestion.lines().drop(i + 1).joinToString("\n").trimStart()
+            withTimeout(2000) {
+                while (InlineCompletionContext.getOrNull(editor)?.textToInsert().orEmpty() != remaining) delay(25)
+            }
+            if (remaining.isNotEmpty()) check(InlineCompletionContext.getOrNull(editor) === session)
+            checkInserted(suggestion.removeSuffix(remaining))
+        }
+        if (actions == listOf(line)) {
+            handler.cancel()
+            checkInserted("load()\n    ")
+        }
+        press(line, false)
+        WriteCommandAction.runWriteCommandAction(editor.project) { editor.document.setText(before) }
+        editor.caretModel.moveToOffset(offset)
+    }
+    accept(listOf(all))
+    accept(listOf(line, line, line))
+    accept(listOf(line, all))
+    accept(listOf(line))
+    service<Settings>().loadState(config)
+    report.appendText("PASS native full, line by line, line then full, and cancel remaining completion\n")
     val manager = LookupManager.getInstance(checkNotNull(editor.project))
     val lookup = manager.createLookup(editor, arrayOf(LookupElementBuilder.create("loadUser")), "",
         LookupArranger.DefaultArranger())

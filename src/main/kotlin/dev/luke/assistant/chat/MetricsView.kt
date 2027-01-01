@@ -1,15 +1,17 @@
 package dev.luke.assistant
 
 import com.intellij.ui.components.JBScrollPane
-import com.intellij.ui.components.JBTextArea
+import com.intellij.ui.JBColor
+import com.intellij.icons.AllIcons
+import com.intellij.util.ui.ColorIcon
 import com.intellij.util.ui.JBFont
 import com.intellij.util.ui.JBUI
 import com.intellij.util.ui.UIUtil
+import java.awt.*
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.util.Locale
-import javax.swing.JButton
-import javax.swing.JOptionPane
+import javax.swing.*
 
 private fun BigDecimal.money(currency: String?): String {
     val unit = if (currency == "CNY") "¥" else "$"
@@ -26,69 +28,145 @@ private fun costLabel(source: String?) = when (source) {
     else -> "预估费用"
 }
 
-private fun TaskMetrics.details() = buildString {
-    val state = when (outcome) {
-        "completed" -> "已回答"
-        "proposed" -> "已生成提案，未自动采纳"
-        "no_edits" -> "没有修改"
-        "round_limit" -> "轮次上限"
-        "context_limit" -> "上下文上限"
-        "no_progress" -> "检索重复"
-        "missing_references" -> "关联引用未处理"
-        "incomplete" -> "响应未完成"
-        "invalid_response" -> "提案格式异常"
-        "invalid_proposal" -> "提案未通过校验"
-        "invalid_citation" -> "文件引用未核实"
-        "invalid_tool" -> "检索请求无效"
-        "request_error" -> "模型请求失败"
-        "cancelled" -> "已停止"
-        else -> "任务失败"
-    }
-    appendLine("$state   ·   思考深度 ${effort.label}")
-    appendLine("总耗时 $durationMs ms   ·   首段 ${firstTokenMs?.let { "$it ms" } ?: "未收到"}")
-    appendLine("$rounds 轮请求   ·   $toolCalls 次工具调用   ·   跳过重复 $duplicates 次")
-    if (inputTokens != null) appendLine("输入 $inputTokens   ·   输出 $outputTokens tokens")
-    else appendLine("用量未完整上报，无法合计。")
-    appendLine(costLabel(costSource) + "   " + (cost?.money(currency) ?: "未知（需完整用量和模型单价）"))
-    for ((i, round) in traces.withIndex()) {
-        appendLine()
-        append("第 ${i+1} 轮   ·   模型 ${round.durationMs} ms")
-        if (!round.finished) append("   ·   未完成")
-        round.issue?.let { append("   ·   " + it.label) }
-        appendLine()
-        round.charge?.let { appendLine(costLabel(it.source) + "   " + it.amount.money(it.currency)) }
-        val u = round.usage
-        if (u != null) {
-            append("输入 ${u.input}   ·   输出 ${u.output}")
-            u.cachedInput?.let { append("   ·   输入中缓存命中 $it") }
-            appendLine()
-        } else appendLine("用量未上报")
-        for (tool in round.tools) {
-            appendLine("  ${tool.name}   ${tool.durationMs} ms" + if (!tool.succeeded) "   未完成" else "")
-        }
-    }
-    appendLine()
-    appendLine("首段从发送计时，包含模型返回的工具请求。")
-    append("自动计价，实际扣费以账单为准。可在更多菜单自定义单价。")
+private fun TaskMetrics.state() = when (outcome) {
+    "completed" -> "已回答"
+    "proposed" -> "已生成提案，未自动采纳"
+    "no_edits" -> "没有修改"
+    "round_limit" -> "轮次上限"
+    "context_limit" -> "上下文上限"
+    "no_progress" -> "检索重复"
+    "missing_references" -> "关联引用未处理"
+    "incomplete" -> "响应未完成"
+    "output_limit" -> "输出达到上限"
+    "invalid_response" -> "提案格式异常"
+    "invalid_proposal" -> "提案未通过校验"
+    "invalid_citation" -> "文件引用未核实"
+    "invalid_tool" -> "检索请求无效"
+    "request_error" -> "模型请求失败"
+    "cancelled" -> "已停止"
+    else -> "任务失败"
 }
 
-internal fun metricsButton(metrics: TaskMetrics, editing: Boolean) = JButton().apply {
-    val duration = String.format(Locale.ROOT, "%.1f s", metrics.durationMs / 1000.0)
-    text = "用量 · $duration" + (metrics.cost?.let { " · " + it.money(metrics.currency) } ?: "")
+private fun Long.countLabel() = String.format(Locale.US, "%,d", this)
+private fun Long.elapsedLabel() = if (this < 1000) "$this ms" else String.format(Locale.ROOT, "%.2f s", this / 1000.0)
+
+private val incoming = JBColor(0x356DD1, 0x669CF8)
+private val outgoing = JBColor(0x8653C5, 0xBC96F3)
+private val cached = JBColor(0x147864, 0x55C7AB)
+private val track = JBColor(0xDFE4EC, 0x454B54)
+private val secondary = JBColor(0x586373, 0xB2BAC5)
+
+private fun label(value: String, bold: Boolean = false, small: Boolean = false) = JLabel().apply {
+    putClientProperty("html.disable", true)
+    text = value
+    if (small) { font = JBFont.small(); foreground = secondary }
+    if (bold) font = font.deriveFont(Font.BOLD)
+}
+
+private fun pair(left: JComponent, right: JComponent) = JPanel(BorderLayout(JBUI.scale(12), 0)).apply {
+    isOpaque = false
+    add(left)
+    add(right, BorderLayout.EAST)
+}
+
+private fun Stack.distribution(title: String, detail: String, fraction: Double?, first: Color, last: Color,
+                               left: String, right: String) {
+    row(pair(label(title, bold = true), label(detail, small = true)), 18)
+    if (fraction != null) {
+        val bar = object : JPanel() {
+            override fun paintComponent(graphics: Graphics) {
+                val g = graphics.create() as Graphics2D
+                try {
+                    g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON)
+                    val split = (width * fraction).toInt().coerceIn(0, width)
+                    val gap = if (split in 1 until width) JBUI.scale(3) else 0
+                    g.color = first
+                    if (split > 0) g.fillRoundRect(0, 0, split, height, height, height)
+                    g.color = last
+                    if (width - split > gap) g.fillRoundRect(split + gap, 0, width - split - gap, height, height, height)
+                } finally { g.dispose() }
+            }
+        }
+        bar.isOpaque = false
+        bar.preferredSize = JBUI.size(1, 8)
+        bar.accessibleContext.accessibleName = "$title，$left，$right"
+        row(bar, 8)
+    }
+    fun key(text: String, color: Color) = label(text, small = true).apply {
+        if (fraction != null) icon = ColorIcon(JBUI.scale(8), color)
+        iconTextGap = JBUI.scale(6)
+    }
+    row(pair(key(left, first), key(right, last)), 6)
+}
+
+private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
+    val summary = Stack()
+    val cost = label(this.cost?.money(currency) ?: "费用未知", bold = true).apply {
+        font = font.deriveFont(font.size2D + JBUI.scale(9))
+    }
+    val source = label(costLabel(costSource), small = true)
+    val mode = if (editing) "编辑" else "问答"
+    val route = if (routed) "自动路由" else "手动选择"
+    summary.row(pair(label(model, bold = true).apply { toolTipText = model }, label("$mode  ·  $route", small = true)))
+    summary.row(pair(cost, label(state(), bold = true)), 12)
+    summary.row(pair(source, label("总耗时 ${durationMs.elapsedLabel()}   ·   首段 ${firstTokenMs?.elapsedLabel() ?: "未收到"}", small = true)), 2)
+    val total = if (inputTokens != null && outputTokens != null) inputTokens + outputTokens else null
+    summary.distribution("Token 用量", total?.let { "合计 ${it.countLabel()}" } ?: "未完整上报",
+        if (inputTokens != null && total != null && total > 0) inputTokens.toDouble() / total else null, incoming, outgoing,
+        "输入 ${inputTokens?.countLabel() ?: "未知"}", "输出 ${outputTokens?.countLabel() ?: "未知"}")
+    val hits = cachedInput
+    val rate = cacheFraction?.let { String.format(Locale.ROOT, "%.1f%%", it * 100) } ?: "未知"
+    summary.distribution("输入缓存命中率  $rate", cacheSavings?.let { "预计节省 ${it.money(currency)}" } ?: "节省金额未知",
+        cacheFraction, cached, track, "命中 ${hits?.countLabel() ?: "未知"}",
+        "未命中 ${if (hits != null && inputTokens != null) (inputTokens - hits).countLabel() else "未知"}")
+    val duplicatesLabel = if (duplicates == 0) "" else "  ·  跳过重复 $duplicates 次"
+    summary.row(JSeparator(), 18)
+    summary.row(pair(label("请求明细", bold = true), label("$rounds 轮  ·  $toolCalls 次工具调用$duplicatesLabel", small = true)), 14)
+    val list = Stack()
+    for ((i, round) in traces.withIndex()) {
+        val result = round.issue?.label ?: if (!round.finished) "未完成" else null
+        val line = label("第 ${i + 1} 轮    ${round.durationMs.elapsedLabel()}" + (result?.let { "  ·  $it" } ?: ""))
+        round.outputLimit?.let { line.toolTipText = "本轮输出上限 $it Token" }
+        list.row(pair(line, label(round.charge?.amount?.money(round.charge.currency) ?: "未知", bold = true)), 10)
+        val amount = round.usage?.let { u ->
+            "输入 ${u.input}   输出 ${u.output}" + (u.cachedInput?.let { "   命中 $it" } ?: "")
+        } ?: "用量未上报"
+        list.row(pair(label(amount, small = true), label("首段 ${round.firstTokenMs?.elapsedLabel() ?: "未收到"}", small = true)), 3)
+        for (tool in round.tools) {
+            val operation = label(tool.name + if (tool.succeeded) "" else "  ·  未完成", small = true)
+            operation.icon = AllIcons.Actions.ShowCode
+            list.row(pair(operation, label(tool.durationMs.elapsedLabel(), small = true)), 4)
+        }
+        if (i < traces.lastIndex) list.row(JSeparator(), 10)
+    }
+    val view = JBScrollPane(list).apply {
+        border = JBUI.Borders.empty()
+        horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
+        viewport.isOpaque = false
+        isOpaque = false
+        preferredSize = Dimension(JBUI.scale(444), list.preferredSize.height.coerceAtMost(JBUI.scale(166)))
+    }
+    val note = label("思考深度 ${effort.label}  ·  节省按读取价差估算，实际费用以账单为准。", small = true)
+    note.toolTipText = "命中仍占上下文。节省金额未扣除可能的缓存写入费。首段包含模型返回的工具请求。"
+    return JPanel(BorderLayout(0, JBUI.scale(4))).apply {
+        border = JBUI.Borders.empty(6, 6, 2, 6)
+        add(summary, BorderLayout.NORTH)
+        add(view)
+        note.border = JBUI.Borders.emptyTop(10)
+        add(note, BorderLayout.SOUTH)
+    }
+}
+
+internal fun metricsButton(metrics: TaskMetrics, editing: Boolean, model: String) = JButton().apply {
+    text = "用量 · " + metrics.durationMs.elapsedLabel() + (metrics.cost?.let { " · " + it.money(metrics.currency) } ?: "")
     accessibleContext.accessibleName = "任务用量与耗时"
-    toolTipText = "查看每轮请求、工具调用与费用，复制脱敏的 OpenTelemetry 记录"
+    toolTipText = "查看缓存命中率、预计节省、工具调用与费用，复制脱敏的 OpenTelemetry 记录"
     font = JBFont.small()
     foreground = UIUtil.getContextHelpForeground()
     isContentAreaFilled = false
     border = JBUI.Borders.empty(4, 6)
     addActionListener {
-        val textArea = JBTextArea(metrics.details()).apply {
-            isEditable = false
-            border = JBUI.Borders.empty(10)
-            caretPosition = 0
-        }
-        val panel = JBScrollPane(textArea).apply { preferredSize = JBUI.size(435, 330) }
-        val option = JOptionPane.showOptionDialog(this, panel, "任务用量与耗时", JOptionPane.DEFAULT_OPTION,
+        val option = JOptionPane.showOptionDialog(this, metrics.panel(model, editing), "任务用量与耗时", JOptionPane.DEFAULT_OPTION,
             JOptionPane.PLAIN_MESSAGE, null, arrayOf("关闭", "复制 OTLP JSON"), "关闭")
         if (option == 1) copyText(metrics.otlpJson(editing))
     }

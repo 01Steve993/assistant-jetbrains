@@ -21,6 +21,12 @@ enum class Effort(val label: String) {
         private val optional = listOf(DEFAULT, NONE, LOW, MEDIUM, HIGH)
         private val deepSeek = listOf(NONE, LOW, HIGH, MAX)
 
+        fun responsesLevels(model: String): List<Effort>? = when (model.replace(snapshot, "")) {
+            "gpt-5.2-pro", "gpt-5.4-pro", "gpt-5.5-pro" -> listOf(DEFAULT, MEDIUM, HIGH, XHIGH)
+            "gpt-5.3-codex" -> standard + XHIGH
+            else -> null
+        }
+
         // Chat Completions accepts fewer levels than Responses on some models.
         fun choices(backend: Backend, model: String): List<Effort> {
             if (backend == Backend.DEEPSEEK) return deepSeek
@@ -43,8 +49,13 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
                     val effort: Effort = if (backend == Backend.DEEPSEEK) Effort.NONE else Effort.DEFAULT) {
     val base = if (backend == Backend.DEEPSEEK) backend.base else address.trim().trimEnd('/')
     val officialOpenAI get() = backend == Backend.COMPATIBLE && base == Backend.COMPATIBLE.base
-    val efforts get() = if (backend == Backend.OPENROUTER && model.startsWith("openai/"))
-        Effort.choices(Backend.COMPATIBLE, model) else Effort.choices(backend, model)
+    val usesResponses get() = officialOpenAI && Effort.responsesLevels(model) != null
+    val codexResponses get() = usesResponses && model.startsWith("gpt-5.3-codex")
+    val efforts get() = when {
+        officialOpenAI -> Effort.responsesLevels(model) ?: Effort.choices(backend, model)
+        backend == Backend.OPENROUTER && model.startsWith("openai/") -> Effort.choices(Backend.COMPATIBLE, model)
+        else -> Effort.choices(backend, model)
+    }
     val fillEfforts get() = if (officialOpenAI) efforts.filterNot { it == Effort.DEFAULT } else emptyList()
     val requiresKey get() = backend == Backend.DEEPSEEK || backend == Backend.BAILIAN || backend == Backend.OPENROUTER || officialOpenAI
     val currency get() = if (backend == Backend.BAILIAN) "CNY" else "USD"
@@ -83,7 +94,11 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
                 require(chat) { "请独立配置支持前后缀的行内补全模型。" }
                 "/chat/completions"
             }
-            Backend.COMPATIBLE -> if (chat || officialOpenAI) "/chat/completions" else "/completions"
+            Backend.COMPATIBLE -> when {
+                usesResponses -> "/responses"
+                chat || officialOpenAI -> "/chat/completions"
+                else -> "/completions"
+            }
         }
         return URI(validatedBase() + path)
     }

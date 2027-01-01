@@ -1,0 +1,50 @@
+[
+  {
+    "mode": "offline",
+    "suiteVersion": "a1e235af54ce6b0235572233c8809a5255a50a2d628e1da423ea9afec0f98759",
+    "pluginSha256": "926db12c433c4256034073270ae7f82117c0ce6e7d20efa6677ac66efba7eb7a",
+    "ide": "PY-263.9005.85",
+    "maxRounds": 6,
+    "version": "before",
+    "task": "java-time",
+    "passed": false,
+    "outcome": "invalid_tool",
+    "issues": [
+      "TOOL_BATCH",
+      "TOOL_ARGUMENTS"
+    ],
+    "callsByRound": [
+      [],
+      []
+    ],
+    "checks": null
+  },
+  {
+    "mode": "offline",
+    "suiteVersion": "a1e235af54ce6b0235572233c8809a5255a50a2d628e1da423ea9afec0f98759",
+    "pluginSha256": "45e7b5f8e529f075befeaad7b1cd3eeab2671d65ec6d911e4651e2a4332a40d4",
+    "ide": "PY-263.9005.85",
+    "maxRounds": 6,
+    "version": "after",
+    "task": "java-time",
+    "passed": true,
+    "outcome": "proposed",
+    "issues": [
+      "TOOL_BATCH",
+      "TOOL_ARGUMENTS"
+    ],
+    "callsByRound": [
+      [],
+      [],
+      [
+        "read_file",
+        "search_code"
+      ],
+      []
+    ],
+    "checks": {
+      "behavior": true,
+      "missed": []
+    }
+  }
+]

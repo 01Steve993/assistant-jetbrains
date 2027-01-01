@@ -235,7 +235,8 @@ private fun compactLinks(spans: List<Span>, link: Regex?): List<Span> {
     }
 }
 
-internal fun Stack.question(project: Project, prompt: String, edit: Boolean, files: List<String>, jump: (String, Int) -> Unit) {
+internal fun Stack.question(project: Project, prompt: String, edit: Boolean, files: List<String>, jump: (String, Int) -> Unit,
+                            uploads: Int = 0) {
     val blocks = if ('|' in prompt && "---" in prompt) parseReply(prompt) else emptyList()
     val body = if (blocks.any { it is ReplyBlock.TableRow })
         ReplyView(project, files, jump).apply { show(blocks) }.panel
@@ -248,7 +249,8 @@ internal fun Stack.question(project: Project, prompt: String, edit: Boolean, fil
     }
     val bubble = RoundedPanel(12) { tint }.apply {
         border = JBUI.Borders.empty(8, 12, 9, 12)
-        add(JLabel(if (edit) "你 · 编辑" else "你").apply {
+        val author = if (edit) "你 · 编辑" else "你"
+        add(JLabel(if (uploads == 0) author else "$author · $uploads 个只读附件").apply {
             font = JBFont.label().asBold()
             foreground = JBColor(0x285CAC, 0xA9C9FF)
             border = JBUI.Borders.emptyBottom(4)

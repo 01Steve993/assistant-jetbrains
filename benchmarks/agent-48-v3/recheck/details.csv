@@ -1,0 +1,22 @@
+﻿phase,backend,model,effort,suite,case,trial,group,pricing,before_result,before_requests,before_tools,before_input,before_output,before_ms,before_usd,after_result,after_requests,after_tools,after_input,after_output,after_ms,after_usd,delta_usd,round_output_caps,issues
+first,openai,gpt-5.3-codex,low,java,atomic-stock,1,logic,reference,invalid_proposal,3,3,2579,1952,20661,0.031841250,passed,2,2,1766,1191,13814,0.019764500,-0.012076750,8192 / 8192,
+first,openai,gpt-5.3-codex,low,java,journal-reversal,1,logic,reference,invalid_proposal,2,2,1627,679,7449,0.012353250,passed,2,2,1738,694,8013,0.012757500,0.000404250,8192 / 8192,
+first,openai,gpt-5.3-codex,low,java,stable-cursor,1,logic,reference,compile_error,2,2,1616,442,5070,0.009016000,passed,2,2,1728,541,6257,0.010598000,0.001582000,8192 / 8192,
+first,openai,gpt-5.3-codex,medium,java,atomic-stock,1,logic,reference,invalid_proposal,3,3,2579,2026,23489,0.032877250,passed,2,2,1766,1254,12460,0.020646500,-0.012230750,16384 / 16384,
+first,openai,gpt-5.3-codex,high,java,atomic-stock,1,logic,reference,invalid_proposal,2,2,1653,2789,28945,0.041938750,passed,2,2,1766,2235,21296,0.034380500,-0.007558250,16384 / 16384,
+first,openai,gpt-5.3-codex,xhigh,java,atomic-stock,1,logic,reference,invalid_proposal,2,3,1722,5829,55033,0.084619500,passed,2,2,1766,4639,43055,0.068036500,-0.016583000,16384 / 16384,
+first,deepseek,deepseek-flash,none,base,test-ttl,1,test,reference,wrong_test,2,3,1593,119,1378,0.000141006,passed,2,3,1700,115,1203,0.000173472,0.000032466,8192 / 8192,
+first,deepseek,deepseek-flash,none,java,business-day,1,refactor,reference,wrong_files,2,4,1626,256,1193,0.000228156,passed,4,6,3916,460,2633,0.000430632,0.000202476,8192 / 8192 / 8192 / 8192,TOOL_ARGUMENTS
+first,deepseek,deepseek-flash,none,java,cent-allocation,1,logic,reference,compile_error,2,2,1606,455,1993,0.000344556,passed,2,2,1722,684,2907,0.000518172,0.000173616,8192 / 8192,
+first,deepseek,deepseek-flash,none,java,freight-migration,1,refactor,reference,no_proposal,2,1,1624,72,833,0.000117456,passed,2,4,1806,339,1287,0.000286140,0.000168684,8192 / 8192,
+first,deepseek,deepseek-flash,none,java,journal-reversal,1,logic,reference,compile_error,2,2,1566,296,1654,0.000243156,passed,2,2,1681,336,1478,0.000303222,0.000060066,8192 / 8192,
+first,deepseek,deepseek-flash,none,java,lane-eta,1,context,reference,compile_error,2,4,10984,282,1585,0.000273888,passed,2,2,11063,296,1305,0.000971514,0.000697626,8192 / 8192,
+first,deepseek,deepseek-flash,none,java,safety-stock,1,refactor,reference,invalid_proposal,2,3,1660,110,1087,0.000145656,invalid_proposal,2,4,1811,270,1583,0.000245490,0.000099834,8192 / 8192,PROPOSAL_REJECTED
+first,deepseek,deepseek-flash,none,java,stable-cursor,1,logic,reference,compile_error,2,2,1563,277,1290,0.000231306,passed,2,2,1679,417,1750,0.000351522,0.000120216,8192 / 8192,
+first,openrouter,moonshotai/kimi-k3.2-flash,default,base,email-and-handle,1,combined,reported,wrong_patch,2,5,1737,480,4530,0.000758412,passed,2,5,1858,1352,15887,0.002160984,0.001402572,8192 / 8192,
+first,openrouter,moonshotai/kimi-k3.2-flash,default,java,atomic-stock,1,logic,reported,invalid_proposal,3,3,2717,2545,16847,0.003511596,passed,2,2,1860,3908,23105,0.005209968,0.001698372,8192 / 8192,
+first,openrouter,z-ai/glm-5.4,default,java,atomic-stock,1,logic,reported,request_error,3,3,2460,4439,10724,0.022125640,passed,2,2,1689,4802,26224,0.008236260,-0.013889380,8192 / 8192,
+first,openrouter,z-ai/glm-5.4,default,java,cent-allocation,1,logic,reported,request_error,3,3,2477,4524,30019,0.019032160,passed,3,2,2617,13034,45213,0.058092840,0.039060680,8192 / 8192 / 16384,OUTPUT_LIMIT
+first,openrouter,z-ai/glm-5.4,default,java,journal-reversal,1,logic,reported,request_error,2,2,1542,4150,15999,0.017396280,passed,2,2,1655,5556,28279,0.021127760,0.003731480,8192 / 8192,
+first,openrouter,z-ai/glm-5.4,default,java,saturating-delay,1,logic,reported,test_failure,2,2,1505,2796,15433,0.011788510,passed,2,2,1613,4282,20209,0.020895120,0.009106610,8192 / 8192,
+followup,deepseek,deepseek-flash,none,java,safety-stock,1,refactor,reference,invalid_proposal,2,4,1811,270,1583,0.000245490,passed,2,4,1779,384,1752,0.000290274,0.000044784,8192 / 8192,

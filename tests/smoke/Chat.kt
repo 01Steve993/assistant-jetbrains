@@ -1,5 +1,6 @@
 package sandbox
 
+import com.intellij.ide.ui.LafManager
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileEditorManager
@@ -8,14 +9,21 @@ import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
 import dev.luke.assistant.ChatPanel
+import dev.luke.assistant.AUTO_MODEL
 import dev.luke.assistant.Effort
 import dev.luke.assistant.EffortPicker
 import dev.luke.assistant.settings
 import dev.luke.assistant.History
+import dev.luke.assistant.ModelInfo
+import dev.luke.assistant.ModelPicker
+import dev.luke.assistant.PriceFields
+import dev.luke.assistant.Settings
+import com.intellij.openapi.components.service
 import kotlinx.coroutines.*
 import java.awt.Component
 import java.awt.Container
 import java.awt.GraphicsEnvironment
+import java.awt.datatransfer.DataFlavor
 import java.io.File
 import javax.swing.*
 
@@ -251,5 +259,149 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
         check(targets(short) == paths)
         manager.openTextEditor(OpenFileDescriptor(project, original),true)
         report.appendText("PASS duplicate basenames keep separate context, navigation targets and restored links\n")
+        button("新建会话").doClick()
+        val root = File(project.basePath!!)
+        input.pasteAttachment(DataFlavor.javaFileListFlavor to listOf(File(root, "app/second.py"), File(root, "app/paste-image.png")))
+        input.pasteAttachment(DataFlavor.imageFlavor to screenshot(), DataFlavor.stringFlavor to "clipboard text")
+        withTimeout(6000) {
+            while (walk(panel).filterIsInstance<JButton>().none { it.accessibleContext.accessibleName == "移除 剪贴板图片 1" }) delay(30)
+        }
+        check(input.text.isEmpty())
+        if (!GraphicsEnvironment.isHeadless()) {
+            val window = JWindow().apply {
+                focusableWindowState = false
+                contentPane.add(panel)
+                isVisible = true
+            }
+            try {
+                for (width in listOf(320, 480)) {
+                    window.setSize(width, 680)
+                    delay(220)
+                    val picture = java.awt.image.BufferedImage(width, 680, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                    val graphics = picture.createGraphics()
+                    try { panel.paint(graphics) } finally { graphics.dispose() }
+                    javax.imageio.ImageIO.write(picture, "png", File(report.parentFile, "pasted-files-$width.png"))
+                }
+            } finally {
+                window.contentPane.remove(panel)
+                window.dispose()
+            }
+        }
+        request("Inspect pasted images")
+        check("Received two images" in shown()) { shown().takeLast(260) }
+        check(walk(panel).none { it is JButton && it.text?.contains("剪贴板图片") == true })
+        request("Check no image replay")
+        check("No image replay" in shown())
+        withTimeout(4000) { while (History(project).load().first().items.last().prompt != "Check no image replay") delay(50) }
+        val saved = History(project).load().first()
+        check(saved.items.first().uploads == 2 && "iVBOR" !in com.google.gson.Gson().toJson(saved))
+        report.appendText("PASS both images and file text sent through the sidebar, no image in subsequent question or history\n")
+        if (!GraphicsEnvironment.isHeadless()) {
+            val note = File(report.parentFile, "outside-sample.txt")
+            check(root.parentFile == note.parentFile && note.createNewFile())
+            note.writeText("read-only fixture 53")
+            fun pasteExternal(answer: Int) {
+                var handled = false
+                val timer = Timer(50) {
+                    val dialog = java.awt.Window.getWindows().filterIsInstance<JDialog>()
+                        .singleOrNull { it.isShowing && it.title == "添加项目外文件？" } ?: return@Timer
+                    val pane = walk(dialog).filterIsInstance<JOptionPane>().single()
+                    handled = walk(pane).filterIsInstance<JTextArea>().any { it.text == note.absolutePath }
+                    pane.value = if (handled) answer else JOptionPane.CANCEL_OPTION
+                }
+                timer.start()
+                try { input.pasteAttachment(DataFlavor.javaFileListFlavor to listOf(note)) }
+                finally { timer.stop() }
+                check(handled)
+            }
+            pasteExternal(JOptionPane.CANCEL_OPTION)
+            check(walk(panel).none { it is JLabel && it.text == note.name })
+            pasteExternal(JOptionPane.OK_OPTION)
+            withTimeout(4500) { while (walk(panel).none { it is JLabel && it.text == note.name }) delay(30) }
+            request("Check external text")
+            check("Read only received" in shown() && "read-only fixture 53" !in shown())
+            report.appendText("PASS external paste cancel and confirm, read-only text excerpt without absolute path\n")
+            val config = settings()
+            val panelWindow = JWindow().apply {
+                contentPane.add(panel)
+                setSize(400, 720)
+                isVisible = true
+            }
+            fun dialog(title: String, name: String, open: () -> Unit, inspect: (List<Component>) -> Unit) {
+                var handled = false
+                val timer = Timer(150) {
+                    val window = java.awt.Window.getWindows().filterIsInstance<JDialog>()
+                        .singleOrNull { it.isShowing && it.title == title } ?: return@Timer
+                    val controls = walk(window)
+                    val pane = controls.filterIsInstance<JOptionPane>().single()
+                    try {
+                        inspect(controls)
+                        val picture = java.awt.image.BufferedImage(window.width, window.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                        val g = picture.createGraphics()
+                        try { window.paint(g) } finally { g.dispose() }
+                        javax.imageio.ImageIO.write(picture, "png", File(report.parentFile, "$name.png"))
+                        handled = true
+                    } finally { pane.value = if (handled) JOptionPane.OK_OPTION else JOptionPane.CANCEL_OPTION }
+                }
+                timer.start()
+                try { open() } finally { timer.stop() }
+                check(handled) { "Missing dialog $title" }
+            }
+            try {
+                button("新建会话").doClick()
+                val picker = walk(panel).filterIsInstance<ModelPicker>().single()
+                val mini = "gpt-5.4-mini"
+                val main = config.target(true)
+                val options = listOf(ModelInfo(main.model), ModelInfo(mini))
+                service<Settings>().loadState(config.withPrice(main.copy(model = mini), PriceFields("1", "2", "0.5")))
+                delay(700)
+                picker.setChoices(options, main.model)
+                @Suppress("UNCHECKED_CAST")
+                val selector = walk(picker).filterIsInstance<JComboBox<*>>().single() as JComboBox<ModelInfo>
+                selector.selectedIndex = 0
+                check(settings().target(true).model == AUTO_MODEL)
+                request("Route small question")
+                check("Light model answered" in shown())
+                val vision = setOf("text", "image", "video")
+                val features = setOf("tools", "reasoning", "structured_outputs")
+                val catalog = listOf(
+                    ModelInfo("moonshotai/kimi-k3.2-flash", "MoonshotAI: Kimi K3.2 Flash", inputs = vision, parameters = features),
+                    ModelInfo("qwen/qwen4-35b-a3b", "Qwen: Qwen4 35B A3B", inputs = vision, parameters = features),
+                    ModelInfo("z-ai/glm-5.4", "Z.ai: GLM 5.4", inputs = vision, parameters = features),
+                    ModelInfo("qwen/qwen3.8-omni-flash", "Qwen: Qwen3.8 Omni Flash", inputs = vision + "audio", parameters = features),
+                    ModelInfo("qwen/qwen3-coder-next", "Qwen: Qwen3 Coder Next", inputs = setOf("text"), parameters = features - "reasoning")
+                )
+                val laf = LafManager.getInstance()
+                for (theme in listOf(checkNotNull(laf.defaultLightLaf), checkNotNull(laf.defaultDarkLaf))) {
+                    laf.setCurrentLookAndFeel(theme, false)
+                    laf.updateUI()
+                    SwingUtilities.updateComponentTreeUI(panelWindow)
+                    delay(150)
+                    val suffix = if (theme.isDark) "dark" else "light"
+                    dialog("任务用量与耗时", "cache-$suffix", { button("任务用量与耗时").doClick() }) { controls ->
+                        val detail = controls.filterIsInstance<JLabel>().joinToString { it.text.orEmpty() }
+                        check(listOf("20.0%", "0.00001", "自动路由", "未命中 80").all { it in detail }) { detail }
+                    }
+                    picker.setChoices(catalog, AUTO_MODEL, accountOnly = true)
+                    check(selector.itemCount == 6 && picker.acceptsImages == true)
+                    selector.showPopup()
+                    delay(150)
+                    val list = java.awt.Window.getWindows().filter { it.isShowing }.flatMap(::walk)
+                        .filterIsInstance<JList<*>>().first { it.isShowing && it.model.size == 6 &&
+                            it.model.getElementAt(0).toString() == "自动" }
+                    val picture = java.awt.image.BufferedImage(list.width, list.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                    val g = picture.createGraphics()
+                    try { list.paint(g) } finally { g.dispose(); selector.hidePopup() }
+                    javax.imageio.ImageIO.write(picture, "png", File(report.parentFile, "routing-$suffix.png"))
+                }
+                selector.selectedIndex = 1
+                check(settings().target(true).model == catalog.first().id)
+                check(settings().target(false) == config.target(false))
+                report.appendText("PASS Auto picker, manual switch, capability badges, cache and savings in both themes\n")
+            } finally {
+                panelWindow.dispose()
+                service<Settings>().loadState(config)
+            }
+        }
     } finally { Disposer.dispose(panel) }
 }

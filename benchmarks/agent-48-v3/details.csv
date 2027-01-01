@@ -1,0 +1,337 @@
+﻿题库,组别,题号,配置,判分,结束状态,耗时 ms,请求数,本地工具调用,输入 Token,缓存命中 Token,输出 Token,费用 USD,费用来源
+基础,locate,locate,Codex 低,通过,completed,4293,2,1,1055,0,196,0.00459025,reference
+基础,locate,locate,Codex 中,通过,completed,4304,2,1,1055,0,257,0.00544425,reference
+基础,locate,locate,Codex 高,通过,completed,9018,2,3,1100,0,515,0.009135,reference
+基础,locate,locate,Codex 超高,通过,completed,7755,2,1,1055,0,610,0.01038625,reference
+基础,locate,locate,DeepSeek Flash,通过,completed,869,2,1,995,640,37,0.00007737,reference
+基础,locate,locate,Kimi K3.2 Flash,通过,completed,4656,2,2,1167,128,358,0.000742068,reported
+基础,locate,locate,GLM 5.4,通过,completed,6859,2,2,1001,384,1096,0.00350808,reported
+基础,locate,email-sites,Codex 低,通过,completed,3247,2,2,1095,0,181,0.00445025,reference
+基础,locate,email-sites,Codex 中,通过,completed,3891,2,3,1159,0,260,0.00566825,reference
+基础,locate,email-sites,Codex 高,通过,completed,7764,2,3,1159,0,614,0.01062425,reference
+基础,locate,email-sites,Codex 超高,通过,completed,12563,2,1,1078,0,1125,0.0176365,reference
+基础,locate,email-sites,DeepSeek Flash,通过,completed,781,2,1,1020,640,43,0.00008472,reference
+基础,locate,email-sites,Kimi K3.2 Flash,通过,completed,4601,2,1,1178,128,555,0.000981768,reported
+基础,locate,email-sites,GLM 5.4,通过,completed,3339,2,2,1019,0,774,0.0036527,reported
+基础,locate,stock-sites,Codex 低,通过,completed,3134,2,3,1110,0,110,0.0034825,reference
+基础,locate,stock-sites,Codex 中,通过,completed,3551,2,3,1110,0,196,0.0046865,reference
+基础,locate,stock-sites,Codex 高,通过,completed,8493,2,3,1059,0,719,0.01191925,reference
+基础,locate,stock-sites,Codex 超高,通过,completed,14624,2,3,1059,0,1358,0.02086525,reference
+基础,locate,stock-sites,DeepSeek Flash,通过,completed,1246,3,1,1515,1024,49,0.000106122,reference
+基础,locate,stock-sites,Kimi K3.2 Flash,通过,completed,3774,2,2,1169,128,342,0.000723468,reported
+基础,locate,stock-sites,GLM 5.4,通过,completed,4537,2,3,1012,392,915,0.00342464,reported
+基础,locate,expiry-sites,Codex 低,通过,completed,2931,2,2,1077,0,163,0.00416675,reference
+基础,locate,expiry-sites,Codex 中,通过,completed,5321,2,1,1059,0,319,0.00631925,reference
+基础,locate,expiry-sites,Codex 高,通过,completed,5747,2,1,1059,0,478,0.00854525,reference
+基础,locate,expiry-sites,Codex 超高,通过,completed,8439,2,1,1059,0,770,0.01263325,reference
+基础,locate,expiry-sites,DeepSeek Flash,通过,completed,1370,2,1,1006,640,42,0.00008202,reference
+基础,locate,expiry-sites,Kimi K3.2 Flash,通过,completed,3278,2,1,1155,512,345,0.000609972,reported
+基础,locate,expiry-sites,GLM 5.4,通过,completed,5321,2,2,1001,384,823,0.00407128,reported
+基础,locate,cost-sites,Codex 低,通过,completed,3162,2,1,1077,0,184,0.00446075,reference
+基础,locate,cost-sites,Codex 中,通过,completed,4137,2,1,1077,0,271,0.00567875,reference
+基础,locate,cost-sites,Codex 高,通过,completed,4890,2,1,1077,0,358,0.00689675,reference
+基础,locate,cost-sites,Codex 超高,通过,completed,8174,2,1,1077,0,695,0.01161475,reference
+基础,locate,cost-sites,DeepSeek Flash,通过,completed,803,2,1,1015,640,37,0.00008037,reference
+基础,locate,cost-sites,Kimi K3.2 Flash,通过,completed,4009,2,1,1172,320,486,0.00084072,reported
+基础,locate,cost-sites,GLM 5.4,通过,completed,5503,2,3,1084,0,1119,0.0043877,reported
+基础,locate,cursor-sites,Codex 低,通过,completed,2717,2,4,1206,0,148,0.0041825,reference
+基础,locate,cursor-sites,Codex 中,通过,completed,4048,2,1,1074,0,256,0.0054635,reference
+基础,locate,cursor-sites,Codex 高,通过,completed,5618,2,1,1074,0,434,0.0079555,reference
+基础,locate,cursor-sites,Codex 超高,通过,completed,9270,2,1,1074,0,824,0.0134155,reference
+基础,locate,cursor-sites,DeepSeek Flash,通过,completed,930,2,1,1011,640,45,0.00008457,reference
+基础,locate,cursor-sites,Kimi K3.2 Flash,通过,completed,6036,2,2,1202,128,657,0.001111368,reported
+基础,locate,cursor-sites,GLM 5.4,通过,completed,5975,2,2,1028,0,465,0.00388236,reported
+基础,locate,retry-sites,Codex 低,通过,completed,2856,2,1,1051,0,157,0.00403725,reference
+基础,locate,retry-sites,Codex 中,通过,completed,5242,2,1,1051,0,305,0.00610925,reference
+基础,locate,retry-sites,Codex 高,通过,completed,5835,2,3,1105,0,470,0.00851375,reference
+基础,locate,retry-sites,Codex 超高,通过,completed,10201,2,1,1051,0,927,0.01481725,reference
+基础,locate,retry-sites,DeepSeek Flash,通过,completed,1062,2,1,989,640,36,0.00007587,reference
+基础,locate,retry-sites,Kimi K3.2 Flash,通过,completed,7152,2,2,1167,960,450,0.00060786,reported
+基础,locate,retry-sites,GLM 5.4,通过,completed,8744,3,3,1504,0,897,0.00544006,reported
+基础,locate,port-sites,Codex 低,通过,completed,3190,2,1,1041,0,192,0.00450975,reference
+基础,locate,port-sites,Codex 中,通过,completed,4140,2,2,1050,0,211,0.0047915,reference
+基础,locate,port-sites,Codex 高,通过,completed,5694,2,1,1041,0,453,0.00816375,reference
+基础,locate,port-sites,Codex 超高,通过,completed,7902,2,1,1041,0,755,0.01239175,reference
+基础,locate,port-sites,DeepSeek Flash,通过,completed,868,2,1,973,512,42,0.000095886,reference
+基础,locate,port-sites,Kimi K3.2 Flash,通过,completed,3637,2,2,1158,896,347,0.000500376,reported
+基础,locate,port-sites,GLM 5.4,通过,completed,5360,2,3,1009,0,738,0.00331734,reported
+基础,rename,rename,Codex 低,通过,proposed,4684,2,3,1521,0,264,0.00635775,reference
+基础,rename,rename,Codex 中,通过,proposed,4489,2,3,1521,0,291,0.00673575,reference
+基础,rename,rename,Codex 高,通过,proposed,8641,2,3,1521,0,902,0.01528975,reference
+基础,rename,rename,Codex 超高,通过,proposed,15132,2,3,1521,0,1544,0.02427775,reference
+基础,rename,rename,DeepSeek Flash,通过,proposed,1709,2,3,1477,1152,186,0.000163806,reference
+基础,rename,rename,Kimi K3.2 Flash,通过,proposed,4407,2,3,1617,320,593,0.00110262,reported
+基础,rename,rename,GLM 5.4,通过,proposed,5493,2,3,1447,1216,761,0.00263224,reported
+基础,rename,rename-email,Codex 低,通过,proposed,4398,2,4,1583,0,304,0.00702625,reference
+基础,rename,rename-email,Codex 中,通过,proposed,4348,2,4,1583,0,383,0.00813225,reference
+基础,rename,rename-email,Codex 高,通过,proposed,8584,2,4,1583,0,802,0.01399825,reference
+基础,rename,rename-email,Codex 超高,通过,proposed,17752,2,4,1583,0,1797,0.02792825,reference
+基础,rename,rename-email,DeepSeek Flash,通过,proposed,1781,2,4,1542,1152,231,0.000200556,reference
+基础,rename,rename-email,Kimi K3.2 Flash,通过,proposed,5176,2,4,1678,128,722,0.001332168,reported
+基础,rename,rename-email,GLM 5.4,通过,proposed,21820,2,4,1508,1039,3141,0.013170974,reported
+基础,rename,rename-availability,Codex 低,通过,proposed,4223,2,3,1549,0,253,0.00625275,reference
+基础,rename,rename-availability,Codex 中,通过,proposed,4741,2,3,1549,0,315,0.00712075,reference
+基础,rename,rename-availability,Codex 高,通过,proposed,7679,2,3,1549,0,717,0.01274875,reference
+基础,rename,rename-availability,Codex 超高,通过,proposed,14392,2,3,1549,0,1500,0.02371075,reference
+基础,rename,rename-availability,DeepSeek Flash,通过,proposed,1632,2,3,1505,1152,190,0.000170406,reference
+基础,rename,rename-availability,Kimi K3.2 Flash,通过,proposed,5505,2,3,1647,896,788,0.001176276,reported
+基础,rename,rename-availability,GLM 5.4,通过,proposed,5488,2,3,1475,0,1440,0.00806,reported
+基础,rename,rename-expiry,Codex 低,通过,proposed,4110,2,3,1549,0,286,0.00671475,reference
+基础,rename,rename-expiry,Codex 中,通过,proposed,5427,2,3,1549,0,409,0.00843675,reference
+基础,rename,rename-expiry,Codex 高,通过,proposed,7381,2,3,1549,0,715,0.01272075,reference
+基础,rename,rename-expiry,Codex 超高,通过,proposed,14013,2,3,1549,0,1435,0.02280075,reference
+基础,rename,rename-expiry,DeepSeek Flash,通过,proposed,1749,2,3,1505,1152,182,0.000165606,reference
+基础,rename,rename-expiry,Kimi K3.2 Flash,通过,proposed,5159,2,3,1644,512,823,0.001330272,reported
+基础,rename,rename-expiry,GLM 5.4,通过,proposed,7641,2,3,1475,1216,1432,0.005645206,reported
+基础,rename,rename-cursor,Codex 低,通过,proposed,4030,2,3,1604,0,293,0.006909,reference
+基础,rename,rename-cursor,Codex 中,通过,proposed,5271,2,3,1604,0,426,0.008771,reference
+基础,rename,rename-cursor,Codex 高,通过,proposed,5432,2,3,1604,0,500,0.009807,reference
+基础,rename,rename-cursor,Codex 超高,通过,proposed,12448,2,3,1604,0,1366,0.021931,reference
+基础,rename,rename-cursor,DeepSeek Flash,通过,proposed,1220,2,3,1559,1152,196,0.000182106,reference
+基础,rename,rename-cursor,Kimi K3.2 Flash,通过,proposed,4148,2,3,1699,1152,523,0.000798612,reported
+基础,rename,rename-cursor,GLM 5.4,通过,proposed,10685,3,3,2365,896,2864,0.010181,reported
+基础,rename,rename-port,Codex 低,通过,proposed,3274,2,3,1566,0,237,0.0060585,reference
+基础,rename,rename-port,Codex 中,通过,proposed,5488,2,3,1566,0,449,0.0090265,reference
+基础,rename,rename-port,Codex 高,通过,proposed,10200,2,3,1566,0,953,0.0160825,reference
+基础,rename,rename-port,Codex 超高,通过,proposed,13608,2,3,1566,0,1443,0.0229425,reference
+基础,rename,rename-port,DeepSeek Flash,通过,proposed,1137,2,3,1512,1152,123,0.000131256,reference
+基础,rename,rename-port,Kimi K3.2 Flash,通过,proposed,3972,2,3,1660,512,472,0.000913872,reported
+基础,rename,rename-port,GLM 5.4,通过,proposed,4342,2,3,1491,0,1014,0.006549,reported
+基础,fix,boundary,Codex 低,通过,proposed,3023,2,3,1519,0,171,0.00505225,reference
+基础,fix,boundary,Codex 中,通过,proposed,3174,2,3,1519,0,213,0.00564025,reference
+基础,fix,boundary,Codex 高,通过,proposed,4772,2,3,1519,0,430,0.00867825,reference
+基础,fix,boundary,Codex 超高,通过,proposed,8034,2,3,1519,0,824,0.01419425,reference
+基础,fix,boundary,DeepSeek Flash,通过,proposed,1632,2,3,1471,1152,99,0.000110706,reference
+基础,fix,boundary,Kimi K3.2 Flash,通过,proposed,2830,2,3,1615,768,320,0.000642708,reported
+基础,fix,boundary,GLM 5.4,通过,proposed,3680,2,3,1443,576,701,0.00353932,reported
+基础,fix,email-case,Codex 低,通过,proposed,3128,2,4,1587,0,159,0.00500325,reference
+基础,fix,email-case,Codex 中,通过,proposed,3845,2,4,1587,0,274,0.00661325,reference
+基础,fix,email-case,Codex 高,通过,proposed,4095,2,4,1587,0,347,0.00763525,reference
+基础,fix,email-case,Codex 超高,通过,proposed,8515,2,4,1587,0,822,0.01428525,reference
+基础,fix,email-case,DeepSeek Flash,通过,proposed,949,2,4,1542,1152,78,0.000108756,reference
+基础,fix,email-case,Kimi K3.2 Flash,通过,proposed,3284,2,4,1678,768,363,0.000713208,reported
+基础,fix,email-case,GLM 5.4,通过,proposed,4837,2,4,1506,640,811,0.00251796,reported
+基础,fix,handle-length,Codex 低,通过,proposed,2793,2,3,1551,0,147,0.00477225,reference
+基础,fix,handle-length,Codex 中,通过,proposed,3891,2,3,1551,0,290,0.00677425,reference
+基础,fix,handle-length,Codex 高,通过,proposed,5412,2,3,1551,0,424,0.00865025,reference
+基础,fix,handle-length,Codex 超高,通过,proposed,8179,2,3,1551,0,844,0.01453025,reference
+基础,fix,handle-length,DeepSeek Flash,通过,proposed,1412,2,3,1503,1152,86,0.000107706,reference
+基础,fix,handle-length,Kimi K3.2 Flash,通过,proposed,3184,2,3,1642,128,292,0.000805368,reported
+基础,fix,handle-length,GLM 5.4,通过,proposed,4656,2,3,1468,384,881,0.00353296,reported
+基础,fix,login-limit,Codex 低,通过,proposed,4080,2,3,1537,0,260,0.00632975,reference
+基础,fix,login-limit,Codex 中,通过,proposed,4102,2,3,1537,0,302,0.00691775,reference
+基础,fix,login-limit,Codex 高,通过,proposed,5615,2,3,1537,0,473,0.00931175,reference
+基础,fix,login-limit,Codex 超高,通过,proposed,9433,2,3,1537,0,909,0.01541575,reference
+基础,fix,login-limit,DeepSeek Flash,通过,proposed,1323,2,3,1490,1152,78,0.000100956,reference
+基础,fix,login-limit,Kimi K3.2 Flash,通过,proposed,3733,2,3,1628,768,413,0.000758208,reported
+基础,fix,login-limit,GLM 5.4,通过,proposed,3176,2,3,1457,576,657,0.00427396,reported
+基础,fix,reserved-stock,Codex 低,通过,proposed,2713,2,3,1563,0,155,0.00490525,reference
+基础,fix,reserved-stock,Codex 中,通过,proposed,5152,2,3,1563,0,449,0.00902125,reference
+基础,fix,reserved-stock,Codex 高,通过,proposed,11057,2,3,1563,0,670,0.01211525,reference
+基础,fix,reserved-stock,Codex 超高,通过,proposed,9993,2,3,1563,0,1063,0.01761725,reference
+基础,fix,reserved-stock,DeepSeek Flash,通过,proposed,1203,2,3,1511,1152,88,0.000110106,reference
+基础,fix,reserved-stock,Kimi K3.2 Flash,通过,proposed,3776,2,3,1657,768,429,0.000786108,reported
+基础,fix,reserved-stock,GLM 5.4,通过,proposed,4651,2,3,1485,1088,1010,0.00367276,reported
+基础,fix,low-stock,Codex 低,通过,proposed,3232,2,3,1566,0,138,0.0046725,reference
+基础,fix,low-stock,Codex 中,通过,proposed,4996,2,3,1566,0,310,0.0070805,reference
+基础,fix,low-stock,Codex 高,通过,proposed,5318,2,3,1566,0,398,0.0083125,reference
+基础,fix,low-stock,Codex 超高,通过,proposed,7679,2,3,1566,0,791,0.0138145,reference
+基础,fix,low-stock,DeepSeek Flash,通过,proposed,1126,2,3,1527,1152,74,0.000104106,reference
+基础,fix,low-stock,Kimi K3.2 Flash,通过,proposed,3453,2,3,1668,768,376,0.000725808,reported
+基础,fix,low-stock,GLM 5.4,通过,proposed,5357,2,3,1492,1024,931,0.0024804,reported
+基础,fix,subtotal,Codex 低,通过,proposed,2746,2,3,1546,0,122,0.0044135,reference
+基础,fix,subtotal,Codex 中,通过,proposed,3231,2,3,1546,0,219,0.0057715,reference
+基础,fix,subtotal,Codex 高,通过,proposed,5411,2,3,1546,0,412,0.0084735,reference
+基础,fix,subtotal,Codex 超高,通过,proposed,8373,2,3,1546,0,758,0.0133175,reference
+基础,fix,subtotal,DeepSeek Flash,通过,proposed,849,2,3,1494,1152,81,0.000103356,reference
+基础,fix,subtotal,Kimi K3.2 Flash,通过,proposed,3489,2,3,1640,768,378,0.000719808,reported
+基础,fix,subtotal,GLM 5.4,通过,proposed,5119,2,3,1466,1152,909,0.00211918,reported
+基础,fix,expired,Codex 低,通过,proposed,3672,2,3,1547,0,156,0.00489125,reference
+基础,fix,expired,Codex 中,通过,proposed,2870,2,3,1547,0,188,0.00533925,reference
+基础,fix,expired,Codex 高,通过,proposed,5363,2,3,1547,0,431,0.00874125,reference
+基础,fix,expired,Codex 超高,通过,proposed,11022,2,3,1547,0,751,0.01322125,reference
+基础,fix,expired,DeepSeek Flash,通过,proposed,1178,2,3,1495,1152,72,0.000098106,reference
+基础,fix,expired,Kimi K3.2 Flash,通过,proposed,3599,2,3,1636,1216,424,0.000642096,reported
+基础,fix,expired,GLM 5.4,通过,proposed,4976,2,3,1463,0,645,0.0037288,reported
+基础,fix,seconds,Codex 低,通过,proposed,2236,2,3,1546,0,122,0.0044135,reference
+基础,fix,seconds,Codex 中,通过,proposed,3473,2,3,1546,0,221,0.0057995,reference
+基础,fix,seconds,Codex 高,通过,proposed,5027,2,3,1546,0,417,0.0085435,reference
+基础,fix,seconds,Codex 超高,通过,proposed,7318,2,3,1546,0,661,0.0119595,reference
+基础,fix,seconds,DeepSeek Flash,通过,proposed,1221,2,3,1502,1152,82,0.000105156,reference
+基础,fix,seconds,Kimi K3.2 Flash,通过,proposed,4049,2,3,1636,768,401,0.000746208,reported
+基础,fix,seconds,GLM 5.4,通过,proposed,4192,2,3,1466,640,566,0.00250284,reported
+基础,fix,free-limit,Codex 低,通过,proposed,4063,2,3,1611,0,165,0.00512925,reference
+基础,fix,free-limit,Codex 中,通过,proposed,2916,2,3,1611,0,197,0.00557725,reference
+基础,fix,free-limit,Codex 高,通过,proposed,6392,2,3,1611,0,543,0.01042125,reference
+基础,fix,free-limit,Codex 超高,通过,proposed,8414,2,3,1611,0,831,0.01445325,reference
+基础,fix,free-limit,DeepSeek Flash,通过,proposed,1103,2,3,1557,1152,89,0.000117606,reference
+基础,fix,free-limit,Kimi K3.2 Flash,通过,proposed,3260,2,3,1698,512,430,0.000874872,reported
+基础,fix,free-limit,GLM 5.4,通过,proposed,3662,2,3,1526,1152,732,0.00187322,reported
+基础,fix,pagination,Codex 低,通过,proposed,3008,2,3,1608,0,172,0.005222,reference
+基础,fix,pagination,Codex 中,通过,proposed,3173,2,3,1608,0,172,0.005222,reference
+基础,fix,pagination,Codex 高,通过,proposed,5408,2,3,1608,0,472,0.009422,reference
+基础,fix,pagination,Codex 超高,通过,proposed,10193,2,3,1608,0,1000,0.016814,reference
+基础,fix,pagination,DeepSeek Flash,通过,proposed,1067,2,3,1557,1152,96,0.000121806,reference
+基础,fix,pagination,Kimi K3.2 Flash,通过,proposed,3279,2,3,1701,1216,394,0.000625596,reported
+基础,fix,pagination,GLM 5.4,通过,proposed,3523,2,3,1527,576,465,0.00310083,reported
+基础,fix,retry-count,Codex 低,通过,proposed,3022,2,3,1587,0,171,0.00517125,reference
+基础,fix,retry-count,Codex 中,通过,proposed,3531,2,3,1587,0,214,0.00577325,reference
+基础,fix,retry-count,Codex 高,通过,proposed,7796,2,3,1587,0,499,0.00976325,reference
+基础,fix,retry-count,Codex 超高,通过,proposed,8562,2,3,1587,0,891,0.01525125,reference
+基础,fix,retry-count,DeepSeek Flash,通过,proposed,1172,2,3,1536,1152,96,0.000118656,reference
+基础,fix,retry-count,Kimi K3.2 Flash,通过,proposed,3452,2,3,1676,1152,380,0.000620112,reported
+基础,fix,retry-count,GLM 5.4,通过,proposed,5914,2,3,1509,1152,958,0.00361628,reported
+基础,fix,milliseconds,Codex 低,通过,proposed,2914,2,3,1610,0,130,0.0046375,reference
+基础,fix,milliseconds,Codex 中,通过,proposed,3405,2,3,1610,0,232,0.0060655,reference
+基础,fix,milliseconds,Codex 高,通过,proposed,5514,2,3,1610,0,413,0.0085995,reference
+基础,fix,milliseconds,Codex 超高,通过,proposed,10813,2,3,1610,0,956,0.0162015,reference
+基础,fix,milliseconds,DeepSeek Flash,通过,proposed,1622,2,3,1554,1152,78,0.000110556,reference
+基础,fix,milliseconds,Kimi K3.2 Flash,通过,proposed,3482,2,3,1695,768,489,0.000869508,reported
+基础,fix,milliseconds,GLM 5.4,通过,proposed,4058,2,3,1531,576,792,0.00340589,reported
+基础,fix,last-port,Codex 低,通过,proposed,2875,2,3,1572,0,155,0.004921,reference
+基础,fix,last-port,Codex 中,通过,proposed,3626,2,3,1572,0,253,0.006293,reference
+基础,fix,last-port,Codex 高,通过,proposed,5940,2,3,1572,0,492,0.009639,reference
+基础,fix,last-port,Codex 超高,通过,proposed,9933,2,3,1572,0,993,0.016653,reference
+基础,fix,last-port,DeepSeek Flash,通过,proposed,1330,2,3,1514,1152,84,0.000108156,reference
+基础,fix,last-port,Kimi K3.2 Flash,通过,proposed,4883,2,3,1662,1152,462,0.000714312,reported
+基础,fix,last-port,GLM 5.4,通过,proposed,8127,2,3,1493,576,538,0.00336172,reported
+基础,test,test,Codex 低,通过,proposed,3742,2,3,1589,0,267,0.00651875,reference
+基础,test,test,Codex 中,通过,proposed,5655,2,4,1647,0,414,0.00867825,reference
+基础,test,test,Codex 高,通过,proposed,7549,2,3,1589,0,657,0.01197875,reference
+基础,test,test,Codex 超高,通过,proposed,16722,2,3,1589,0,1752,0.02730875,reference
+基础,test,test,DeepSeek Flash,通过,proposed,925,2,3,1561,1152,102,0.000126006,reference
+基础,test,test,Kimi K3.2 Flash,通过,proposed,7059,2,3,1699,1216,783,0.001091796,reported
+基础,test,test,GLM 5.4,通过,proposed,13362,2,3,1523,704,3534,0.01470806,reported
+基础,test,test-login,Codex 低,通过,proposed,3581,2,3,1605,0,211,0.00576275,reference
+基础,test,test-login,Codex 中,通过,proposed,4562,2,3,1605,0,288,0.00684075,reference
+基础,test,test-login,Codex 高,通过,proposed,7270,2,3,1605,0,671,0.01220275,reference
+基础,test,test-login,Codex 超高,通过,proposed,14151,2,3,1605,0,1510,0.02394875,reference
+基础,test,test-login,DeepSeek Flash,通过,proposed,924,2,3,1576,1152,106,0.000130656,reference
+基础,test,test-login,Kimi K3.2 Flash,通过,proposed,4480,2,3,1712,1216,547,0.000812496,reported
+基础,test,test-login,GLM 5.4,通过,proposed,4582,2,3,1537,576,795,0.00380894,reported
+基础,test,test-restock,Codex 低,通过,proposed,3845,2,3,1640,0,266,0.006594,reference
+基础,test,test-restock,Codex 中,通过,proposed,4744,2,3,1640,0,330,0.00749,reference
+基础,test,test-restock,Codex 高,通过,proposed,6926,2,3,1640,0,718,0.012922,reference
+基础,test,test-restock,Codex 超高,通过,proposed,11772,2,3,1640,0,1263,0.020552,reference
+基础,test,test-restock,DeepSeek Flash,通过,proposed,1037,2,3,1617,1152,111,0.000139806,reference
+基础,test,test-restock,Kimi K3.2 Flash,通过,proposed,4890,2,3,1750,1280,684,0.00096948,reported
+基础,test,test-restock,GLM 5.4,通过,proposed,5360,2,3,1577,1088,1145,0.00540616,reported
+基础,test,test-ttl,Codex 低,通过,proposed,3988,2,3,1627,0,258,0.00645925,reference
+基础,test,test-ttl,Codex 中,通过,proposed,3922,2,3,1627,0,282,0.00679525,reference
+基础,test,test-ttl,Codex 高,通过,proposed,6578,2,3,1627,0,679,0.01235325,reference
+基础,test,test-ttl,Codex 超高,通过,proposed,12094,2,3,1627,0,1285,0.02083725,reference
+基础,test,test-ttl,DeepSeek Flash,测试内容不符,proposed,1378,2,3,1593,1152,119,0.000141006,reference
+基础,test,test-ttl,Kimi K3.2 Flash,通过,proposed,5285,2,3,1734,1472,810,0.001059432,reported
+基础,test,test-ttl,GLM 5.4,通过,proposed,7934,2,3,1561,576,1311,0.0063078,reported
+基础,path,rename-module,Codex 低,通过,proposed,3899,2,4,1500,0,273,0.006447,reference
+基础,path,rename-module,Codex 中,通过,proposed,5097,2,4,1500,0,433,0.008687,reference
+基础,path,rename-module,Codex 高,通过,proposed,10259,2,4,1500,0,977,0.016303,reference
+基础,path,rename-module,Codex 超高,通过,proposed,14349,2,4,1500,0,1435,0.022715,reference
+基础,path,rename-module,DeepSeek Flash,通过,proposed,1031,2,4,1453,1024,121,0.000140022,reference
+基础,path,rename-module,Kimi K3.2 Flash,通过,proposed,5667,2,5,1609,1216,738,0.001010796,reported
+基础,path,rename-module,GLM 5.4,通过,proposed,15277,2,5,1439,1216,3522,0.01207192,reported
+基础,path,move-module,Codex 低,通过,proposed,4338,2,4,1501,0,310,0.00696675,reference
+基础,path,move-module,Codex 中,通过,proposed,4024,2,4,1501,0,293,0.00672875,reference
+基础,path,move-module,Codex 高,通过,proposed,7330,2,4,1501,0,711,0.01258075,reference
+基础,path,move-module,Codex 超高,通过,proposed,18487,2,4,1501,0,1837,0.02834475,reference
+基础,path,move-module,DeepSeek Flash,通过,proposed,1005,2,4,1454,1024,111,0.000134172,reference
+基础,path,move-module,Kimi K3.2 Flash,通过,proposed,5409,2,4,1602,1408,667,0.000867048,reported
+基础,path,move-module,GLM 5.4,通过,proposed,26079,2,5,1487,1152,1853,0.005566986,reported
+基础,combined,email-and-handle,Codex 低,通过,proposed,3535,2,5,1631,0,255,0.00642425,reference
+基础,combined,email-and-handle,Codex 中,通过,proposed,5224,2,5,1631,0,388,0.00828625,reference
+基础,combined,email-and-handle,Codex 高,通过,proposed,8447,2,5,1631,0,751,0.01336825,reference
+基础,combined,email-and-handle,Codex 超高,通过,proposed,12642,2,5,1631,0,1176,0.01931825,reference
+基础,combined,email-and-handle,DeepSeek Flash,通过,proposed,978,2,5,1612,1280,155,0.00014664,reference
+基础,combined,email-and-handle,Kimi K3.2 Flash,补丁不符,proposed,4530,2,5,1737,1152,480,0.000758412,reported
+基础,combined,email-and-handle,GLM 5.4,通过,proposed,4080,2,5,1566,576,661,0.00493936,reported
+基础,combined,retry-policy,Codex 低,通过,proposed,5798,2,3,1587,0,448,0.00904925,reference
+基础,combined,retry-policy,Codex 中,通过,proposed,5584,2,3,1587,0,467,0.00931525,reference
+基础,combined,retry-policy,Codex 高,通过,proposed,10674,2,3,1587,0,896,0.01532125,reference
+基础,combined,retry-policy,Codex 超高,通过,proposed,18655,2,3,1587,0,1961,0.03023125,reference
+基础,combined,retry-policy,DeepSeek Flash,通过,proposed,1020,2,3,1546,1152,173,0.000166356,reference
+基础,combined,retry-policy,Kimi K3.2 Flash,通过,proposed,5156,2,3,1684,768,665,0.001077408,reported
+基础,combined,retry-policy,GLM 5.4,通过,proposed,14365,2,3,1515,576,3091,0.01304455,reported
+工程,logic,billing-anchor,Codex 低,通过,proposed,6367,2,2,1584,0,439,0.008918,reference
+工程,logic,billing-anchor,Codex 中,通过,proposed,5291,2,2,1584,0,403,0.008414,reference
+工程,logic,billing-anchor,Codex 高,通过,proposed,8956,2,2,1584,0,794,0.013888,reference
+工程,logic,billing-anchor,Codex 超高,通过,proposed,14979,2,2,1584,0,1648,0.025844,reference
+工程,logic,billing-anchor,DeepSeek Flash,通过,proposed,1455,2,2,1518,1152,258,0.000213156,reference
+工程,logic,billing-anchor,Kimi K3.2 Flash,通过,proposed,13297,2,2,1670,576,1281,0.001868856,reported
+工程,logic,billing-anchor,GLM 5.4,通过,proposed,10826,2,3,1527,576,2126,0.00575772,reported
+工程,logic,atomic-stock,Codex 低,提案校验失败,invalid_proposal,20661,3,3,2579,0,1952,0.03184125,reference
+工程,logic,atomic-stock,Codex 中,提案校验失败,invalid_proposal,23489,3,3,2579,0,2026,0.03287725,reference
+工程,logic,atomic-stock,Codex 高,提案校验失败,invalid_proposal,28945,2,2,1653,0,2789,0.04193875,reference
+工程,logic,atomic-stock,Codex 超高,提案校验失败,invalid_proposal,55033,2,3,1722,0,5829,0.0846195,reference
+工程,logic,atomic-stock,DeepSeek Flash,通过,proposed,2280,2,2,1598,1152,467,0.000350556,reference
+工程,logic,atomic-stock,Kimi K3.2 Flash,提案校验失败,invalid_proposal,16847,3,3,2717,1216,2545,0.003511596,reported
+工程,logic,atomic-stock,GLM 5.4,请求异常,request_error,10724,3,3,2460,576,4439,0.02212564,reported
+工程,logic,cent-allocation,Codex 低,通过,proposed,15940,3,3,2606,0,1352,0.0234885,reference
+工程,logic,cent-allocation,Codex 中,通过,proposed,28877,3,3,2606,0,2586,0.0407645,reference
+工程,logic,cent-allocation,Codex 高,通过,proposed,37828,3,3,2606,0,3683,0.0561225,reference
+工程,logic,cent-allocation,Codex 超高,通过,proposed,50864,3,3,2606,0,5498,0.0815325,reference
+工程,logic,cent-allocation,DeepSeek Flash,编译失败,proposed,1993,2,2,1606,1152,455,0.000344556,reference
+工程,logic,cent-allocation,Kimi K3.2 Flash,通过,proposed,27578,3,3,2718,1472,4666,0.005981832,reported
+工程,logic,cent-allocation,GLM 5.4,请求异常,request_error,30019,3,3,2477,1280,4524,0.01903216,reported
+工程,logic,stable-cursor,Codex 低,编译失败,proposed,5070,2,2,1616,0,442,0.009016,reference
+工程,logic,stable-cursor,Codex 中,通过,proposed,8355,2,2,1616,0,787,0.013846,reference
+工程,logic,stable-cursor,Codex 高,通过,proposed,13910,2,2,1616,0,1393,0.02233,reference
+工程,logic,stable-cursor,Codex 超高,通过,proposed,23564,2,2,1616,0,2544,0.038444,reference
+工程,logic,stable-cursor,DeepSeek Flash,编译失败,proposed,1290,2,2,1563,1152,277,0.000231306,reference
+工程,logic,stable-cursor,Kimi K3.2 Flash,通过,proposed,11210,2,2,1711,1216,1937,0.002480196,reported
+工程,logic,stable-cursor,GLM 5.4,通过,proposed,9451,2,2,1543,1152,2670,0.01140264,reported
+工程,logic,saturating-delay,Codex 低,通过,proposed,13608,2,2,1577,0,1154,0.01891575,reference
+工程,logic,saturating-delay,Codex 中,通过,proposed,14193,2,2,1577,0,1238,0.02009175,reference
+工程,logic,saturating-delay,Codex 高,通过,proposed,26614,2,2,1577,0,2470,0.03733975,reference
+工程,logic,saturating-delay,Codex 超高,通过,proposed,26522,2,2,1577,0,2835,0.04244975,reference
+工程,logic,saturating-delay,DeepSeek Flash,通过,proposed,1365,2,2,1524,1152,239,0.000202656,reference
+工程,logic,saturating-delay,Kimi K3.2 Flash,通过,proposed,19103,2,2,1673,768,3508,0.004485708,reported
+工程,logic,saturating-delay,GLM 5.4,测试失败,proposed,15433,2,2,1505,576,2796,0.01178851,reported
+工程,logic,journal-reversal,Codex 低,提案校验失败,invalid_proposal,7449,2,2,1627,0,679,0.01235325,reference
+工程,logic,journal-reversal,Codex 中,通过,proposed,9352,2,2,1627,0,847,0.01470525,reference
+工程,logic,journal-reversal,Codex 高,通过,proposed,15335,2,2,1627,0,1516,0.02407125,reference
+工程,logic,journal-reversal,Codex 超高,通过,proposed,37197,2,2,1627,0,3974,0.05848325,reference
+工程,logic,journal-reversal,DeepSeek Flash,编译失败,proposed,1654,2,2,1566,1152,296,0.000243156,reference
+工程,logic,journal-reversal,Kimi K3.2 Flash,通过,proposed,18755,3,4,2673,1472,3175,0.004179132,reported
+工程,logic,journal-reversal,GLM 5.4,请求异常,request_error,15999,2,2,1542,1152,4150,0.01739628,reported
+工程,refactor,freight-migration,Codex 低,通过,proposed,10092,3,7,2717,0,788,0.01578675,reference
+工程,refactor,freight-migration,Codex 中,通过,proposed,14622,3,8,2850,0,1374,0.0242235,reference
+工程,refactor,freight-migration,Codex 高,通过,proposed,26080,3,6,2792,0,2499,0.039872,reference
+工程,refactor,freight-migration,Codex 超高,通过,proposed,43454,3,8,2855,0,4743,0.07139825,reference
+工程,refactor,freight-migration,DeepSeek Flash,缺少提案,no_edits,833,2,1,1624,1152,72,0.000117456,reference
+工程,refactor,freight-migration,Kimi K3.2 Flash,通过,proposed,10128,2,5,1856,1408,1587,0.002047248,reported
+工程,refactor,freight-migration,GLM 5.4,通过,proposed,18864,3,6,2751,1152,4390,0.01434788,reported
+工程,refactor,tenant-key,Codex 低,通过,proposed,11518,3,7,2706,0,860,0.0167755,reference
+工程,refactor,tenant-key,Codex 中,通过,proposed,12087,3,7,2727,0,1076,0.01983625,reference
+工程,refactor,tenant-key,Codex 高,通过,proposed,15805,3,7,2703,0,1538,0.02626225,reference
+工程,refactor,tenant-key,Codex 超高,通过,proposed,41175,4,7,3688,0,4729,0.07266,reference
+工程,refactor,tenant-key,DeepSeek Flash,通过,proposed,1332,2,4,1685,1152,275,0.000248406,reference
+工程,refactor,tenant-key,Kimi K3.2 Flash,通过,proposed,10135,2,4,1821,1216,1726,0.002259996,reported
+工程,refactor,tenant-key,GLM 5.4,通过,proposed,23816,2,5,1737,384,3798,0.01062266,reported
+工程,refactor,business-day,Codex 低,通过,proposed,9616,3,7,2682,0,897,0.0172515,reference
+工程,refactor,business-day,Codex 中,通过,proposed,16132,3,7,2680,0,1255,0.02226,reference
+工程,refactor,business-day,Codex 高,通过,proposed,25273,3,7,2682,0,2466,0.0392175,reference
+工程,refactor,business-day,Codex 超高,通过,proposed,35276,3,8,2819,0,3889,0.05937925,reference
+工程,refactor,business-day,DeepSeek Flash,文件范围不符,proposed,1193,2,4,1626,1152,256,0.000228156,reference
+工程,refactor,business-day,Kimi K3.2 Flash,通过,proposed,13815,2,5,1813,1408,2291,0.002879148,reported
+工程,refactor,business-day,GLM 5.4,通过,proposed,17995,3,6,2561,0,2458,0.01166785,reported
+工程,refactor,safety-stock,Codex 低,通过,proposed,8240,2,4,1724,0,700,0.012817,reference
+工程,refactor,safety-stock,Codex 中,通过,proposed,9316,2,4,1724,0,733,0.013279,reference
+工程,refactor,safety-stock,Codex 高,通过,proposed,26780,3,8,2834,0,2498,0.0399315,reference
+工程,refactor,safety-stock,Codex 超高,通过,proposed,45399,4,12,4053,0,4808,0.07440475,reference
+工程,refactor,safety-stock,DeepSeek Flash,提案校验失败,invalid_proposal,1087,2,3,1660,1152,110,0.000145656,reference
+工程,refactor,safety-stock,Kimi K3.2 Flash,通过,proposed,14561,3,7,3112,1984,2560,0.003422304,reported
+工程,refactor,safety-stock,GLM 5.4,通过,proposed,10916,2,5,1722,1152,2032,0.00598686,reported
+工程,context,lane-fee,Codex 低,通过,proposed,8770,2,4,11444,5504,778,0.0222502,reference
+工程,context,lane-fee,Codex 中,通过,proposed,15395,4,8,23130,16640,1163,0.0305515,reference
+工程,context,lane-fee,Codex 高,通过,proposed,23623,4,8,23178,16640,2378,0.0476455,reference
+工程,context,lane-fee,Codex 超高,通过,proposed,34093,3,3,17178,5504,3829,0.0749987,reference
+工程,context,lane-fee,DeepSeek Flash,通过,proposed,1434,2,2,10997,6016,339,0.000968598,reference
+工程,context,lane-fee,Kimi K3.2 Flash,通过,proposed,9047,2,2,11149,1408,1171,0.004335948,reported
+工程,context,lane-fee,GLM 5.4,通过,proposed,19993,2,2,12594,576,1441,0.01878859,reported
+工程,context,lane-eta,Codex 低,通过,proposed,5696,2,2,11380,5504,520,0.0185262,reference
+工程,context,lane-eta,Codex 中,通过,proposed,8657,2,2,11380,5504,789,0.0222922,reference
+工程,context,lane-eta,Codex 高,通过,proposed,14155,2,3,11447,5504,1573,0.03338545,reference
+工程,context,lane-eta,Codex 超高,通过,proposed,20604,2,2,11380,5504,2283,0.0432082,reference
+工程,context,lane-eta,DeepSeek Flash,编译失败,proposed,1585,2,4,10984,10496,282,0.000273888,reference
+工程,context,lane-eta,Kimi K3.2 Flash,通过,proposed,25081,3,3,16706,128,1430,0.006690168,reported
+工程,context,lane-eta,GLM 5.4,通过,proposed,8955,2,3,12566,576,1901,0.01954712,reported

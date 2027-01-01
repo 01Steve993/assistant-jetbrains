@@ -1,6 +1,7 @@
 package dev.luke.assistant
 
 data class Hint(val source: String, val code: String, val isExample: Boolean, val score: Int)
+data class StyleExample(val path: String, val code: String)
 
 object Context {
     const val DEFAULT_WINDOW = 32768
@@ -45,10 +46,14 @@ object Context {
     }
 
     fun build(before: String, after: String, hints: List<Hint>, python: Boolean, budget: Int = 4096,
-              maxTokens: Int = DEFAULT_FILL_LIMIT, adaptive: Boolean = true): Infill {
+              maxTokens: Int = DEFAULT_FILL_LIMIT, adaptive: Boolean = true, style: StyleExample? = null): Infill {
         val suffix = window(after, budget / 8)
         val comment = if (python) "# " else "// "
         val context = StringBuilder()
+        val sample = style?.let {
+            val lines = it.code.lineSequence().joinToString("\n") { line -> comment + line }
+            "${comment}Same-package style only: ${it.path}\n$lines\n"
+        }?.takeIf { units(it) <= budget / 8 }.orEmpty()
         val seen = hashSetOf<String>()
         var examples = 0
         for (hint in hints.sortedWith(compareBy<Hint> { it.isExample }.thenByDescending { it.score })) {
@@ -56,11 +61,12 @@ object Context {
             val code = hint.code.lineSequence().joinToString(" ") { it.trim() }.take(420)
             if (code.isBlank() || !seen.add(code)) continue
             val next = comment + hint.source.replace(Regex("[\\r\\n]")," ") + " | " + code + "\n"
-            val cap = if (hint.isExample) budget * 3 / 8 else budget / 4
+            val cap = if (hint.isExample) budget * 3 / 8 - units(sample) else budget / 4
             if (units(context.toString()) + units(next) > cap) continue
             context.append(next)
             if (hint.isExample) examples++
         }
+        context.append(sample)
         val prefix = window(before, budget - units(suffix) - units(context.toString()), true)
         val limit = if (adaptive) minOf(maxTokens, suggestedLimit(prefix, suffix, python)) else maxTokens
         return Infill(context.toString() + prefix, suffix, limit)

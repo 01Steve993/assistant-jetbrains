@@ -1,0 +1,398 @@
+{
+  "mode": "local_supplement",
+  "scored": false,
+  "control": {
+    "original": "rejected",
+    "reference": "pass"
+  },
+  "assertions": {
+    "saturating-delay": "\nlong[] values = {0,1,2,3,7,31,1L<<62,(1L<<62)+1,Long.MAX_VALUE};\nfor (long base : values) for (long cap : values)\n    for (int exponent : new int[]{0,1,2,3,30,31,32,61,62,63,64,65,127,4096}) {\n        long want = java.math.BigInteger.valueOf(base).shiftLeft(exponent).min(java.math.BigInteger.valueOf(cap)).longValueExact();\n        eq(queue.Backoff.delayMillis(base,exponent,cap),want);\n    }\n",
+    "freight-migration": "\nfor (int net : new int[]{0,1,4999,5000,5001}) {\n    int rate = net >= 5000 ? 0 : 500;\n    for (boolean remote : new boolean[]{true,false}) {\n        eq(shipping.Freight.freight(net,remote), rate+(remote ? 200 : 0));\n        for (int coupon : new int[]{0,1,500,6000}) {\n            int reduced = Math.max(0, net - coupon);\n            eq(web.Basket.payable(net,coupon,remote),reduced+(reduced>=5000 ? 0 : 500)+(remote ? 200 : 0));\n        }\n    }\n    for (String zone : new String[]{null,\"\",\"REMOTE\",\"rEmOtE\",\"local\"})\n        eq(orders.Invoice.delivery(net,zone),rate+(\"REMOTE\".equalsIgnoreCase(zone)?200:0));\n}\nremoved(shipping.Freight.class,\"postage\");\n"
+  },
+  "checks": [
+    {
+      "version": "before",
+      "model": "gpt-5.3-codex",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "ec5cd074d8655016a670e4265736563e182f27f9d3a08350b38f44c6f734ec1f"
+    },
+    {
+      "version": "before",
+      "model": "gpt-5.3-codex",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "bd72ae3d7d2937acf13dd9b69d0074d8d3f94f3b754b25bf85e7311aabe0477d"
+    },
+    {
+      "version": "before",
+      "model": "gpt-5.3-codex",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "73deab34705748942eb1ab327ea256cd30ac167faf6087eb5843f7a4eb61412c"
+    },
+    {
+      "version": "before",
+      "model": "gpt-5.3-codex",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "8e6d069333f6516c0fad7b179fb8e260758c961085189e254c57f4c02c7d797e"
+    },
+    {
+      "version": "before",
+      "model": "gpt-5.3-codex",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "df07ddbb90410f15551f4f70768be180811c11b6a7cba39547a363f329ab7184"
+    },
+    {
+      "version": "before",
+      "model": "gpt-5.3-codex",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "73aecf4ea6fb7f7299eed2029dbc6349e48142b960c6a2a6a245dbce9fbb737b"
+    },
+    {
+      "version": "before",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "bb9de85d77e99565ab1162b1a479a33a1e91404ff6e8e1ed5cc30217d7d323b8"
+    },
+    {
+      "version": "before",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "c91fc964c6bf556492e22dabcb9db99c65fa8d1f40dffbc5db6d42a7c21cb332"
+    },
+    {
+      "version": "before",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "b4d28523825af026717c732121b3d7ba26991935ea11efce09b342d28afe0c4d"
+    },
+    {
+      "version": "before",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "fcbbaf5bd782da41eace4e7bea1dfd4108bf603d14f8b9cf8231d5913c03bd1b"
+    },
+    {
+      "version": "before",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "9b23379110fd01ced6e4c1c37a7c417be6674a17a05e1fc818af3aa0509fe6b5"
+    },
+    {
+      "version": "before",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "9b23379110fd01ced6e4c1c37a7c417be6674a17a05e1fc818af3aa0509fe6b5"
+    },
+    {
+      "version": "before",
+      "model": "z-ai/glm-5.4",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "f0461ad241cffc833d59d3d08c2ee36d8a0e41a61ffff481fef28d62b508a19c"
+    },
+    {
+      "version": "before",
+      "model": "z-ai/glm-5.4",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "3d28cb106827d9918af0d65c7dff66424af586c668df464b23309550e7be2b5f"
+    },
+    {
+      "version": "before",
+      "model": "z-ai/glm-5.4",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "3863b25a55dfd4e0208361544b75eb82300c5cc73e005dab65f841834d6ffac8"
+    },
+    {
+      "version": "before",
+      "model": "z-ai/glm-5.4",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "922889f21260956e1283b4c77fe3e4cfd75aa9247b2d078b7ffce36ecc619204"
+    },
+    {
+      "version": "before",
+      "model": "z-ai/glm-5.4",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "f95ae5f16adc44f14b176707e6f219f1d8ef488a577ebb8f8a49245597fbe3ab"
+    },
+    {
+      "version": "before",
+      "model": "z-ai/glm-5.4",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "9b23379110fd01ced6e4c1c37a7c417be6674a17a05e1fc818af3aa0509fe6b5"
+    },
+    {
+      "version": "before",
+      "model": "deepseek-flash",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "7297a19280276f1eed41e85d802cb82da7d1e5832c5651043a8ae59f58fa5765"
+    },
+    {
+      "version": "before",
+      "model": "deepseek-flash",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "39ba25750e3ab402d60823278ad7d15d53fb44686c81afb14fcb08578a48e071"
+    },
+    {
+      "version": "before",
+      "model": "deepseek-flash",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "288688e7d8e90ab0cf5eb531790ef02f47b650805c3393ba03131ede68b8a17d"
+    },
+    {
+      "version": "before",
+      "model": "deepseek-flash",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "922889f21260956e1283b4c77fe3e4cfd75aa9247b2d078b7ffce36ecc619204"
+    },
+    {
+      "version": "before",
+      "model": "deepseek-flash",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "ddb66babe01479282e9c19deeeeaa9dfbcd79f5ef3ac4b741725ac8b2432d19a"
+    },
+    {
+      "version": "before",
+      "model": "deepseek-flash",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "73b5e718b55a268a203a73d54b1df119cd4ae07c1c9da365d894f195329546fd"
+    },
+    {
+      "version": "after",
+      "model": "gpt-5.3-codex",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "d0649b7d09f675af1e4474e97217eaae14802cf957ac9f0e755528182f612282"
+    },
+    {
+      "version": "after",
+      "model": "gpt-5.3-codex",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "98d7a7ea52185c13ec53028540677addf244c31479f43f028cbe48dce5bd6f41"
+    },
+    {
+      "version": "after",
+      "model": "gpt-5.3-codex",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "840e10d70174ff498c5b68dc23e6d4c955ee5db66ae9d6abf8cfe27dcdab63d8"
+    },
+    {
+      "version": "after",
+      "model": "gpt-5.3-codex",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "73aecf4ea6fb7f7299eed2029dbc6349e48142b960c6a2a6a245dbce9fbb737b"
+    },
+    {
+      "version": "after",
+      "model": "gpt-5.3-codex",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "922889f21260956e1283b4c77fe3e4cfd75aa9247b2d078b7ffce36ecc619204"
+    },
+    {
+      "version": "after",
+      "model": "gpt-5.3-codex",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "73aecf4ea6fb7f7299eed2029dbc6349e48142b960c6a2a6a245dbce9fbb737b"
+    },
+    {
+      "version": "after",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "2f2ee17309fb5d51c77d5a7e1995b3cc17a7f8b6492234044f266b7e07be58ef"
+    },
+    {
+      "version": "after",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "3dfc29ea0217a781987927a329ce49a4cc87c34dddf46781202ed71c992be9ad"
+    },
+    {
+      "version": "after",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "68d5723417fe5265e76125f422736a81d553662ea95df80524dfc3e69439c8ab"
+    },
+    {
+      "version": "after",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "9b23379110fd01ced6e4c1c37a7c417be6674a17a05e1fc818af3aa0509fe6b5"
+    },
+    {
+      "version": "after",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "9b23379110fd01ced6e4c1c37a7c417be6674a17a05e1fc818af3aa0509fe6b5"
+    },
+    {
+      "version": "after",
+      "model": "moonshotai/kimi-k3.2-flash",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "9b23379110fd01ced6e4c1c37a7c417be6674a17a05e1fc818af3aa0509fe6b5"
+    },
+    {
+      "version": "after",
+      "model": "z-ai/glm-5.4",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "4b9f3e47302609b3624372a3dff452b40ede7c06313ec79b809eb4161849d0eb"
+    },
+    {
+      "version": "after",
+      "model": "z-ai/glm-5.4",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "8d48a2f64ea9dea0435f9197ea473210ff269ecadcde6f72514a804096b0eaf6"
+    },
+    {
+      "version": "after",
+      "model": "z-ai/glm-5.4",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "c616b6206d5c5a8f9faae4eb44b5cadd47b95c544323e0274ffb54dd692dcba7"
+    },
+    {
+      "version": "after",
+      "model": "z-ai/glm-5.4",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "ddb66babe01479282e9c19deeeeaa9dfbcd79f5ef3ac4b741725ac8b2432d19a"
+    },
+    {
+      "version": "after",
+      "model": "z-ai/glm-5.4",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "922889f21260956e1283b4c77fe3e4cfd75aa9247b2d078b7ffce36ecc619204"
+    },
+    {
+      "version": "after",
+      "model": "z-ai/glm-5.4",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "922889f21260956e1283b4c77fe3e4cfd75aa9247b2d078b7ffce36ecc619204"
+    },
+    {
+      "version": "after",
+      "model": "deepseek-flash",
+      "id": "saturating-delay",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "ea11ebb1ca42adb03ec72173e8ddd137640166150eb6fdd0d990ffc7ac2c014e"
+    },
+    {
+      "version": "after",
+      "model": "deepseek-flash",
+      "id": "saturating-delay",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "9b695e2f299b6c0097762436a28ee11aec6a736e29122aec2223792124cd2d49"
+    },
+    {
+      "version": "after",
+      "model": "deepseek-flash",
+      "id": "saturating-delay",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "f24a17fd5e78c2ecf2813040e7dd20390b6018b11015f8b4c2fe818b6e2d7c02"
+    },
+    {
+      "version": "after",
+      "model": "deepseek-flash",
+      "id": "freight-migration",
+      "trial": 1,
+      "status": "pass",
+      "proposalSha256": "838e0725c103dfccbf1e4d43c45dc88846b44adad316cf80f96f79fac981c7d9"
+    },
+    {
+      "version": "after",
+      "model": "deepseek-flash",
+      "id": "freight-migration",
+      "trial": 2,
+      "status": "pass",
+      "proposalSha256": "838e0725c103dfccbf1e4d43c45dc88846b44adad316cf80f96f79fac981c7d9"
+    },
+    {
+      "version": "after",
+      "model": "deepseek-flash",
+      "id": "freight-migration",
+      "trial": 3,
+      "status": "pass",
+      "proposalSha256": "ddb66babe01479282e9c19deeeeaa9dfbcd79f5ef3ac4b741725ac8b2432d19a"
+    }
+  ]
+}

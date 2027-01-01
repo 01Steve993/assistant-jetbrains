@@ -1,7 +1,9 @@
 """Start each local macOS IDE with private paths and a test-only ApplicationStarter."""
 from pathlib import Path
 import json
+import base64
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -29,8 +31,19 @@ class Model(BaseHTTPRequestHandler):
         if self.path == "/v1/chat/completions":
             messages = body["messages"]
             prompt = messages[-1]["content"]
+            if isinstance(prompt, list):
+                assert len(prompt) == 3 and prompt[0]["type"] == "text"
+                for item in prompt[1:]:
+                    assert item["type"] == "image_url"
+                    prefix, data = item["image_url"]["url"].split(",", 1)
+                    assert prefix == "data:image/png;base64"
+                    pixels = base64.b64decode(data, validate=True)
+                    assert pixels.startswith(b"\x89PNG\r\n\x1a\n")
+                    assert int.from_bytes(pixels[16:20], "big") == 96
+                prompt = prompt[0]["text"]
+                assert "Inspect pasted images" in prompt and "clipboard text" not in prompt
             edit = "EDIT MODE." in messages[0]["content"]
-            naming = "New conversation." in messages[0]["content"]
+            naming = "New conversation." in prompt
             assert "PRIVATE_FIXTURE" not in prompt and ".env" not in prompt
             assert "max_completion_tokens" in body and "max_tokens" not in body and "thinking" not in body
             if "逐行解释当前文件" in prompt:
@@ -64,10 +77,77 @@ class Model(BaseHTTPRequestHandler):
                 send_piece("\n\n| 行 | 说明 |\n|---|---|\n| `import` | 引入用户仓库类 |\n\n1. **`UserRepository`** 负责读取用户信息，返回当前用户的数据。\n2. 调用 `load_user` 时，用编号筛选结果。\n\n实现细节见 `app/profile.py:1`。","stop")
                 self.wfile.write(b"data: [DONE]\n\n")
                 return
-            if "CodeTwill conversation summary" in messages[0]["content"]:
+            if "Route small question" in prompt:
+                assert body["model"] == "gpt-5.4-mini" and body["reasoning_effort"] == "none"
+                data = "Light model answered"
+            elif "Inspect pasted images" in prompt:
+                assert isinstance(messages[-1]["content"], list)
+                assert "app/second.py" in prompt and "# stable" in prompt and "/Users/" not in prompt
+                data = "Received two images"
+            elif "Check no image replay" in prompt:
+                assert all(isinstance(m["content"], str) for m in messages) and "iVBOR" not in str(body)
+                data = "No image replay"
+            elif "Check external text" in prompt:
+                assert "Read-only attachment: outside-sample.txt" in prompt and "read-only fixture 53" in prompt
+                assert "/Users/" not in prompt and "file://" not in prompt
+                data = "Read only received"
+            elif "CodeTwill conversation summary" in messages[0]["content"]:
                 assert "Keep rule 0" in prompt and "Most recent" not in prompt
                 assert body["max_completion_tokens"] <= 2048
                 data = "Always use rule zero."
+            elif "入口的目标" in prompt:
+                assert "Tool read_file (app/labels.py)" in prompt
+                assert "Tool find_symbol (label_for)" in prompt and "Tool find_references (label_for)" in prompt
+                assert "app/labels.py:5 " in prompt and "data/labels.py:3 " in prompt
+                data = "`data/labels.py:3` 和 `app/labels.py:5`"
+            elif "没有源码" in prompt:
+                data = "I found all the callers."
+            elif "`notify` 的所有调用行" in prompt:
+                assert "Partial results" in prompt
+                hint = prompt.partition("Correction:")[2]
+                assert "app/notify.py" not in hint and "app/submit.py" not in hint
+                data = "部分结果 `app/submit.py:2`" if hint else "`app/notify.py:999`"
+            elif "label_for 的声明" in prompt:
+                assert "Tool find_symbol (label_for)" in prompt and "Tool find_references (label_for)" in prompt
+                assert "app/labels.py:5 " in prompt and "[import] app/labels.py:1 " in prompt
+                assert "data/labels.py:2 " not in prompt and "app/labels.py:6 " not in prompt
+                hint = prompt.partition("Correction:")[2]
+                if "data/labels.py:3" in hint and "app/labels.py:5" in hint:
+                    assert "app/labels.py:1" not in hint
+                    data = "`data/labels.py:3` 和 `app/labels.py:5`"
+                else:
+                    data = "`data/labels.py:3` 和 `app/labels.py:1`"
+            elif "Repair two batches" in prompt:
+                if "Tool read_file" in prompt:
+                    data = "`data/users.py:2`"
+                elif "Tool search_files" in prompt:
+                    if "Correction:" in prompt:
+                        assert "lines must be an integer" in prompt
+                        data = {"tools":[{"tool":"read_file","path":"data/users.py","start":"2","lines":"1"}]}
+                    else:
+                        data = {"tools":[{"tool":"read_file","query":"data/users.py","lines":500}]}
+                elif "Correction:" in prompt:
+                    data = {"tools":[{"tool":"search_files","query":"users.py"}]}
+                else:
+                    data = {"tools":[{"tool":"search_files","query":"users.py","bad":True}]}
+            elif "Verify first citation" in prompt:
+                assert not edit and "present_card" not in prompt
+                if "Tool read_file" in prompt:
+                    data = "`app/second.py:1`"
+                elif "outside the inspected lines" in prompt:
+                    data = {"tools": [{"tool": "read_file", "query": "app/second.py"}]}
+                else:
+                    data = "`app/second.py:999`"
+            elif "Mirror package style" in prompt:
+                assert edit
+                if "Tool read_file" not in prompt:
+                    assert "present_card" not in prompt
+                    data = {"tools": [{"tool": "read_file", "query": "app/billing/profile.py"}]}
+                else:
+                    assert "F1 app/billing/profile.py" in prompt and "F2 " not in prompt
+                    assert "app/billing/order_profile.py" in prompt and "\n    return present_card(uid)" in prompt
+                    assert "OTHER_PACKAGE" not in prompt and prompt.count("present_card") == 1
+                    data = {"edits":[{"op":"modify","id":"F1","before":"pass","after":"return present_card(uid)"}]}
             elif "Check history privacy" in prompt:
                 assert len(messages) == 4 and messages[-2]["content"] == "Plan B"
                 data = "Filtered."
@@ -85,49 +165,142 @@ class Model(BaseHTTPRequestHandler):
             elif "Repeat tool" in prompt:
                 item = {"tool":"search_files","query":"entry"}
                 data = {"tools":[{"query":"entry","tool":"search_files"} if "Tool search_files" in prompt else item]}
-            elif "Invalid tool" in prompt:
+            elif prompt.split("\n\n", 1)[0] == "用户要求\nInvalid tool":
                 data = {"tools":[{"tool":"run_command","query":"invalid"}]}
             elif "Recover search" in prompt:
                 if "Tool read_file" in prompt:
                     data = "`data/users.py:2`"
-                elif "Correction:" in messages[0]["content"]:
+                elif "Correction:" in prompt:
                     data = {"tools":[{"tool":"read_file","query":"data/users.py","start":2,"lines":1}]}
                 else:
                     data = {"tools":[{"tool":"search_code","query":"not-to-be-executed"},
                                      {"tool":"read_file","query":"data/users.py","start":0}]}
+            elif "Repair batch then arguments" in prompt:
+                if "Tool read_file" in prompt:
+                    data = {"edits":[{"op":"modify","id":"F1","before":"return str(user_id)","after":"return repr(user_id)"}]}
+                elif "Correction:" not in prompt:
+                    data = {"tools":[]}
+                elif "start must be an integer" in prompt and "repeat" not in prompt:
+                    assert "call 2" in prompt and "discarded-input" not in prompt
+                    data = {"tools":[{"tool":"read_file","query":"data/users.py"}]}
+                else:
+                    data = {"tools":[{"tool":"search_code","query":"discarded-input"},
+                                     {"tool":"read_file","query":"data/users.py","start":0}]}
+            elif "Repeat invalid batch" in prompt:
+                data = {"tools":[]}
+            elif "Repeat invalid arguments" in prompt:
+                data = {"tools":[{"tool":"read_file","query":"data/users.py","lines":0}]}
             elif "Recover proposal" in prompt:
                 if "Tool read_file" not in prompt:
                     data = {"title":"修改用户转换逻辑","tools":[{"tool":"read_file","query":"data/users.py"}]}
-                elif "Correction:" not in messages[0]["content"]:
+                elif "Correction:" not in prompt:
                     data = "I already edited the project."
                 else:
                     data = {"edits":[{"op":"modify","id":"F1","before":"return str(user_id)","after":"return repr(user_id)"}]}
+            elif "Repair anchor" in prompt or "Repeat bad anchor" in prompt:
+                if "Tool read_file" not in prompt:
+                    data = {"tools":[{"tool":"read_file","query":"app/second.py"}]}
+                elif "Correction:" in prompt and "Repair anchor" in prompt:
+                    assert "F1" in prompt.split("Correction:")[-1] and "discarded-text" not in prompt
+                    data = {"edits":[{"op":"modify","id":"F1","before":"a = 1","after":"a = 3"}]}
+                else:
+                    data = {"edits":[{"op":"modify","id":"F1","before":"a  = 1","after":"discarded-text"}]}
+            elif "Missing source ID" in prompt:
+                if "Tool search_code" not in prompt:
+                    data = {"tools":[{"tool":"read_file","query":"app/second.py"},{"tool":"search_code","query":"# stable"}]}
+                elif "identify target" in prompt and "F2 data/first.py" not in prompt:
+                    note = prompt.rsplit("\n\n", 1)[-1]
+                    assert "data/first.py" in note and "app/second.py" not in note and "read_file" in note
+                    data = {"tools":[{"tool":"read_file","query":"data/first.py"}]}
+                elif "unsafe" in prompt:
+                    data = {"edits":[{"op":"modify","id":"F9","before":"a = 1","after":"a = 8"},
+                                     {"op":"create","path":"../outside.py","after":"bad"}]}
+                elif "F2 data/first.py" in prompt:
+                    data = {"edits":[{"op":"modify","id":"F2","before":"a = 1","after":"a = 12"}]}
+                elif "Correction:" in prompt:
+                    assert "F9" not in prompt and "discarded-text" not in prompt
+                    data = {"tools":[{"tool":"read_file","query":"data/first.py"}]}
+                else:
+                    assert "data/first.py" in prompt
+                    data = {"edits":[{"op":"modify","id":"F9","before":"a = 1","after":"discarded-text"}]}
+            elif "Repair Python import" in prompt:
+                if "Tool search_code" not in prompt:
+                    data = {"tools":[{"tool":"search_code","query":"count_items"}]}
+                else:
+                    before = "def count_items(rows):\n    pass"
+                    after = "def count_items(rows):\n    return Counter(rows)"
+                    if "Correction:" in prompt:
+                        assert "from collections import Counter" in prompt and "Counter" in prompt.split("Correction:")[-1]
+                        after = "from collections import Counter\n\n" + after
+                    data = {"edits":[{"op":"modify","id":"F1","before":before,"after":after}]}
+            elif "Repair Java" in prompt:
+                if "Tool search_code" not in prompt:
+                    data = {"tools":[{"tool":"search_code","query":"amountDue"}]}
+                else:
+                    assert "package app;" in prompt and "// end of class" in prompt
+                    replacement = "return 2;" if "Correction:" in prompt else 'return "broken";'
+                    if "dependency" in prompt:
+                        replacement = "return ProjectHelper.read();"
+                    if "import" in prompt.split("\n\n", 1)[0]:
+                        replacement = "return Comparator.<Integer>naturalOrder().compare(1, 2);"
+                        if "Correction:" in prompt:
+                            assert "java.util.Comparator" in prompt.split("Correction:")[-1]
+                            replacement = replacement.replace("Comparator", "java.util.Comparator")
+                    assert "broken" not in prompt
+                    data = {"edits":[{"op":"modify","id":"F1","before":"return 1;","after":replacement}]}
+            elif "Grow output" in prompt or "Still too long" in prompt:
+                assert "discarded-text" not in prompt
+                if body["max_completion_tokens"] == 8192 or "Still too long" in prompt:
+                    data = "" if "blank" in prompt else '{"edits":[{"before":"discarded-text'
+                else:
+                    assert body["max_completion_tokens"] == 16384
+                    data = {"summary":"Recovered","edits":[]}
+            elif "Visible partial" in prompt:
+                data = "Already visible"
             elif "Bad proposal" in prompt:
                 data = "I already edited the project."
             elif "Malformed search" in prompt:
-                if "Correction:" in messages[0]["content"]:
+                if "Correction:" in prompt:
                     data = "Which module?"
                 else:
                     data = '{"tools":[{"tool":"list_files"}]'
             elif "Mixed actions" in prompt:
                 data = {"tools":[{"tool":"run_command","query":"bad"}],"edits":[]}
             elif "Shared correction" in prompt:
-                data = {"tools":[]} if "Correction:" not in messages[0]["content"] else "Done."
+                data = {"tools":[]} if "Correction:" not in prompt else "Done."
             elif "Refuse unsafe" in prompt:
                 data = {"edits":[{"op":"create","path":"../outside.py","after":"bad"}]}
             elif "Fenced proposal" in prompt:
                 data = '```json\n  {"edits":[],"summary":"No changes"}\n```'
             elif "Check citation" in prompt or "Code example" in prompt or "Bad link" in prompt:
                 if "Tool read_file" not in prompt:
+                    if "Check citation" in prompt:
+                        assert "search the project before answering" in prompt
                     data = {"tools":[{"tool":"read_file","query":"data/users.py","start":2,"lines":1}]}
                 elif "Code example" in prompt:
                     data = '```python\nprint("`fake.py:99`")\n```'
                 elif "Bad link" in prompt:
                     data = "[link](data/users.py:999)"
-                elif "Correction:" in messages[0]["content"]:
+                elif "Correction:" in prompt:
                     data = "`data/users.py:2`"
                 else:
                     data = "`data/users.py:3`"
+            elif "Update one setting" in prompt or "Update both settings" in prompt:
+                both = "Update both settings" in prompt
+                if "Tool search_code" not in prompt:
+                    assert "This turn request tools only" in prompt
+                    data = {"title":"设置修改","tools":[{"tool":"search_code","query":"# stable"}]}
+                    if both:
+                        data["tools"].append({"tool":"search_code","query":"# unchanged"})
+                else:
+                    assert "This turn request tools only" not in prompt
+                    assert "These tools have already run" in prompt
+                    match = re.search(r"(F\d+) app/second.py L1-L4", prompt)
+                    assert match and "a = 1" in prompt
+                    data = {"edits":[{"op":"modify","id":match[1],"before":"a = 1","after":"a = 3"}]}
+                    if both:
+                        assert "Tool search_code (# unchanged)" in prompt
+                        data["edits"].append({"op":"modify","id":match[1],"before":"b = 2","after":"b = 4"})
             elif "No content billed" in prompt:
                 data = ""
             elif "调整两个模块的默认值" in prompt:
@@ -138,10 +311,12 @@ class Model(BaseHTTPRequestHandler):
                     assert "data/first.py" in prompt and "app/second.py" in prompt
                     data = {"tools":[{"tool":"read_file","query":p} for p in ("data/first.py", "app/second.py")]}
                 else:
-                    assert "unsaved" in prompt and "F2 data/first.py" in prompt and "F3 app/second.py" in prompt, prompt
+                    ids = [re.search(r"(?m)^(F\d+) " + re.escape(path) + " L1-", prompt)[1]
+                           for path in ("data/first.py", "app/second.py")]
+                    assert "unsaved" in prompt and set(ids) == {"F2", "F3"} and prompt.count("# unchanged") == 2
                     data = {"summary":"### 调整两个文件中的默认值\n- 更新了 `first.py` 和 `second.py` 的声明。\n- 保留手动编辑和原来的注释。\n```python\na = 1000\nb = 2000\n```", "edits":[
                         {"op":"modify","id":i,"before":"= "+v,"after":"= "+v+"000"}
-                        for i in ("F2", "F3") for v in ("1","2")]}
+                        for i in ids for v in ("1","2")]}
             elif "Compare source links" in prompt:
                 assert "app/point.py#1 data/point.py#1 Compare source links" in prompt
                 assert "F1 app/point.py L1-L1" in prompt and "F2 data/point.py L1-L1" in prompt
@@ -187,18 +362,30 @@ class Model(BaseHTTPRequestHandler):
                 choice = {"delta": {"content": text}, "finish_reason": stop}
                 return "data: " + json.dumps({"choices": [choice]}) + "\n\n"
             finish = "length" if "truncated-edit" in prompt else "stop"
+            if ("Grow output" in prompt and body["max_completion_tokens"] == 8192) or "Still too long" in prompt or "Visible partial" in prompt:
+                finish = "length"
             usage = 'data: {"choices":[],"usage":{"prompt_tokens":100,"completion_tokens":20,"prompt_cache_hit_tokens":20}}\n\n'
             if "Repeat tool" in prompt and "Tool search_files" in prompt:
                 usage = ""
             answer = (delta(chunks[0], None) + delta(chunks[1], finish) + usage + "data: [DONE]\n\n").encode()
+        elif self.path == "/v1/completions" and body["suffix"].startswith("repo ="):
+            assert body["prompt"].endswith("def profile(uid: int):\n    ")
+            assert "load_user(" not in body["prompt"]
+            code = "present_card(uid)" if "#     return present_card(uid)" in body["prompt"] else "pass"
+            answer = ("data: " + json.dumps({"choices": [{"text": code, "finish_reason": "stop"}]}) + "\n\n").encode()
+            answer += b"data: [DONE]\n\n"
         else:
             assert self.path == "/v1/completions"
             assert "reasoning_effort" not in body and "thinking" not in body
             assert "repo." in body["prompt"] and "suffix" in body
             assert "loadUser(" in body["prompt"] or "load_user(" in body["prompt"]
+            assert ("#     return present_card(uid)" in body["prompt"] if "def profile" in body["prompt"]
+                    else "presentCard(id)" in body["prompt"])
+            assert "OTHER_PACKAGE" not in body["prompt"] and "PRIVATE_FIXTURE" not in body["prompt"]
             expected = {"fixed-limit": 384, "small-limit": 40}.get(body["model"], 64)
             assert body["max_tokens"] == expected, (body["max_tokens"], expected)
             text, reason = {
+                "line-accept": ("load()\r\n    second()\r\n    third()", "stop"),
                 "capped": ("load()\r\n    repo.lo", "length"),
                 "capped-line": ("loadUs", "length"),
                 "interrupted": ("load()\n    repo.lo", None),
@@ -213,13 +400,13 @@ class Model(BaseHTTPRequestHandler):
         self.wfile.write(answer)
 
 
-def modules(dest):
+def modules(dest, dependencies=None):
     (dest / ".idea").mkdir()
     entries = []
-    for folder in ("app", "data"):
+    for folder, imports in (dependencies or {"app": ["data"], "data": []}).items():
         file = f"file://$PROJECT_DIR$/{folder}/{folder}.iml"
         entries.append(f'<module fileurl="{file}" filepath="{file[7:]}" />')
-        dep = '<orderEntry type="module" module-name="data" />' if folder == "app" else ""
+        dep = "".join(f'<orderEntry type="module" module-name="{name}" />' for name in imports)
         (dest / folder / f"{folder}.iml").write_text(f"""<module type="JAVA_MODULE" version="4">
           <component name="NewModuleRootManager" inherit-compiler-output="true">
           <content url="file://$MODULE_DIR$"><sourceFolder url="file://$MODULE_DIR$" isTestSource="false" /></content>
@@ -244,6 +431,45 @@ def fixture(root, code):
     (dest / "app/blocked").mkdir()
     (dest / "app/blocked/moving.py").write_text("# occupied")
     (dest / "data/.env").write_text("# stable PRIVATE_FIXTURE")
+    (dest / "app/Amount.java").write_text("package app;\npublic class Amount {\n"
+                                         "    int amountDue() {\n" + "\n" * 6 + "        return 1;\n    }\n} // end of class\n")
+    (dest / "app/order_profile.py").write_text("def order_profile(uid: int):\n    return present_card(uid)\n")
+    (dest / "app/OrderProfile.java").write_text("package app;\nclass OrderProfile {\n"
+        "    String orderProfile(long id) {\n        return presentCard(id);\n    }\n}\n")
+    (dest / "app/OrderProfileViewModel.kt").write_text("package app\nclass OrderProfileViewModel {\n"
+        "    fun orderProfile(id: Long) = presentCard(id)\n}\n")
+    (dest / "app/AProfileViewModel.kt").write_text("package wrong\nfun profile() = OTHER_PACKAGE()\n")
+    (dest / "app/AProfile.java").write_text("package wrong;\nclass AProfile {\n    String profile() { return OTHER_PACKAGE(); }\n}\n")
+    billing = dest / "app/billing"
+    billing.mkdir()
+    (billing / "profile.py").write_text("def profile(uid: int):\n    pass\n")
+    (billing / "order_profile.py").write_text("def order_profile(uid: int):\n    return present_card(uid)\n")
+    (billing / "a_profile.py").write_text("def profile(uid):\n    return PRIVATE_FIXTURE\n")
+    (billing / ".aiignore").write_text("a_profile.py\n")
+    tally = dest / "app/tally"
+    tally.mkdir()
+    (tally / "count_items.py").write_text("def count_items(rows):\n    pass\n")
+    (tally / "count_orders.py").write_text("from collections import Counter\n\ndef count_orders(rows):\n    return Counter(rows)\n")
+    (dest / "app/dispatchJob.kt").write_text(
+        "package app\n// fun dispatchJob()\nval hint = \"dispatchJob()\"\n"
+        "/*\n dispatchJob()\n*/\nfun dispatchJob() { dispatchJob() }\n"
+        + "".join(f"fun job{i}() = dispatchJob()\n" for i in range(5))
+        + "fun nested() = listOf(" + "1, " * 90 + "dispatchJob())\n")
+    folder = dest / "app/many"
+    folder.mkdir()
+    for i in range(205):
+        (folder / f"lateTarget{i}.py").write_text("x = 1\n")
+    (folder / "tail.py").write_text("def lateTarget(): pass\n")
+    (dest / "app/notify.py").write_text("notify()\n" * 15)
+    (dest / "app/submit.py").write_text("def submit():\n    notify()\n")
+    (dest / "data/labels.py").write_text('"""def label_for(): ...\nlabel_for()"""\ndef label_for():\n    return 1\n')
+    (dest / "app/labels.py").write_text(
+        "from data.labels import label_for as make_label\n"
+        "# make_label()\nexample = 'label_for()'\n"
+        "def show():\n    return make_label(), make_label()\n"
+        "other.make_label()\n")
+    (dest / "app/Other.kt").write_text("import data.nextPage as advanceTo\nfun use() = advanceTo(1, 2)\n")
+    (dest / "app/noise.py").write_text("make_label()\nadvanceTo(2)\n")
     modules(dest)
     source = next(p for p in (dest / "app").iterdir() if p.suffix in {".kt", ".java", ".py"} and "<caret>" in p.read_text())
     text = source.read_text()
@@ -291,7 +517,11 @@ def run(home):
     shutil.copy("build/smoke/test.jar", runner)
     report = root / "result.txt"
     props = [] if os.environ.get("BASIC_ONLY") == "1" else fixture(root, code)
-    cmd = ide_command(home, product, root, report, "assistantSmoke", props, os.getenv("UI_SMOKE") == "1")
+    ui = os.getenv("UI_SMOKE") == "1"
+    if not ui:
+        # Headless Metal uses a bold label font, masking the difference between plain and rich paste.
+        props.append("-Dswing.boldMetal=false")
+    cmd = ide_command(home, product, root, report, "assistantSmoke", props, ui)
     try:
         with (root / "startup.log").open("w") as log:
             rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=140, cwd=root).returncode

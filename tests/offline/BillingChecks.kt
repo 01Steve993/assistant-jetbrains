@@ -78,12 +78,22 @@ suspend fun billingChecks(verify: (Boolean) -> Unit) {
     verify(response("0").reported?.amount?.signum() == 0)
     verify(response("-1").reported == null && response("null").reported == null)
     verify(response("1.1", Backend.COMPATIBLE).reported == null)
-    for (failure in listOf(""""error":{"message":"PRIVATE_FIXTURE"}""",
-            """"choices":[{"delta":{},"finish_reason":"length"}]""")) {
+    for ((failure, expected) in listOf(
+        """"error":{"message":"PRIVATE_FIXTURE"}""" to RoundIssue.STREAM_ERROR,
+        """"choices":[{"delta":{},"finish_reason":"stop"}]""" to RoundIssue.EMPTY_RESPONSE,
+        """"choices":[]""" to RoundIssue.STREAM_INCOMPLETE,
+        """"choices":[{"delta":{},"finish_reason":"length"}]""" to RoundIssue.OUTPUT_LIMIT
+    )) {
         val event = """data: {$failure,"usage":{"prompt_tokens":42,"completion_tokens":5,"cost":0.00072}}"""
-        val error = runCatching { Client.read(event.byteInputStream(), Backend.OPENROUTER, true) {} }.exceptionOrNull()
+        val trace = TaskTrace(Effort.DEFAULT, null)
+        val error = runCatching {
+            trace.request(emptyList(), 2048) { Client.read(event.byteInputStream(), Backend.OPENROUTER, true) {} }
+        }.exceptionOrNull()
         verify(error is ServiceProblem && error.usage == Usage(42, 5) && "PRIVATE_FIXTURE" !in error.message.orEmpty() &&
             error.reported == Charge("0.00072".toBigDecimal(), "USD", "reported"))
+        val metrics = trace.finish()
+        verify(metrics.traces.single().issue == expected && metrics.cost == "0.00072".toBigDecimal())
+        verify("PRIVATE_FIXTURE" !in metrics.toString())
     }
     val ds = checkNotNull(officialTariff(endpoint(Backend.DEEPSEEK, "deepseek-flash")))
     fun price(iso: String) = ds.rates(100, Instant.parse(iso).toEpochMilli())?.input

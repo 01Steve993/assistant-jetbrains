@@ -1,0 +1,103 @@
+{
+  "backend": "deepseek",
+  "mode": "live",
+  "maxRounds": 6,
+  "repeat": 1,
+  "planned": [
+    "py-totals"
+  ],
+  "currency": "USD",
+  "budget": 0.03,
+  "ide": "PY-263.9005.85",
+  "runs": [
+    {
+      "model": "deepseek-flash",
+      "effort": "none",
+      "cases": [
+        {
+          "id": "py-totals",
+          "group": "style",
+          "trial": 1,
+          "passed": false,
+          "reason": "test_failure",
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "NONE",
+            "startedAtMs": 1798778993704,
+            "durationMs": 1137,
+            "firstTokenMs": 400,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 1744,
+            "outputTokens": 135,
+            "cost": 0.000135624,
+            "traces": [
+              {
+                "offsetMs": 12,
+                "durationMs": 448,
+                "firstTokenMs": 388,
+                "usage": {
+                  "input": 819,
+                  "output": 18,
+                  "cachedInput": 640
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 507,
+                    "durationMs": 31,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 463,
+                    "durationMs": 75,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 3.957e-05,
+                  "currency": "USD",
+                  "source": "reference"
+                },
+                "cacheSavings": 9.408e-05,
+                "outputLimit": 8192
+              },
+              {
+                "offsetMs": 543,
+                "durationMs": 573,
+                "firstTokenMs": 275,
+                "usage": {
+                  "input": 925,
+                  "output": 117,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 9.6054e-05,
+                  "currency": "USD",
+                  "source": "reference"
+                },
+                "cacheSavings": 0.000112896,
+                "outputLimit": 8192
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reference",
+            "routed": false
+          },
+          "checks": {
+            "behavior": false,
+            "missed": []
+          }
+        }
+      ]
+    }
+  ],
+  "knownSpend": 0.000135624,
+  "suiteVersion": "a1e235af54ce6b0235572233c8809a5255a50a2d628e1da423ea9afec0f98759",
+  "pluginSha256": "e3ada49ea7cca1a526c8ab199a615bf23966fc32be92dc2cadc55add96816991"
+}

@@ -1,0 +1,102 @@
+{
+  "backend": "openrouter",
+  "mode": "live",
+  "maxRounds": 6,
+  "repeat": 1,
+  "planned": [
+    "java-time"
+  ],
+  "currency": "USD",
+  "budget": 0.16,
+  "ide": "PY-263.9005.85",
+  "runs": [
+    {
+      "model": "moonshotai/kimi-k3.2-flash",
+      "effort": "default",
+      "cases": [
+        {
+          "id": "java-time",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798780917626,
+            "durationMs": 16470,
+            "firstTokenMs": 11733,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 1905,
+            "outputTokens": 935,
+            "cost": 0.001655868,
+            "traces": [
+              {
+                "offsetMs": 8384,
+                "durationMs": 3353,
+                "firstTokenMs": 3349,
+                "usage": {
+                  "input": 896,
+                  "output": 355,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 11787,
+                    "durationMs": 4,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 11742,
+                    "durationMs": 49,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000675984,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192
+              },
+              {
+                "offsetMs": 11798,
+                "durationMs": 4325,
+                "firstTokenMs": 4063,
+                "usage": {
+                  "input": 1009,
+                  "output": 580,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000979884,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false
+          },
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        }
+      ]
+    }
+  ],
+  "knownSpend": 0.001655868,
+  "suiteVersion": "a1e235af54ce6b0235572233c8809a5255a50a2d628e1da423ea9afec0f98759",
+  "pluginSha256": "926db12c433c4256034073270ae7f82117c0ce6e7d20efa6677ac66efba7eb7a"
+}

@@ -4,25 +4,51 @@ import com.intellij.codeInsight.inline.completion.*
 import com.intellij.codeInsight.inline.completion.elements.InlineCompletionGrayTextElement
 import com.intellij.codeInsight.inline.completion.suggestion.InlineCompletionSingleSuggestion
 import com.intellij.codeInsight.inline.completion.suggestion.InlineCompletionSuggestion
+import com.intellij.openapi.actionSystem.IdeActions
 import com.intellij.openapi.application.EDT
 import com.intellij.openapi.components.Service
 import com.intellij.openapi.components.service
 import com.intellij.openapi.editor.Editor
 import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.keymap.KeymapUtil
 import com.intellij.openapi.progress.ProcessCanceledException
 import com.intellij.openapi.project.Project
 import kotlinx.coroutines.*
 import java.util.concurrent.ConcurrentHashMap
+import javax.swing.JLabel
+
+internal data class InlineInput(val path: String, val stamp: Long, val offset: Int, val endpoint: Endpoint,
+                                val credential: List<Byte>, val fill: Infill)
 
 @Service(Service.Level.PROJECT)
 class InlineState {
     val active = ConcurrentHashMap<Editor, Job>()
     @Volatile var last = "尚未收到补全请求"
+    private data class Entry(val input: InlineInput, val text: String, val at: Long)
+    @Volatile private var recent: Entry? = null
+
+    internal fun lookup(input: InlineInput): String? = recent?.takeIf {
+        System.nanoTime() - it.at < 60_000_000_000L && input == it.input
+    }?.text
+
+    internal fun remember(input: InlineInput, text: String) {
+        recent = Entry(input, text, System.nanoTime())
+    }
+}
+
+internal fun inlineShortcuts(): String {
+    fun key(action: String) = KeymapUtil.getFirstKeyboardShortcutText(action).ifBlank { "未绑定" }
+    return "全部采纳  ${key(IdeActions.ACTION_INSERT_INLINE_COMPLETION)}    " +
+        "逐行采纳  ${key(IdeActions.ACTION_INSERT_INLINE_COMPLETION_LINE)}"
 }
 
 class InlineProvider : InlineCompletionProvider {
     override val id = InlineCompletionProviderID("dev.luke.assistant")
+    override val providerPresentation = object : InlineCompletionProviderPresentation {
+        override fun getTooltip(project: Project?) = JLabel("CodeTwill    ${inlineShortcuts()}")
+    }
+
     override fun isEnabled(event: InlineCompletionEvent): Boolean {
         val editor = when (event) {
             is InlineCompletionEvent.DocumentChange -> event.editor
@@ -74,12 +100,21 @@ class InlineProvider : InlineCompletionProvider {
                     if (offset !in 0..text.length) return@withContext null
                     val before = text.subSequence(0, offset).toString()
                     val hints = files.hints(file, before)
+                    val style = files.packageStyle(file, text, before.takeLast(1200))
                     Context.build(before, text.subSequence(offset, minOf(offset + 1600, text.length)).toString(),
-                        hints, file.extension == "py", maxTokens = config.fillTokenLimit, adaptive = config.adaptiveFill)
+                        hints, file.extension == "py", maxTokens = config.fillTokenLimit, adaptive = config.adaptiveFill,
+                        style = style)
                 } ?: return@build
                 val endpoint = config.target(false)
                 val key = Keys.read(endpoint)
-                if (!current()) return@build
+                if (!current() || state.active[editor] !== job) return@build
+                // Recompute privacy and indexed hints before checking the last completed suggestion.
+                val input = InlineInput(path, stamp, offset, endpoint, keyFingerprint(key), fill)
+                if (request.event !is InlineCompletionEvent.ManualCall) state.lookup(input)?.let {
+                    state.last = "${endpoint.model} · 本地复用 · 0 次模型请求 · ${ms()}ms"
+                    emit(InlineCompletionGrayTextElement(it))
+                    return@build
+                }
                 val prepared = ms()
                 var first = 0L
                 val response = Client.stream(endpoint, key, fill = fill) { if (first == 0L) first = ms() }
@@ -95,6 +130,7 @@ class InlineProvider : InlineCompletionProvider {
                     return@build
                 }
                 val status = if (capped) "达到上限，仅保留完整行" else "建议"
+                if (response.finished && !capped) state.remember(input, text)
                 state.last = "${endpoint.model} · 上限 ${fill.limit} tokens · $status ${ms()}ms · 准备 ${prepared}ms · 首段 ${first}ms · 输入约 ${Context.units(fill.prefix + fill.suffix)} tokens"
                 emit(InlineCompletionGrayTextElement(text))
             } catch (ex: CancellationException) { throw ex }

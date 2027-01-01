@@ -10,17 +10,61 @@ import java.net.http.HttpResponse
 import java.time.Duration
 
 data class ModelInfo(val id: String, val name: String = id, val fim: Boolean? = null, val tariff: Tariff? = null,
-                     val chatFill: Boolean = false) {
+                     val chatFill: Boolean = false, val inputs: Set<String>? = null,
+                     val parameters: Set<String>? = null, val contextLength: Int? = null,
+                     val effortLevels: List<Effort> = emptyList(), val specialty: String? = null,
+                     val maxCompletionTokens: Int? = null) {
+    val acceptsImages get() = inputs?.contains("image")
     val canFill get() = fim != false || chatFill
     override fun toString() = name
 }
 
 object Catalog {
+    internal const val CACHE_NANOS = 900_000_000_000L
     // /models also contains embeddings, images, audio and other non-chat endpoints.
     private val textModel = Regex("""(?:gpt-\d+(?:\.\d+)?o?|o\d+)(?:-(?:mini|nano|astra|sol|terra|luna|turbo|chat|latest))*(?:-\d{4}-\d{2}-\d{2})?""")
+    // The official /models response usually omits modalities and parameters. These are
+    // capability hints for Chat Completions only, never a filter on the returned IDs.
+    private val snapshot = Regex("""-\d{4}-\d{2}-\d{2}$""")
+    internal fun isOpenAIAudio(id: String) =
+        id.replace(snapshot, "") in setOf("gpt-audio", "gpt-audio-mini", "gpt-audio-1.5")
+    private val visionWithTools = setOf(
+        "chat-latest", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini",
+        "gpt-5.1", "gpt-5.2", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.5",
+        "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol", "gpt-6-luna", "gpt-6.1-terra"
+    )
+    private val vision = visionWithTools + setOf(
+        "gpt-6-astra", "gpt-6-sol", "gpt-6.1-sol", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra"
+    )
     fun openAIModels(entries: List<ModelInfo>) = entries
-        .sortedByDescending { Effort.choices(Backend.COMPATIBLE, it.id).size > 1 }
-        .map { it.copy(fim = false, chatFill = textModel.matches(it.id)) }
+        .sortedByDescending { Effort.choices(Backend.COMPATIBLE, it.id).size > 1 || Effort.responsesLevels(it.id) != null }
+        .map { model ->
+            val family = model.id.replace(snapshot, "").removeSuffix("-healthcare")
+            val responses = Effort.responsesLevels(model.id) != null
+            val audio = isOpenAIAudio(model.id)
+            val hints = buildSet {
+                if (responses || family in visionWithTools) add("tools")
+                if (responses || family in vision && Effort.choices(Backend.COMPATIBLE, family).size > 1) add("reasoning")
+            }
+            model.copy(fim = false, chatFill = responses || textModel.matches(model.id),
+                inputs = model.inputs ?: when {
+                    responses || family in vision -> setOf("text", "image")
+                    audio -> setOf("text", "audio")
+                    else -> null
+                },
+                parameters = model.parameters ?: hints.ifEmpty { null },
+                specialty = if (audio) "需要语音输入或输出" else null)
+        }
+
+    private fun routerSpecialty(id: String) = when (id.removeSuffix(":free")) {
+        "scaledown/toolcall", "scaledown/toolcall-fast" -> "仅返回工具调用"
+        "scaledown/extract" -> "实体提取"
+        "scaledown/summarize" -> "摘要"
+        "morph/morph-v3-fast", "relace/relace-apply-3" -> "代码补丁专用"
+        "tencent/hy-mt2-30b-a3b" -> "翻译"
+        "perplexity/sonar-deep-research" -> "联网研究"
+        else -> null
+    }
 
     private data class Entry(val fingerprint: List<Byte>, val at: Long, val list: List<ModelInfo>)
     private val cache = mutableMapOf<String, Entry>()
@@ -48,11 +92,16 @@ object Catalog {
                 fun value(field: String) = obj[field]?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }
                     ?.asString?.trim()?.takeIf { it.length in 1..256 && it.none(Char::isISOControl) && '<' !in it }
                 val id = requireNotNull(value(when { local -> "name"; ali -> "model"; else -> "id" }))
+                if (id == AUTO_MODEL) return@mapNotNull null
+                fun strings(field: com.google.gson.JsonElement?) = field?.takeUnless { it.isJsonNull }?.asJsonArray
+                    ?.map { require(it.isJsonPrimitive && it.asJsonPrimitive.isString); it.asString }?.toSet()
+                val architecture = obj["architecture"]?.takeIf { it.isJsonObject }?.asJsonObject
+                val inputs = strings(architecture?.get("input_modalities") ?: obj["input_modalities"])
                 if (backend == Backend.OPENROUTER) {
-                    val architecture = obj.getAsJsonObject("architecture")
-                    if (architecture != null && listOf("input_modalities", "output_modalities").any { field ->
-                        architecture.getAsJsonArray(field)?.none { it.asString == "text" } == true
-                    }) return@mapNotNull null
+                    val outputs = strings(architecture?.get("output_modalities"))
+                    val endpoints = strings(obj["endpoints"])
+                    if (inputs?.contains("text") == false || outputs?.contains("text") == false ||
+                        endpoints?.contains("/api/v1/chat/completions") == false || id.endsWith(":batch")) return@mapNotNull null
                 }
                 val flags = obj["capabilities"] ?: obj["api_capabilities"]
                 val fim = when {
@@ -69,13 +118,36 @@ object Catalog {
                     Backend.OPENROUTER -> openRouterTariff(obj["pricing"])
                     else -> null
                 }
-                ModelInfo(id, value("name") ?: id, fim, tariff)
+                val vision = when {
+                    flags?.isJsonObject == true -> flags.asJsonObject["vision"]
+                        ?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isBoolean }?.asBoolean
+                    flags?.isJsonArray == true && flags.asJsonArray.any { it.isJsonPrimitive && it.asString == "vision" } -> true
+                    else -> null
+                }
+                val declared = inputs ?: vision?.let { if (it) setOf("text", "image") else setOf("text") }
+                val deepSeek = backend == Backend.DEEPSEEK
+                val levels = if (deepSeek) strings(obj["effort"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_levels"))
+                    else strings(obj["reasoning"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_efforts"))
+                val efforts = Effort.entries.filter { it != Effort.DEFAULT && levels?.contains(it.name.lowercase()) == true }
+                val window = obj[if (deepSeek) "context_window" else "context_length"]
+                val provider = obj["top_provider"]?.takeIf { it.isJsonObject }?.asJsonObject
+                ModelInfo(id, value("name") ?: id, fim, tariff, inputs = declared,
+                    parameters = strings(obj["supported_parameters"]) ?:
+                        if (deepSeek && id in setOf("deepseek-flash", "deepseek-v4-pro")) setOf("tools") else null,
+                    contextLength = window?.toString()?.toIntOrNull()?.takeIf { it > 0 },
+                    effortLevels = if (deepSeek && efforts.isNotEmpty()) (listOf(Effort.NONE) + efforts).distinct() else efforts,
+                    specialty = if (backend == Backend.OPENROUTER) routerSpecialty(id) else null,
+                    maxCompletionTokens = provider?.get("max_completion_tokens")?.toString()?.toIntOrNull()?.takeIf { it > 0 })
             }
             return Page(entries.distinctBy { it.id }, array.size(), total)
         } catch (_: RuntimeException) { throw ServiceProblem("模型列表格式异常，请检查服务地址。") }
     }
 
-    suspend fun list(e: Endpoint, key: String, refresh: Boolean = false) = withContext(Dispatchers.IO) {
+    // A failed credential or an empty account catalog must never trigger a broader query.
+    fun fallbackUri(e: Endpoint, status: Int): URI? =
+        if (e.backend == Backend.OPENROUTER && status in setOf(404, 405, 501)) e.modelsUri().resolve("../models") else null
+
+    suspend fun list(e: Endpoint, key: String, refresh: Boolean = false): List<ModelInfo> = withContext(Dispatchers.IO) {
         val uri = e.modelsUri()
         if (e.requiresKey && key.isBlank()) throw ServiceProblem("请填写 API Key。")
         if (e.backend == Backend.BAILIAN && key.startsWith("sk-sp-"))
@@ -84,7 +156,7 @@ object Catalog {
         val cacheKey = e.backend.name + "|" + uri
         lock.withLock {
             val previous = cache[cacheKey]
-            if (!refresh && previous?.fingerprint == fingerprint && System.nanoTime() - previous.at < 900_000_000_000L)
+            if (!refresh && previous?.fingerprint == fingerprint && System.nanoTime() - previous.at < CACHE_NANOS)
                 return@withLock previous.list
             if (e.backend == Backend.OPENROUTER) cache.remove(cacheKey)
             val pages = mutableListOf<ModelInfo>()
@@ -93,15 +165,20 @@ object Catalog {
             do {
                 val target = if (e.backend == Backend.BAILIAN)
                     URI("$uri?capabilities=TG&language=zh-CN&page_no=$number&page_size=50") else uri
-                val request = HttpRequest.newBuilder(target).timeout(Duration.ofSeconds(12))
-                    .apply { if (key.isNotBlank()) header("Authorization", "Bearer " + key.trim()) }.GET().build()
-                val response = try {
-                    runInterruptible { Client.http.send(request, HttpResponse.BodyHandlers.ofString()) }
-                } catch (_: java.io.IOException) { throw ServiceProblem("无法连接模型列表，请检查网络后刷新。") }
+                suspend fun fetch(url: URI): HttpResponse<String> {
+                    val request = HttpRequest.newBuilder(url)
+                        .timeout(Duration.ofSeconds(if (e.backend == Backend.OPENROUTER) 40 else 12))
+                        .apply { if (key.isNotBlank()) header("Authorization", "Bearer " + key.trim()) }.GET().build()
+                    return try {
+                        runInterruptible { Client.http.send(request, HttpResponse.BodyHandlers.ofString()) }
+                    } catch (_: java.io.IOException) { throw ServiceProblem("无法连接模型列表，请检查网络后刷新。") }
+                }
+                val first = fetch(target)
+                val response = fallbackUri(e, first.statusCode())?.let { fetch(it) } ?: first
                 when (response.statusCode()) {
                     429 -> throw Client.limited(e, response.body(), response.headers())
                     404, 405, 501 -> throw ServiceProblem(if (e.backend == Backend.OPENROUTER)
-                        "OpenRouter 账号模型目录不可用，请稍后刷新。" else "该服务不支持模型列表，可在高级设置中手填 ID。")
+                        "OpenRouter 模型目录不可用，请稍后刷新。" else "该服务不支持模型列表，可在高级设置中手填 ID。")
                     !in 200..299 -> throw Client.failure(response.statusCode())
                 }
                 val page = page(response.body(), e.backend, number)
@@ -119,7 +196,39 @@ object Catalog {
         }
     }
 
-    suspend fun requireModel(e: Endpoint, key: String): ModelInfo =
-        list(e, key).firstOrNull { it.id == e.model }
-            ?: throw ServiceProblem("当前密钥的模型目录中没有此模型，请刷新并重新选择。")
+    suspend fun verify(e: Endpoint, key: String, requested: List<String> = emptyList()): String = withContext(Dispatchers.IO) {
+        require(e.backend == Backend.OPENROUTER)
+        if (requested.size > 6) throw ServiceProblem("一次最多测试 6 个模型。")
+        val now = System.currentTimeMillis()
+        val eligible = list(e, key, true).filter { model ->
+            val rates = model.tariff?.rates(64, now)
+            rates != null && rates.input <= 2.toBigDecimal() && rates.output <= 8.toBigDecimal()
+        }
+        val checks = if (requested.isEmpty()) eligible.filter { it.specialty == null }.take(6) else requested.distinct().map { id ->
+            eligible.find { it.id == id } ?: throw ServiceProblem("模型不在目录内，或单价超出短测范围。")
+        }
+        if (checks.isEmpty()) throw ServiceProblem("没有符合条件的待验证模型。")
+        var passed = 0
+        var cost: java.math.BigDecimal? = java.math.BigDecimal.ZERO
+        for (model in checks) {
+            ensureActive()
+            try {
+                val target = e.copy(model = model.id, effort = Effort.DEFAULT)
+                val reply = Client.stream(target, key, turns = listOf(Turn("user", "Reply only OK.")),
+                    timeoutMs = 25000, outputLimit = 48)
+                if (reply.finished) passed++
+                cost = reply.reported?.let { cost?.plus(it.amount) }
+            } catch (problem: ServiceProblem) {
+                if (problem.status !in listOf(403, 404) && problem.usage == null) throw problem
+                cost = problem.reported?.let { cost?.plus(it.amount) }
+            }
+        }
+        if (passed == 0) throw ServiceProblem("未获得完整回复。权限限制或短测试输出不足都可能导致复查未通过。")
+        "通过 $passed/${checks.size} · " + (cost?.let { "USD " + it.stripTrailingZeros().toPlainString() } ?: "费用未完整返回")
+    }
+
+    suspend fun requireModel(e: Endpoint, key: String): ModelInfo {
+        list(e, key).firstOrNull { it.id == e.model }?.let { return it }
+        throw ServiceProblem("当前目录没有该模型，请刷新列表并重新选择。")
+    }
 }

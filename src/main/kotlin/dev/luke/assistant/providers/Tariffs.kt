@@ -139,7 +139,7 @@ private fun peak(ms: Long): Boolean? {
     return holidays.none { day in it }
 }
 
-// Official text rates checked 2026-12-28. Never map a third-party endpoint by model name alone.
+// Official text rates. Never map a third-party endpoint by model name alone.
 fun officialTariff(e: Endpoint): Tariff? {
     fun rates(input: String, output: String, cached: String?) =
         TokenRates(input.toBigDecimal(), output.toBigDecimal(), cached?.toBigDecimal())
@@ -168,6 +168,9 @@ fun officialTariff(e: Endpoint): Tariff? {
         "gpt-5.6-sol", "gpt-5.5" -> rates("5", "30", "0.50")
         "gpt-5.6-terra" -> rates("2", "12", "0.20")
         "gpt-5.6-luna" -> rates("0.20", "1.20", "0.02")
+        "gpt-5.2-pro" -> rates("21", "168", null)
+        "gpt-5.3-codex" -> rates("1.75", "14", "0.175")
+        "gpt-5.4-pro", "gpt-5.5-pro" -> rates("30", "180", null)
         "gpt-5.4" -> rates("2.50", "15", "0.25")
         "gpt-5.4-mini" -> rates("0.75", "4.50", "0.075")
         "gpt-5.4-nano" -> rates("0.20", "1.25", "0.02")

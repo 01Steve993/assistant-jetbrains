@@ -31,15 +31,19 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
         outcome in setOf("completed", "proposed", "no_edits"), mapOf(
             "codetwill.outcome" to outcome, "codetwill.effort" to effort.name,
             "codetwill.first_token_ms" to firstTokenMs, "codetwill.duplicates" to duplicates,
+            "gen_ai.usage.cache_read.input_tokens" to cachedInput,
+            "codetwill.cache_read_savings" to cacheSavings?.toPlainString(),
             "codetwill.cost" to cost?.toPlainString(), "codetwill.currency" to cost?.let { currency ?: "USD" },
             "codetwill.cost_source" to costSource
         ))
     for ((i, r) in traces.withIndex()) {
-        val end = r.tools.lastOrNull()?.let { it.offsetMs + it.durationMs } ?: (r.offsetMs + r.durationMs)
-        val group = span("agent.round", root, r.offsetMs, end - r.offsetMs, r.finished && r.issue == null && r.tools.all { it.succeeded },
+        val start = minOf(r.offsetMs, r.tools.firstOrNull()?.offsetMs ?: r.offsetMs)
+        val end = maxOf(r.offsetMs + r.durationMs, r.tools.lastOrNull()?.let { it.offsetMs + it.durationMs } ?: 0L)
+        val group = span("agent.round", root, start, end - start, r.finished && r.issue == null && r.tools.all { it.succeeded },
             mapOf("codetwill.round" to i + 1, "codetwill.issue" to r.issue?.name))
         span("model.request", group, r.offsetMs, r.durationMs, r.finished, mapOf(
             "codetwill.first_token_ms" to r.firstTokenMs,
+            "gen_ai.request.max_tokens" to r.outputLimit,
             "gen_ai.usage.input_tokens" to r.usage?.input, "gen_ai.usage.output_tokens" to r.usage?.output,
             "gen_ai.usage.cache_read.input_tokens" to r.usage?.cachedInput
         ))

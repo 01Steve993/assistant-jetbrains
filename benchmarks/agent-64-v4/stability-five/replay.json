@@ -1,0 +1,99 @@
+[
+  {
+    "mode": "offline",
+    "suiteVersion": "1d33985d6716319b5fd32928e9dd12a142fd594e8031ae023db5befc463d68a8",
+    "pluginSha256": "45e7b5f8e529f075befeaad7b1cd3eeab2671d65ec6d911e4651e2a4332a40d4",
+    "ide": "PY-263.9005.85",
+    "maxRounds": 6,
+    "version": "before",
+    "task": "expiry-sites",
+    "passed": false,
+    "outcome": "invalid_citation",
+    "issues": [
+      "CITATION",
+      "CITATION"
+    ],
+    "callsByRound": [
+      [
+        "find_symbol",
+        "find_references"
+      ],
+      []
+    ]
+  },
+  {
+    "mode": "offline",
+    "suiteVersion": "1d33985d6716319b5fd32928e9dd12a142fd594e8031ae023db5befc463d68a8",
+    "pluginSha256": "653284908536f15e21c9c8556ed9cdd5e27e05a65961f3394d716c6fd6a37560",
+    "ide": "PY-263.9005.85",
+    "maxRounds": 6,
+    "version": "after",
+    "task": "expiry-sites",
+    "passed": true,
+    "outcome": "completed",
+    "issues": [
+      "CITATION"
+    ],
+    "callsByRound": [
+      [
+        "find_symbol",
+        "find_references"
+      ],
+      []
+    ]
+  },
+  {
+    "mode": "offline",
+    "suiteVersion": "b2ae7a5bb28155a4021a0d7ee1e532f816ddadc4caf95a876db6e5341dfa5041",
+    "pluginSha256": "45e7b5f8e529f075befeaad7b1cd3eeab2671d65ec6d911e4651e2a4332a40d4",
+    "ide": "PY-263.9005.85",
+    "maxRounds": 6,
+    "version": "before",
+    "task": "freight-migration",
+    "passed": false,
+    "outcome": "invalid_proposal",
+    "issues": [
+      "TOOL_BATCH",
+      "PROPOSAL_REJECTED"
+    ],
+    "callsByRound": [
+      [],
+      [
+        "read_file",
+        "read_file",
+        "search_code",
+        "search_code",
+        "search_code"
+      ],
+      []
+    ]
+  },
+  {
+    "mode": "offline",
+    "suiteVersion": "b2ae7a5bb28155a4021a0d7ee1e532f816ddadc4caf95a876db6e5341dfa5041",
+    "pluginSha256": "653284908536f15e21c9c8556ed9cdd5e27e05a65961f3394d716c6fd6a37560",
+    "ide": "PY-263.9005.85",
+    "maxRounds": 6,
+    "version": "after",
+    "task": "freight-migration",
+    "passed": true,
+    "outcome": "proposed",
+    "issues": [
+      "TOOL_BATCH"
+    ],
+    "callsByRound": [
+      [],
+      [
+        "read_file",
+        "read_file",
+        "search_code",
+        "search_code",
+        "search_code"
+      ],
+      [
+        "read_file"
+      ],
+      []
+    ]
+  }
+]

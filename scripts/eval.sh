@@ -10,6 +10,6 @@ fi
 mkdir -p build/eval
 runner=$(mktemp -d "$PWD/build/eval/runner.XXXXXX")
 trap 'rm -rf "$runner"' EXIT
-"$KOTLINC" -jvm-target 25 -classpath "$lib:$CP" tests/eval/Evaluation.kt -d "$runner/classes"
+"$KOTLINC" -jvm-target 25 -classpath "$lib:$CP" tests/eval/Evaluation.kt tests/eval/Verify.kt -d "$runner/classes"
 jar --create --file "$runner/eval.jar" -C "$runner/classes" . -C tests/eval META-INF
-EVAL_CP="$CP" PYCHARM_HOME="$PYCHARM_HOME" EVAL_RUNNER="$runner/eval.jar" python3 -B scripts/eval.py "$@"
+KOTLINC="$KOTLINC" EVAL_CP="$CP" PYCHARM_HOME="$PYCHARM_HOME" EVAL_RUNNER="$runner/eval.jar" python3 -B scripts/eval.py "$@"

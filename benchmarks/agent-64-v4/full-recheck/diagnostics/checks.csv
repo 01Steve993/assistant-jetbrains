@@ -1,0 +1,7 @@
+﻿task,trial,reason,addition,after,rounds,usd,candidate_sha256
+py-totals,1,test_failure,from collections import defaultdict,pass,2,0.000135624,0f5ce6abac58ac6b4e22f910458ba9bd5ed0331048bb51840f5cc79d7920f04f
+stable-cursor,1,pass,,,2,0.000287424,64a94957a1a333f986d91090616c8973d6ce7675f3a99999459dd79a2ce81bd0
+stable-cursor,2,pass,,,2,0.000255024,74c666d1bbd85e478253035e75a07caba90b729df148d7d4e3ba7d2da02e85fb
+stable-cursor,3,test_failure,,,2,0.000468624,8c992ce19014c73a5e59793dcfd16bba7875ad3aa40468ea1ddd6b9cf8e36751
+stable-cursor,4,compile_error,import java.util.Comparator;,pass,2,0.000261624,7888930054cbbb98b83a768622dc8d194526572345956212ff0dd2a27b4d299a
+stable-cursor,5,pass,,,2,0.000248424,881388f1c93412cf687a499b59d5613bdc9fd025a11dc35981375d9c59005ae2

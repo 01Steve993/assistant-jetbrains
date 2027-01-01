@@ -1,0 +1,26 @@
+{
+  "plugins": {
+    "before": "45e7b5f8e529f075befeaad7b1cd3eeab2671d65ec6d911e4651e2a4332a40d4",
+    "after": "653284908536f15e21c9c8556ed9cdd5e27e05a65961f3394d716c6fd6a37560"
+  },
+  "ide": "PY-263.9005.85",
+  "suiteVersion": {
+    "standard": "1d33985d6716319b5fd32928e9dd12a142fd594e8031ae023db5befc463d68a8",
+    "engineering": "b2ae7a5bb28155a4021a0d7ee1e532f816ddadc4caf95a876db6e5341dfa5041"
+  },
+  "runnerSha256": "62faa4d386f3ff45b1ee7e58cf60a49404cd681ca1c5f4ba3cc5e398daf37ed3",
+  "runnerSourceSha256": "9436291024ecb4476638c886688be9e6236da5b9ebc0b260052961e3526f5852",
+  "archiveSha256": "01139b94695b5c4a7294b33a9fa08d9dcc757c1c9191b384626ae2816798e23a",
+  "repeats": 3,
+  "cases": {
+    "standard": [
+      "expiry-sites",
+      "test-login",
+      "email-and-handle"
+    ],
+    "engineering": [
+      "saturating-delay",
+      "freight-migration"
+    ]
+  }
+}

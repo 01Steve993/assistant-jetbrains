@@ -22,8 +22,10 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
     val root = Path.of(project.basePath ?: throw ServiceProblem("请先打开本地项目。"))
     private val privacy = Privacy(root, policy.exclusions)
     fun relative(file: VirtualFile) = root.relativize(file.toNioPath()).toString().replace('\\', '/')
-    suspend fun allowed(file: VirtualFile) = policy.enabled && file.isValid && file.isInLocalFileSystem &&
-        !file.isDirectory && !file.fileType.isBinary && privacy.allows(file.toNioPath()) &&
+    suspend fun allowed(file: VirtualFile) = inProject(file) && !file.fileType.isBinary
+
+    internal suspend fun inProject(file: VirtualFile) = policy.enabled && file.isValid && file.isInLocalFileSystem &&
+        !file.isDirectory && privacy.allows(file.toNioPath()) &&
         readAction { !project.isDisposed && ProjectFileIndex.getInstance(project).isInContent(file) &&
             (!savedOnly || !FileDocumentManager.getInstance().isFileModified(file)) }
 
@@ -45,6 +47,58 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
         return try {
             String(file.contentsToByteArray(), file.charset).replace("\r\n", "\n").takeIf { it.length <= limit }
         } catch (_: java.io.IOException) { null }
+    }
+
+    suspend fun packageStyle(current: VirtualFile, source: CharSequence, focus: String,
+                             skip: Set<String> = emptySet()): StyleExample? {
+        val ext = current.extension ?: return null
+        if (!policy.smart || ext !in setOf("py", "java", "kt", "kts") || !allowed(current)) return null
+        val style = PackageStyle(current.nameWithoutExtension, ext, source, focus)
+        var best: StyleExample? = null
+        var score = -1
+        fun candidate(file: VirtualFile) = file != current && !file.isDirectory && file.extension == ext &&
+            file.isInLocalFileSystem && file.length <= 192000 && relative(file) !in skip
+        suspend fun consider(candidates: List<VirtualFile>) {
+            val ranked = candidates.sortedWith(compareByDescending<VirtualFile> {
+                style.affinity(it.nameWithoutExtension)
+            }.thenBy { it.path })
+            for (file in ranked.take(8)) {
+                currentCoroutineContext().ensureActive()
+                val path = relative(file)
+                if (path.any(Char::isISOControl)) continue
+                val body = text(file, 48000) ?: continue
+                val (rank, code) = style.example(file.nameWithoutExtension, body) ?: continue
+                if (rank > score) {
+                    best = StyleExample(path, code)
+                    score = rank
+                }
+            }
+        }
+        withTimeoutOrNull(120) {
+            val peers = readAction { current.parent?.children.orEmpty().filter(::candidate) }
+            consider(peers)
+            // Kotlin and Java packages can span several directories in one module.
+            if (style.packageName.isEmpty() || score >= 5 || DumbService.isDumb(project)) return@withTimeoutOrNull
+            val others = try {
+                readAction {
+                    val index = ProjectFileIndex.getInstance(project)
+                    val module = index.getModuleForFile(current) ?: return@readAction emptyList()
+                    val scope = GlobalSearchScope.moduleScope(module)
+                    val found = mutableListOf<VirtualFile>()
+                    var visited = 0
+                    PsiSearchHelper.getInstance(project).processAllFilesWithWord(
+                        style.packageName.substringAfterLast('.'), scope, Processor<PsiFile> { psi ->
+                            val file = psi.virtualFile
+                            if (file != null && file.parent != current.parent && candidate(file) &&
+                                index.isInTestSourceContent(file) == index.isInTestSourceContent(current)) found += file
+                            ++visited < 64
+                        }, true)
+                    found
+                }
+            } catch (_: IndexNotReadyException) { emptyList() }
+            consider(others)
+        }
+        return best
     }
 
     suspend fun hints(current: VirtualFile, before: String): List<Hint> {

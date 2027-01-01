@@ -78,7 +78,11 @@ suspend fun multiTest(project: Project, editor: Editor, root: Path, report: File
             check(button.isEnabled) { "disabled $label" }
             button.doClick()
         }
-        val sections = descendants(panel).filterIsInstance<JList<*>>().first { it.accessibleContext.accessibleName == "代码段" }
+        val lists = descendants(panel).filterIsInstance<JList<*>>()
+        val files = lists.single { it.model.size > 0 && it.model.getElementAt(0) is FileChange }
+        files.selectedIndex = live.files.indexOfFirst { it.path == "data/first.py" }
+        check((files.selectedValue as FileChange).path == "data/first.py")
+        val sections = lists.first { it.accessibleContext.accessibleName == "代码段" }
         sections.selectedIndex = 1
         click("采纳此段")
         check(a.text == originals[0].replace("= 1","= 1000") && b.text == originals[1])

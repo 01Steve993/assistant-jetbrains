@@ -35,6 +35,7 @@ class EffortPicker(onPick: (Effort) -> Unit) : ComboBox<Effort>() {
     }
 
     fun reset(e: Endpoint) {
+        isVisible = e.model != AUTO_MODEL
         val levels = e.efforts
         setLevels(levels, e.effort)
         toolTipText = if (isEnabled) "思考深度 · 仅影响下一次问答或编辑，较高档位可能增加等待时间和费用"
@@ -51,7 +52,24 @@ class EffortPicker(onPick: (Effort) -> Unit) : ComboBox<Effort>() {
 }
 
 class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
-    private val combo = ComboBox<ModelInfo>()
+    private var loadedAt: Long? = null
+    private var reopen = false
+    private val combo = object : ComboBox<ModelInfo>() {
+        override fun getMinimumPopupWidth() = JBUI.scale(380)
+        override fun setPopupVisible(visible: Boolean) {
+            val loaded = loadedAt
+            if (visible && loaded != null && System.nanoTime() - loaded >= Catalog.CACHE_NANOS) {
+                reopen = true
+                refresh.doClick(0)
+                return
+            }
+            super.setPopupVisible(visible)
+        }
+    }
+    val verify = JButton("短测…").apply {
+        isVisible = false
+        toolTipText = "测试模型响应，不影响目录，可能产生费用"
+    }
     val refresh = JButton(AllIcons.Actions.Refresh).apply {
         toolTipText = "刷新模型列表"
         accessibleContext.accessibleName = toolTipText
@@ -62,6 +80,10 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
     private var loading: Job? = null
     private var resetting = false
     val id get() = (combo.selectedItem as? ModelInfo)?.id.orEmpty()
+    val acceptsImages get() = if (id == AUTO_MODEL) available.any { it.acceptsImages == true }
+        else (combo.selectedItem as? ModelInfo)?.acceptsImages
+    var available: List<ModelInfo> = emptyList()
+        private set
     var onPick: (String) -> Unit = {}
     var onSelectionChanged: () -> Unit = {}
     var status: (String) -> Unit = { combo.toolTipText = it }
@@ -71,46 +93,76 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
         ComboboxSpeedSearch.installSpeedSearch(combo) { it.name + " " + it.id }
         combo.minimumSize = JBUI.size(54, 26)
         combo.prototypeDisplayValue = ModelInfo("DeepSeek Flash")
-        combo.renderer = object : DefaultListCellRenderer() {
-            override fun getListCellRendererComponent(l: JList<*>, v: Any?, i: Int, selected: Boolean, focus: Boolean): Component {
-                super.getListCellRendererComponent(l, v, i, selected, focus)
-                val item = v as? ModelInfo
-                text = item?.name ?: "选择模型"
-                if (item != null && i >= 0 && item.id != item.name) text += "  ·  " + item.id
-                if (item != null && fill && item.fim == null && !item.chatFill) text += " · 未验证"
-                border = JBUI.Borders.empty(2, 5)
-                return this
-            }
-        }
+        combo.renderer = ModelRenderer(fill)
         combo.addActionListener {
             if (!resetting && id.isNotEmpty()) { updateHint(); onSelectionChanged(); onPick(id) }
         }
         add(combo)
-        add(refresh, BorderLayout.EAST)
+        add(JPanel(BorderLayout()).apply {
+            isOpaque = false
+            add(verify)
+            add(refresh, BorderLayout.EAST)
+        }, BorderLayout.EAST)
+    }
+
+    fun verifyModels(scope: CoroutineScope, endpoint: Endpoint, overrideKey: String?, reload: () -> Unit) {
+        if (endpoint.backend != Backend.OPENROUTER || !verify.isEnabled) return
+        val requested = JOptionPane.showInputDialog(this,
+            "指定模型 ID（逗号分隔），留空测试符合价格条件的前 6 个。\n" +
+            "最多 6 个，输入 ≤ $2、输出 ≤ $8 / 百万 Token。\n" +
+            "每个模型发送一次合成短消息，请求限制为 48 Token，实际输出可能超出并计费。\n不会发送项目内容。",
+            "OpenRouter 模型短测", JOptionPane.PLAIN_MESSAGE) ?: return
+        val ids = requested.split(',', '，').map { it.trim() }.filter { it.isNotEmpty() }
+        if (requested.isNotBlank() && ids.isEmpty()) {
+            status("请输入有效模型 ID。")
+            return
+        }
+        verify.isEnabled = false
+        status("正在验证模型…")
+        scope.launch {
+            try {
+                val result = Catalog.verify(endpoint, overrideKey ?: Keys.read(endpoint), ids)
+                reload()
+                JOptionPane.showMessageDialog(this@ModelPicker, result, "模型验证", JOptionPane.INFORMATION_MESSAGE)
+            } catch (ex: CancellationException) { throw ex }
+            catch (ex: Exception) {
+                reload()
+                JOptionPane.showMessageDialog(this@ModelPicker, problem(ex), "模型验证", JOptionPane.WARNING_MESSAGE)
+            } finally { verify.isEnabled = true }
+        }
     }
     private fun updateHint() {
         val item = combo.selectedItem as? ModelInfo
         combo.toolTipText = when {
             item == null -> null
-            !fill -> item.id
+            !fill -> item.description()
             item.chatFill -> "${item.id} · 通过对话接口补全光标前后的代码"
             item.fim == true -> "${item.id} · 原生前后缀补全"
             else -> "${item.id} · 前后缀补全能力未验证"
         }
     }
     fun setChoices(entries: List<ModelInfo>, preferred: String, preserve: Boolean = false, accountOnly: Boolean = false): Int {
-        val items = if (fill) entries.filter { it.canFill } else entries
-        val selected = items.find { it.id == preferred } ?: when {
+        loadedAt = if (entries.isNotEmpty() || accountOnly) System.nanoTime() else null
+        val items = entries.filter { it.id != AUTO_MODEL && (!fill || it.canFill) }
+        available = items
+        val automatic = ModelInfo(AUTO_MODEL, "自动")
+        val menu = if (!fill && items.isNotEmpty()) listOf(automatic) + items else items
+        val selected = menu.find { it.id == preferred } ?: when {
             accountOnly && preferred.isNotBlank() -> null
+            !fill && preferred == AUTO_MODEL && preserve -> automatic
             preserve && preferred.isNotBlank() && entries.none { it.id == preferred } -> ModelInfo(preferred)
             else -> items.firstOrNull()
         }
         resetting = true
-        combo.model = DefaultComboBoxModel((if (selected != null && selected !in items) listOf(selected) + items else items).toTypedArray())
+        combo.model = DefaultComboBoxModel((if (selected != null && selected !in menu) listOf(selected) + menu else menu).toTypedArray())
         combo.selectedItem = selected
         updateHint()
         resetting = false
         onSelectionChanged()
+        if (loadedAt != null && reopen) {
+            reopen = false
+            if (items.isNotEmpty() && combo.isShowing && combo.isFocusOwner) combo.showPopup()
+        }
         return items.size
     }
     fun reset(value: String) {
@@ -137,10 +189,12 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
                 ensureActive()
                 val count = setChoices(models, preferred, preserve, accountOnly)
                 status(when {
+                    models.isEmpty() && accountOnly -> "OpenRouter 目录中没有聊天模型。"
                     models.isEmpty() -> "服务返回了空列表，请核对模型权限。"
                     fill && count == 0 -> "当前目录无可用补全模型。"
-                    accountOnly && id.isBlank() -> "原模型不在当前密钥的目录中，请重新选择。"
-                    preserve && id.isNotBlank() && models.none { it.id == id } -> "已配置的模型未列出，请核对。"
+                    accountOnly && id.isBlank() -> "原模型不在当前账号可选目录，请重新选择。"
+                    preserve && id.isNotBlank() && id != AUTO_MODEL && models.none { it.id == id } -> "已配置的模型未列出，请核对。"
+                    accountOnly -> "目录包含 $count 个聊天模型，实际权限以调用为准"
                     fill -> "可选 $count 个补全模型"
                     else -> "已获取 $count 个模型"
                 })

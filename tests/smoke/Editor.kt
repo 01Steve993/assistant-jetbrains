@@ -74,16 +74,40 @@ suspend fun editorTest(report: File) {
     val result = provider.getSuggestion(request).getVariants().single().elements.toList()
     check(result.singleOrNull()?.text == "load()") { project.service<InlineState>().last + " got " + result }
     report.appendText("PASS inline suggestion through real editor and loopback model\n")
+    check(provider.getSuggestion(request).getVariants().single().elements.toList().single().text == "load()")
+    check("本地复用" in project.service<InlineState>().last)
+    report.appendText("PASS repeated inline input reuses the current suggestion without a model call\n")
     val approved = settings()
+    if (file.extension == "py") {
+        val bodyRequest = withContext(Dispatchers.EDT) {
+            editor.caretModel.moveToOffset(text.indexOf("repo ="))
+            @Suppress("DEPRECATION")
+            checkNotNull(InlineCompletionEvent.DirectCall(editor, editor.caretModel.currentCaret).toRequest())
+        }
+        val original = project.policy()
+        try {
+            for (smart in listOf(true, false)) {
+                project.service<ProjectSettings>().loadState(original.copy(smart = smart))
+                val result = provider.getSuggestion(bodyRequest).getVariants().single().elements.toList()
+                check(result.singleOrNull()?.text == (if (smart) "present_card(uid)" else "pass"))
+            }
+        } finally {
+            project.service<ProjectSettings>().loadState(original)
+            withContext(Dispatchers.EDT) { editor.caretModel.moveToOffset(offset) }
+        }
+        report.appendText("PASS non-member inline context follows package style and respects opt-out and cache changes\n")
+    }
     suspend fun completion(model: String, config: Config = approved): List<String> {
         service<Settings>().loadState(config.copy(fill = profile.copy(model = model)))
         return provider.getSuggestion(request).getVariants().single().elements.toList().map { it.text }
     }
     check(completion("fixed-limit", approved.copy(adaptiveFill = false, fillTokenLimit = 384)) == listOf("load()"))
+    check("本地复用" !in project.service<InlineState>().last)
     check(completion("small-limit", approved.copy(fillTokenLimit = 40)) == listOf("load()"))
     check("上限 40" in project.service<InlineState>().last)
     report.appendText("PASS inline requests honor adaptive ceiling and fixed output limit\n")
     check(completion("capped") == listOf("load()")) { "Lost complete line at the output limit" }
+    check(completion("capped") == listOf("load()") && "本地复用" !in project.service<InlineState>().last)
     check(completion("capped-line").isEmpty())
     check(completion("interrupted").isEmpty())
     check(completion("filtered").isEmpty())
@@ -108,6 +132,18 @@ suspend fun editorTest(report: File) {
         check(search.search("list_files", "data").any { it.path == "data/users.py" })
         check(search.search("search_code","UserRepository").any { it.path == "data/users.py" })
         check(search.resolve("data/.env") == null && search.resolve("../outside.py") == null)
+        val late = search.search("find_symbol", "lateTarget").map { it.path }
+        val definitions = search.search("find_symbol", "dispatchJob").map { it.line }
+        val calls = search.search("find_references", "dispatchJob")
+        val lines = calls.map { it.line }
+        check(late == listOf("app/many/tail.py") && definitions == listOf(7) &&
+            lines == (7..13).toList() && calls.all { "dispatchJob" in it.excerpt }) {
+            "late=$late definitions=$definitions calls=$lines"
+        }
+        check(search.search("search_code", "dispatchJob").any { it.line == 2 })
+        val many = search.execute(ToolCall("find_references", "notify"))
+        check("app/submit.py:2" in many && "app/notify.py:1 " in many && "Partial results" in many)
+        report.appendText("PASS indexed fallback after 205 decoys, 7 call lines, zero comment hits and partial result notice\n")
     }
     report.appendText("PASS bounded project search during indexing and private path filtering\n")
     mcpTest(project, report)

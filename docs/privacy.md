@@ -4,9 +4,15 @@ Effective December 26, 2026 · 2026 年 12 月 26 日生效
 
 Addendum for 0.4.2 · 0.4.2 补充说明 · 2026-12-28
 
-Local development changes for 0.4.8 · 0.4.8 本地开发版变动
+Local development changes through 0.5.3 · 本地开发版变动至 0.5.3
 
 ## English
+
+**0.5.3 OpenAI Responses.** For supported Pro and Codex models at the official OpenAI address, CodeTwill sends the selected context to `/v1/responses` with `store: false`. The IDE assembles the relevant history locally and does not send a previous response ID. Provider retention policies still apply.
+
+**0.5.2 model discovery and Auto.** A catalog refresh sends no inference prompts. The IDE and evaluator no longer read or write the previous verification markers under `~/.codetwill/openrouter/`. Old markers may remain on disk. Optional OpenRouter response tests send a short synthetic prompt without project data to each of up to six models. The requested output limit is 48 tokens per model. Actual usage may exceed it and may be billed. Auto selects a model locally without a classifier request. The resolved model and routing status appear in local task history.
+
+**0.5.0 caching and routing.** For each open project the IDE may retain the most recent inline request context, a credential fingerprint and the corresponding suggestion in memory until replacement or project disposal. Only matching automatic requests within 60 seconds can reuse it. Optional routing selects models within the configured service. Routing choices are stored in IDE settings. Local usage history may include cache counts and estimated savings. The provider controls prompt caching and retention.
 
 **Who handles your information.** CodeTwill is maintained by 01Steve993. It runs in the IDE and sends requests directly to the inference endpoints you configure. The maintainer operates no inference relay and receives no project code, credentials, prompts, usage analytics or telemetry from the plugin. Providers may process network metadata, requests and responses under their own terms and retention policies, and may charge for usage. Check your provider and your organization's code-sharing rules before enabling the plugin.
 
@@ -14,7 +20,11 @@ Local development changes for 0.4.8 · 0.4.8 本地开发版变动
 
 **Project data.** With consent, inline completion can automatically send text before and after the caret, relative paths and related declarations or examples as you type. Chat and edit requests may include your question, selected text, the active file, pinned files, conversation history and summaries, and code discovered by local project searches. These may contain personal data, secrets or unsaved changes. The plugin does not upload the entire repository as a background task. File filters cannot detect every secret. To exclude a whole project, put an empty `.noai` in its root before enabling requests. Use `.aiignore`, `.gitignore` or project settings for more granular exclusions. Do not paste sensitive material in prompts.
 
+**Same-package examples.** With smart selection enabled, a request may include relative paths and short snippets from allowed files you have not opened. Inline completion can send one style example and Edit can send up to two per round. Each snippet is capped at 12 lines and about 240 estimated tokens. Selection is local. It makes no extra model request. Disable **智能筛选** under project privacy to opt out. Edit can still search allowed files.
+
 **Pasting.** When copying in an IDE editor, CodeTwill can attach a process-local reference to the document, version and selection offsets. The reference contains no extra source text or path. Pasting checks the original text or a matching active selection or unique snippet. When a permitted selection matches, the composer can display a filename and line numbers. The prompt and saved conversation include the project-relative path to distinguish files with the same name. Sending reads the selected snippet under the usual project rules. Other pasted text becomes part of the prompt and can appear in local history. Tables are sent as Markdown.
+
+**Pasted files and images.** Pasting adds local attachments. Sending a question can transmit image pixels, text excerpts and file names to the selected provider on each round of the task. Project text files follow the existing context and edit rules. External files require confirmation and give project tools no additional access. Images are encoded locally as PNG. Images and external file contents are not saved as attachments in chat history. The prompt or model's reply can contain information from them. Remove sensitive material before sending.
 
 **Automatic compression.** Only contiguous completed turns from the same mode and service address with permitted file paths are eligible. Long conversations may send older turns and the previous summary to the selected model for an update. This can add one billable request within the six-request task limit. Summaries are reused in memory for the same model. Oversized summaries are discarded in favor of local excerpts. Local history retains the original conversation. Search excerpts are shortened locally.
 
@@ -22,13 +32,19 @@ Local development changes for 0.4.8 · 0.4.8 本地开发版变动
 
 **Updates and support.** If you subscribe to the GitHub update feed, the IDE contacts GitHub for metadata and downloads. Marketplace installations use the IDE's configured update source. These requests do not need your model credentials or chats. If you email support, the maintainer receives your email address and the information you choose to send to respond to your request. Avoid posting sensitive data in public issues. Contact [manmail9930@gmail.com](mailto:manmail9930@gmail.com) for privacy requests or questions.
 
-**Changes in 0.4.2.** Local chat history also contains task timings, tool names, token counts, reasoning level, outcomes and reported or estimated costs where available. Manual rates and preferences stay in IDE settings. Model Studio and OpenRouter catalog requests can include price data. OpenRouter discovery sends the selected key to its authenticated model list endpoint, including in catalog-only evaluations. There is no fallback to public listings. OpenRouter may route inference to other providers according to your account and model settings. The optional OTLP JSON copy action places operational measurements on the clipboard without prompts, replies, credentials, source paths or tool arguments. There is no automatic trace upload. Clipboard managers may retain a copy.
+**Changes in 0.4.2.** Local chat history also contains task timings, tool names, token counts, reasoning level, outcomes and reported or estimated costs where available. Manual rates and preferences stay in IDE settings. Model Studio and OpenRouter catalog requests can include price data. OpenRouter discovery sends the selected key to its authenticated model list endpoint, including in catalog-only evaluations. If the account endpoint returns HTTP 404, 405 or 501, the plugin requests the general catalog from the same OpenRouter host with the same key. OpenRouter may route inference to other providers according to your account and model settings. The optional OTLP JSON copy action places operational measurements on the clipboard without prompts, replies, credentials, source paths or tool arguments. There is no automatic trace upload. Clipboard managers may retain a copy.
 
-Within the existing round limit the same model may receive one correction request with the authorized task context. This may incur charges. Only the validation category is added to the trace. The rejected response is not included in the correction instruction.
+Within the six-request limit, the same model may receive one correction and one retry with a larger output allowance. Both can resend authorized context and incur charges. A narrow edit search may include a complete small file within its excerpt budget. Local Java checks analyze fully inspected sources in memory without project dependencies, annotation processing or running generated code. Feedback may include a file ID, line number and diagnostic code. It excludes the rejected reply. Numeric output limits and issue categories are recorded in the trace.
 
 The [read-only MCP service](mcp.md) is off by default. Starting it explicitly grants clients with a temporary token repeated access to allowed, saved project files and snippets via loopback. Clients may send results to other providers. Only connect trusted clients. Stop the service or close the project to invalidate the token. The separate [evaluation script](evaluation.md) uses a synthetic project, with simulated responses by default. A catalog-only lookup sends no prompts or code. Live inference sends synthetic tasks and project context to your chosen service and may incur charges for each model and repetition. The script uses a separate key entered in the terminal or provided through the process environment. It does not read the IDE credential store or include credentials, prompts or responses in reports. Local reports contain model names, environment identifiers, measurements, costs and grades. Delete them from `build/eval/` when no longer needed.
 
 ## 中文
+
+**0.5.3 OpenAI Responses。** 在 OpenAI 官方地址使用适配的 Pro 和 Codex 型号时，插件将筛选后的上下文发送到 `/v1/responses`，明确设置 `store: false`。对话历史由插件在本机组织，不使用上一轮响应 ID 串联服务端会话。数据保留仍受服务商政策约束。
+
+**0.5.2 模型目录与自动选择。** 刷新目录不发送推理消息。插件和评测程序不再读写旧版本在 `~/.codetwill/openrouter/` 保存的验证标记，旧文件可能仍留在磁盘。手动短测会向最多 6 个 OpenRouter 模型各发送一次不含项目内容的合成消息。请求的输出上限为 48 Token，实际用量可能超出并产生费用。自动模式在本机选模型，不额外发送分类请求。本地任务历史记录实际使用的模型和选择方式。
+
+**0.5.0 缓存与路由。** 每个打开的项目在内存中可保留最近一次行内补全的请求片段、凭据指纹和建议，直到被下一条替换或项目释放。只有 60 秒内匹配的自动补全可以复用。可选的智能路由在同一服务内切换模型，偏好保存在 IDE 设置中。本地任务用量可包含缓存计数和预计节省。服务端提示词缓存及留存规则由模型服务商决定。
 
 CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经过开发者的服务器，也不向开发者发送项目、密钥、对话或遥测。模型服务可能处理网络信息、请求和响应，费用和保留期限以服务商规则为准。请先确认项目允许使用所选服务。
 
@@ -44,6 +60,8 @@ CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经�
 
 自动补全只使用本项目本地内容根内的允许文件。当前文档取光标附近片段，智能筛选额外带入部分声明、调用行及相对文件名。不会把项目根目录的绝对路径作为元数据发送。内容本身仍可能包含路径、业务信息或硬编码密钥。路径过滤无法替代代码审查或秘密扫描。
 
+开启「智能筛选」时，补全和编辑也可能发送未打开的同包文件片段及相对路径。每次补全最多一段，编辑每轮最多两段，每段最多 12 行、约 240 个估算 token。筛选在本机完成，沿用项目排除规则。示例随已有请求发送，会计入输入用量。关闭后不再自动添加风格示例，编辑仍可检索允许的文件。
+
 问答和编辑在发送或重试时会自动附加当前编辑器中符合隐私规则的文本文件片段，即使问题没有提及该文件。仅切换编辑器不会触发聊天请求。自动附加限于已加载的本地项目文本，文件最多 800,000 字节，文档最多 200,000 个字符。默认从第一行读取，最多 200 行，并受上下文预算限制。手动添加同一文件的选区将替代本轮自动片段，后续模型仍可按需检索允许的其他片段。
 
 问答和编辑均可根据需要从项目中查找文件、搜索文本、查找符号声明和引用、读取部分行。工具只在本机运行，反馈给当前模型的结果可能包含项目相对路径、行号、未保存代码、声明和调用片段。手动添加的选区和文件优先提供给模型，附件也可能成为编辑目标。单个提案最多涉及 12 个文件，最多调用模型 6 轮，每轮按模型的上下文预算组织输入和输出。多轮会重复发送上下文并可能分别计费。
@@ -56,12 +74,15 @@ CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经�
 
 在 IDE 内复制代码时，插件可以附加仅限进程内使用的文档弱引用、版本和选区位置，不附加文件路径或额外代码。粘贴时会在本机校验来源和原文，缺少来源时可匹配当前选区或唯一代码片段。内容相同且允许引用时，输入框显示文件名和行号。发送时按选区规则读取代码，问题和本地历史中保留项目相对路径以区分同名文件。其他粘贴内容按问题原文处理，无法可靠识别来源，可能保存在本地历史中。表格按 Markdown 文本发送，字体和颜色仅在本地显示。请勿粘贴敏感信息。
 
+粘贴文件或截图只在本机准备附件。发送问题后，当前服务商可能在任务的每轮请求中收到图片像素、文本片段和文件名。项目文本文件沿用上下文和编辑规则。项目外文件需确认，工具不能读取项目外目录。图片在本地转为 PNG。图片和外部文件原文不会作为附件写入历史，问题或模型回答中可能包含相关信息。请在发送前移除敏感内容。
+
 ## 0.4.2 新增的数据处理
 
-- 在原有轮次上限内，插件可以使用已授权的任务上下文，请当前模型纠正一次回复，可能产生费用。追踪记录只增加校验失败的类别，纠正指令不包含被拒绝的回复原文。
-- 本地明文会话记录增加任务时间、思考档位、工具名、调用次数、停止原因、可用的 Token 用量、服务商返回的请求费用或预估费用。手动单价和分模式偏好保存在 IDE 设置中。百炼和 OpenRouter 的模型目录可包含单价。OpenRouter 在 IDE 和评测入口查询目录时均需向官方账号目录接口发送所选密钥。目录不可用时不请求公共列表。使用 OpenRouter 时，请求可能根据所选模型和账户配置转发给其他推理服务。点击「复制 OTLP JSON」会将任务时间和运行指标写入剪贴板，内容不含问题、回复、密钥、文件路径、搜索词或工具参数。插件不会自动上传追踪记录。剪贴板管理器可能保留副本。
+- 每项任务最多调用模型 6 轮，其中可包含一次纠错和一次扩大输出上限后的重试。两者都可能向同一模型重发已授权的上下文并产生费用。窄范围检索可在片段预算内提供完整小文件。Java 静态检查在内存中分析已完整读取的源码，不加载项目依赖、运行注解处理器或执行候选代码。纠正指令可能包含文件标识、行号和诊断代码，不包含被拒绝的回复原文。追踪记录增加输出上限和校验类别。
+- 本地明文会话记录增加任务时间、思考档位、工具名、调用次数、停止原因、可用的 Token 用量、服务商返回的请求费用或预估费用。手动单价和分模式偏好保存在 IDE 设置中。百炼和 OpenRouter 的模型目录可包含单价。OpenRouter 在 IDE 和评测入口查询目录时均需向官方账号目录接口发送所选密钥。仅在账号目录接口返回 HTTP 404、405 或 501 时，用同一密钥向同一 OpenRouter 主机查询通用目录。使用 OpenRouter 时，请求可能根据所选模型和账户配置转发给其他推理服务。点击「复制 OTLP JSON」会将任务时间和运行指标写入剪贴板，内容不含问题、回复、密钥、文件路径、搜索词或工具参数。插件不会自动上传追踪记录。剪贴板管理器可能保留副本。
 - [只读 MCP 服务](mcp.md)默认关闭。手动开启后，持有临时令牌的本机客户端可多次检索该项目中允许访问且已保存的文件。项目隐私规则继续生效。客户端可能将结果发送到外部服务，请仅连接受信任的客户端。停止服务或关闭项目会使令牌失效。
 - [评测脚本](evaluation.md)使用隔离的 IDE 配置和合成项目，默认本地回放。「只查模型和价格」只请求目录，不发送代码和提示词。选择真实评测时，脚本按模型和重复次数将合成任务与相关代码发送到指定服务，可能产生费用。密钥在终端隐藏输入或由进程环境提供，传入评测子进程，不读取日常 IDE 的凭证库。报告保存在 `build/eval/`，记录模型、环境标识、判分、用量和费用，不保存密钥、提示词或模型原文。可直接删除报告。
+- 仅在命令行选择 `--suite engineering` 时，脚本会在隔离目录暂存合成项目的候选修改，并在禁止联网、无密钥的 macOS 沙箱中编译 Java 和运行隐藏测试。临时文件随评测退出清理。此功能不在日常 IDE 会话或默认 36 题中启动。
 
 ## 文件规则
 

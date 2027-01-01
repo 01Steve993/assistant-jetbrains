@@ -23,6 +23,8 @@ fun destination(project: Project, privacy: Privacy, path: String): Boolean {
     return vf.isDirectory && vf.isWritable && ProjectFileIndex.getInstance(project).isInContent(vf)
 }
 
+internal class UnreadEditSource : ServiceProblem("模型引用了未读取的文件，未写入。")
+
 suspend fun buildProposal(files: ProjectFiles, sources: Map<String, Source>, result: JsonObject): Proposal? {
     fun invalid(): Nothing = throw ServiceProblem("文件操作无效、冲突或超出允许范围，未写入。")
     if (result.keySet().any { it !in setOf("edits","summary") }) invalid()
@@ -34,6 +36,7 @@ suspend fun buildProposal(files: ProjectFiles, sources: Map<String, Source>, res
     val created = mutableListOf<FileChange>()
     val privacy = Privacy(files.root, files.policy.exclusions)
     val names = mutableSetOf<String>()
+    var unread = false
     for (item in ops) {
         val obj = item.takeIf { it.isJsonObject }?.asJsonObject ?: invalid()
         fun value(k: String): String {
@@ -59,7 +62,12 @@ suspend fun buildProposal(files: ProjectFiles, sources: Map<String, Source>, res
             continue
         }
         val id = value("id")
-        val source = sources[id]?.takeIf { it.ranges.isNotEmpty() } ?: throw ServiceProblem("模型引用了未读取的文件，未写入。")
+        val source = sources[id]?.takeIf { it.ranges.isNotEmpty() }
+        if (source == null) {
+            if (op != Operation.MODIFY || !id.matches(Regex("F[1-9][0-9]*"))) invalid()
+            unread = true
+            continue
+        }
         if (group != null && groups.put(id, group)?.let { it != group } == true) invalid()
         if (op == Operation.MODIFY) {
             modifications.add(obj.deepCopy().apply { remove("op"); remove("group") })
@@ -67,6 +75,10 @@ suspend fun buildProposal(files: ProjectFiles, sources: Map<String, Source>, res
             if (paths.put(id, op to path) != null) invalid()
             if (op == Operation.RENAME && Path.of(source.path).parent != Path.of(path).parent) invalid()
         }
+    }
+    if (unread) {
+        if (paths.isNotEmpty() || created.isNotEmpty()) invalid()
+        throw UnreadEditSource()
     }
     if (names.any { child -> names.any { it != child && child.startsWith("$it/") } }) invalid()
     val texts = if (modifications.size() == 0) emptyMap() else Edits.parse(

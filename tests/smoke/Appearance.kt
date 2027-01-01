@@ -200,6 +200,8 @@ fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
     page.reset()
     check(!page.isModified)
     val controls = all(form)
+    val shortcuts = controls.filterIsInstance<JLabel>().single { it.text?.contains("逐行采纳") == true }
+    check("全部采纳" in shortcuts.text && "未绑定" !in shortcuts.text)
     val limit = controls.filterIsInstance<JTextField>().single { it.accessibleContext.accessibleName == "行内补全 Token 上限" }
     val adaptive = controls.filterIsInstance<JCheckBox>().single { it.text == "按上下文自动调低" }
     check(limit.text == "512" && adaptive.isSelected)
@@ -255,6 +257,7 @@ fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
         check(secrets.map { it.bounds } == bounds)
         check(secrets.all { it.echoCharIsSet() && it.password.contentEquals(longKey.toCharArray()) })
         val input = SwingUtilities.convertRectangle(limit.parent, limit.bounds, root)
+        check(shortcuts.width >= shortcuts.preferredSize.width)
         val toggle = SwingUtilities.convertRectangle(adaptive.parent, adaptive.bounds, root)
         check(input.width >= limit.getFontMetrics(limit.font).stringWidth("4096") + limit.insets.left + limit.insets.right)
         check(input.maxX <= toggle.x && toggle.maxX <= width && toggle.width >= adaptive.preferredSize.width)
@@ -313,6 +316,11 @@ fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
     val graphics = screenshot.createGraphics()
     try { root.printAll(graphics) } finally { graphics.dispose() }
     ImageIO.write(screenshot, "png", File(report.parentFile, "openai-fill.png"))
+    val responses = Catalog.openAIModels(listOf("gpt-5.5-pro-2026-04-23", "gpt-5.3-codex", "gpt-audio").map { ModelInfo(it) })
+    check(fill.setChoices(responses, "gpt-5.5-pro-2026-04-23") == 2 && strength.selectedItem == Effort.MEDIUM)
+    fillModels.selectedIndex = 1
+    check(fill.id == "gpt-5.3-codex" && strength.selectedItem == Effort.LOW)
+    report.appendText("PASS Responses Pro and Codex effort levels, audio excluded from inline completion\n")
     val native = listOf(ModelInfo("blocked", fim = false), ModelInfo("native", fim = true), ModelInfo("unknown"))
     check(fill.setChoices(native, "blocked", preserve = true) == 2 && fill.id == "native")
     check(fill.setChoices(native.take(1), "blocked", preserve = true) == 0 && fillModels.itemCount == 0)
@@ -335,8 +343,8 @@ fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
             check(!controls.filterIsInstance<JButton>().first { it.text == "高级…" }.isEnabled)
             val allowed = listOf(ModelInfo("account/one"), ModelInfo("account/two"))
             picker.setChoices(allowed, "old/blocked", preserve = true, accountOnly = true)
-            check(picker.id.isEmpty() && selector.itemCount == 2 && selector.selectedIndex == -1)
-            check((0..1).map { selector.getItemAt(it) } == allowed)
+            check(picker.id.isEmpty() && selector.itemCount == 3 && selector.selectedIndex == -1)
+            check(selector.getItemAt(0).toString() == "自动" && (1..2).map { selector.getItemAt(it) } == allowed)
             picker.setChoices(allowed, "account/two", preserve = true, accountOnly = true)
             check(picker.id == "account/two")
             picker.setChoices(emptyList(), "account/two", preserve = true, accountOnly = true)
@@ -413,7 +421,8 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
     val initial = laf.currentUIThemeLookAndFeel
     val input = composer(all(panel))
     val selector = all(panel).filterIsInstance<JComboBox<*>>().first { it.accessibleContext.accessibleName == "对话模型" }
-    kotlinx.coroutines.withTimeout(5000) { while (selector.itemCount != 2) delay(60) }
+    kotlinx.coroutines.withTimeout(5000) { while (selector.itemCount != 3) delay(60) }
+    check(selector.getItemAt(0).toString() == "自动")
     val current = dev.luke.assistant.settings()
     val depth = all(panel).filterIsInstance<EffortPicker>().single()
     val title = all(panel).filterIsInstance<JLabel>().single { it.accessibleContext.accessibleName == "会话标题" }
@@ -428,12 +437,12 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
     report.appendText("PASS depth selector and menu show just the level and retain an accessible name\n")
     val editing = all(panel).filterIsInstance<JToggleButton>().single { it.text == "编辑" }.isSelected
     check(editing == (prefix == "review"))
-    selector.selectedIndex = 1
+    selector.selectedIndex = 2
     val updated = dev.luke.assistant.settings()
     check(updated.forMode(editing).model == "another" && updated.fill == current.fill)
     if (editing) check(updated.target(true) == current.target(true))
     kotlinx.coroutines.withTimeout(2000) { while (depth.isEnabled) delay(30) }
-    selector.selectedIndex = 0
+    selector.selectedIndex = 1
     kotlinx.coroutines.withTimeout(2000) { while (!depth.isEnabled) delay(30) }
     check(depth.selectedItem == current.forMode(editing).effort)
     report.appendText("PASS reasoning selector disabled on unknown model and restored on return\n")
@@ -507,7 +516,7 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
             val depthRect = SwingUtilities.convertRectangle(depth.parent,depth.bounds,root)
             check(depthRect.y == modelRect.y && depthRect.height == modelRect.height &&
                 modelRect.maxX <= depthRect.x && depthRect.maxX <= pos.x) { "Overlapping selectors $modelRect $depthRect $pos" }
-            check(model.width >= 150 && model.itemCount == 2) { "Model selector width " + model.width + ", count " + model.itemCount }
+            check(model.width >= 150 && model.itemCount == 3) { "Model selector width " + model.width + ", count " + model.itemCount }
             for (pane in all(panel).filterIsInstance<JTextPane>()) {
                 val end = pane.modelToView2D(pane.document.length)
                 check(end == null || end.maxY <= pane.height + 2) { "Truncated ${pane.text.take(28)} at $w, ${pane.height} vs ${end?.maxY}" }

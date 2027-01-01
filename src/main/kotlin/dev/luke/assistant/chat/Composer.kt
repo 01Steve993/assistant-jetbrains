@@ -1,5 +1,6 @@
 package dev.luke.assistant
 
+import com.intellij.ide.dnd.FileCopyPasteUtil
 import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.project.Project
 import com.intellij.util.ui.JBFont
@@ -29,6 +30,7 @@ internal class CodeReference(val path: String, val attachment: Attachment) {
 }
 
 internal class Composer(private val project: Project, private val selection: (String, SourceOrigin?) -> CodeReference?,
+                        private val attach: (Transferable) -> Unit,
                         jump: (String, Int) -> Unit) : JTextPane() {
     var hint = ""
         set(value) { field = value; repaint() }
@@ -50,8 +52,19 @@ internal class Composer(private val project: Project, private val selection: (St
                 clipboard.setContents(StringSelection(selectedText), null)
                 if (action == MOVE && isEditable) replaceSelection("")
             }
-            override fun canImport(c: JComponent, flavors: Array<out DataFlavor>) = DataFlavor.stringFlavor in flavors
+            private fun attachments(flavors: Array<out DataFlavor>) =
+                pictureFlavor(flavors) != null || FileCopyPasteUtil.isFileListFlavorAvailable(flavors)
+
+            override fun canImport(c: JComponent, flavors: Array<out DataFlavor>) =
+                DataFlavor.stringFlavor in flavors || attachments(flavors)
+
             override fun importData(c: JComponent, data: Transferable): Boolean {
+                if (!isEnabled || !isEditable) return false
+                // Finder and the project tree can also advertise a string containing just the name.
+                if (attachments(data.transferDataFlavors)) {
+                    attach(data)
+                    return true
+                }
                 val config = settings()
                 return pasteText(data, config.pasteWithStyle, config.pasteAsReference)
             }

@@ -1,0 +1,102 @@
+{
+  "backend": "openrouter",
+  "mode": "live",
+  "maxRounds": 6,
+  "repeat": 1,
+  "planned": [
+    "cent-allocation"
+  ],
+  "currency": "USD",
+  "budget": 0.54,
+  "ide": "PY-263.9005.85",
+  "runs": [
+    {
+      "model": "z-ai/glm-5.4",
+      "effort": "default",
+      "cases": [
+        {
+          "id": "cent-allocation",
+          "group": "logic",
+          "trial": 1,
+          "passed": false,
+          "reason": "service_problem",
+          "metrics": {
+            "outcome": "request_error",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798780807410,
+            "durationMs": 101542,
+            "firstTokenMs": 6102,
+            "rounds": 3,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "traces": [
+              {
+                "offsetMs": 4031,
+                "durationMs": 2075,
+                "firstTokenMs": 2071,
+                "usage": {
+                  "input": 854,
+                  "output": 116,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 6169,
+                    "durationMs": 6,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 6107,
+                    "durationMs": 68,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00131672,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192
+              },
+              {
+                "offsetMs": 6184,
+                "durationMs": 46571,
+                "usage": {
+                  "input": 965,
+                  "output": 8192,
+                  "cachedInput": 384
+                },
+                "finished": false,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00809264,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "OUTPUT_LIMIT",
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192
+              },
+              {
+                "offsetMs": 52756,
+                "durationMs": 48786,
+                "finished": false,
+                "tools": [],
+                "outputLimit": 16384
+              }
+            ],
+            "routed": false
+          }
+        }
+      ]
+    }
+  ],
+  "stopReason": "cost_unknown",
+  "knownSpend": 0.00940936,
+  "suiteVersion": "b2ae7a5bb28155a4021a0d7ee1e532f816ddadc4caf95a876db6e5341dfa5041",
+  "pluginSha256": "926db12c433c4256034073270ae7f82117c0ce6e7d20efa6677ac66efba7eb7a"
+}

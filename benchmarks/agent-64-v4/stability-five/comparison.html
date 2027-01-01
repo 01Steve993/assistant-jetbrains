@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>CodeTwill · 五道错题 · 稳定性与费用</title>
+<style>
+:root{color-scheme:light;--bg:#f6f8fb;--sheet:#fff;--ink:#162338;--muted:#475970;--line:#d8e1eb;--blue:#1b56c4;--prior:#8495ad;--win:#087257;--loss:#b34029;--soft:#eaf0fc}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111822;--sheet:#192331;--ink:#eff3fb;--muted:#bbc9db;--line:#374960;--blue:#8ab4ff;--prior:#7c8da4;--win:#65d9b4;--loss:#ff9c88;--soft:#233854}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1136px;margin:auto;padding:32px 28px 56px}header,.line,.tools,.legend,.pair,.overall,.byline,.picker{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header,.line,.byline{justify-content:space-between}header{padding-bottom:16px;border-bottom:1px solid var(--line)}.logo{font-size:19px;letter-spacing:-.7px;font-weight:760;display:flex;gap:10px;align-items:center}.mark{color:var(--blue)}
+h1,h2,p{margin:0}h1{font-size:clamp(28px,4vw,42px);letter-spacing:-.03em;line-height:1.3;margin:28px 0 8px}h2{font-size:22px;letter-spacing:-.02em}.muted,small,aside,footer,.legend{color:var(--muted);font-size:14px}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:24px 0 17px}button,select,input{min-width:0;max-width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:8px 13px;color:inherit;background:var(--sheet);font:inherit;font-size:14px}button,select{cursor:pointer}button:hover,select:hover{border-color:var(--blue)}button[aria-pressed=true]{background:var(--ink);color:var(--sheet);border-color:var(--ink);font-weight:600}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.overall{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0;background:var(--sheet);border-block:1px solid var(--line);padding:20px 0;margin:0 0 30px}.overall div{padding:0 22px}.overall div+div{border-left:1px solid var(--line)}.overall strong{font-size:clamp(20px,2.5vw,29px);letter-spacing:-.04em;display:block;font-weight:660;line-height:1.65}
+.win{color:var(--win)}.loss{color:var(--loss)}.old{color:var(--muted)}.new{color:var(--blue);font-weight:600}.legend{gap:18px}.legend i{display:inline-block;vertical-align:middle;width:18px;height:7px;background:var(--prior);border-radius:3px;margin-right:5px}.legend span+span i{background:var(--blue)}
+
+.overall{grid-template-columns:.95fr 1fr 1.45fr}
+.overall strong{font-size:clamp(18px,2.25vw,28px)}
+.matrix{margin-top:13px}.labels,summary{display:grid;grid-template-columns:1.1fr .88fr .88fr 1.33fr .48fr;gap:12px;align-items:center}
+.labels{padding:8px 0;font-size:14px;color:var(--muted)}
+details{border-top:1px solid var(--line)}details:last-child{border-bottom:1px solid var(--line)}
+summary{padding:17px 0;cursor:pointer;font-size:15px;list-style:none}summary::-webkit-details-marker{display:none}
+summary:hover{background:var(--soft)}summary:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+summary .name{display:block;font-weight:640}.money{font-size:14px}.mobile{display:none}
+summary>span{min-width:0}summary small{display:block;font-size:13px}summary .toggle{color:var(--blue);text-align:right;font-size:14px}
+details[open] .toggle::before{content:"收起 −"}details:not([open]) .toggle::before{content:"明细 +"}
+.score{font-size:19px;font-weight:650;letter-spacing:-.02em}
+.sheet{padding:0 16px 6px;margin-bottom:14px;background:var(--sheet)}
+.drow{display:grid;grid-template-columns:1fr 1fr 1fr;align-items:start;gap:8px;border-top:1px solid var(--line);padding:12px 0;font-size:14px}
+.drow:first-child{border:none}.drow small{display:block;font-size:13px}
+.trial{margin:4px 0;display:flex;align-items:center;gap:7px}.info{margin:22px 0 8px;padding:14px 16px;background:var(--soft);border-left:3px solid var(--blue)}
+.ok,.bad{display:inline-block;width:20px;text-align:center;font-weight:670;color:var(--win);border-radius:4px;background:color-mix(in srgb,var(--win) 10%,transparent)}.bad{color:var(--loss);background:color-mix(in srgb,var(--loss) 12%,transparent)}
+footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--line)}footer p{margin:6px 0}
+@media(max-width:900px){main{padding:20px 18px 32px}.labels,summary{grid-template-columns:1.25fr 1fr 1fr 1fr .58fr}.overall div{padding:0 12px}.money .new{display:block}}
+@media(max-width:710px){.overall{display:block;padding:2px 14px;margin-bottom:20px}.overall div{padding:9px 0;display:grid;grid-template-columns:1fr auto;align-items:center}.overall strong{font-size:19px}.overall div+div{border:0;border-top:1px solid var(--line)}.overall small:last-child{grid-column:1/-1}
+main{padding-inline:14px}header{gap:5px}header small{font-size:12px}h1{font-size:clamp(21px,6.3vw,27px)}nav{display:grid;grid-template-columns:1fr 1fr;margin-top:16px}
+button{padding:6px}.labels{display:none}summary{grid-template-columns:1fr 1fr;gap:10px 4px}summary>:first-child{grid-area:1/1/2/-1;padding-right:3.3em}.toggle{align-self:start}
+.money{grid-column:1/-1}.money .new{display:inline}.toggle{grid-area:1/2}
+.mobile{display:block;color:var(--muted);font-size:13px}summary .name{font-size:17px}
+.drow{grid-template-columns:repeat(2,minmax(0,1fr))}.drow>:first-child{grid-column:1/-1}
+.sheet{padding:0 9px 4px}.drow small{font-size:12px}.trial{gap:4px;flex-wrap:wrap;font-size:12px}
+.overall div:last-child strong{font-size:clamp(15px,4.6vw,19px)}
+}
+</style></head><body><main>
+<header><div class="logo"><svg class="mark" aria-hidden="true" width="25" height="25" viewBox="0 0 25 25"><path d="M10 4L2 12.5 10 21M15 4l8 8.5-8 8.5M15 2l-5 21" stroke="currentColor" fill="none" stroke-width="2.5"/></svg>CodeTwill</div><small>0.5.3 · PyCharm 实测　2027.01.01</small></header>
+<h1>五道错题，连续三次能否通过？</h1>
+<p class="muted">四个模型分别用两个版本各做三遍。切换题目查看逐次结果，展开模型查看每次费用和请求轮数。</p>
+<nav aria-label="选择题目" id="tabs"></nav>
+<section class="overall" id="summary" aria-live="polite"></section>
+<h2 id="subject">模型表现</h2>
+<p class="muted">三次都通过才计为稳定通过。费用为当前范围内的总额，含失分作答。</p>
+<div class="matrix">
+<div class="labels"><span>模型及推理档位</span><span>修复前</span><span>修复后</span><span>费用变化（美元）</span></div>
+<div id="rows"></div></div>
+<p class="info" id="note"></p>
+<footer><p>开发构建 45e7b5f8 → 65328490。OpenRouter 使用返回的金额，OpenAI 和 DeepSeek 按实际用量及参考单价估算。</p>
+<p>GLM 基线有一次目录连接故障，没有发起推理，已原样补测。结果只覆盖这五题，未并入上次全卷或模拟数据。</p></footer>
+<script>
+const data=[{"m":"codex","k":"expiry-sites","a":[{"usd":0.004795,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.004291,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.005215,"rounds":1,"ok":true,"reason":"pass"}],"b":[{"usd":0.005313,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.006251,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.005131,"rounds":1,"ok":true,"reason":"pass"}]},{"m":"codex","k":"test-login","a":[{"usd":0.00891275,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00905275,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00817075,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.00878675,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00761075,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00822675,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"codex","k":"email-and-handle","a":[{"usd":0.009772,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.007742,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.010388,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.009772,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.008638,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.007084,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"codex","k":"saturating-delay","a":[{"usd":0.02497425,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.01749825,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.02693425,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.01950025,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.02038225,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.02801225,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"codex","k":"freight-migration","a":[{"usd":0.02163175,"rounds":3,"ok":true,"reason":"pass"},{"usd":0.02238145,"rounds":3,"ok":true,"reason":"pass"},{"usd":0.01757175,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.02215675,"rounds":3,"ok":true,"reason":"pass"},{"usd":0.02069375,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.01820175,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"kimi","k":"expiry-sites","a":[{"usd":0.000974988,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.0010428,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.000536988,"rounds":1,"ok":true,"reason":"pass"}],"b":[{"usd":0.000512988,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.000630336,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.000298188,"rounds":1,"ok":true,"reason":"pass"}]},{"m":"kimi","k":"test-login","a":[{"usd":0.001045116,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000647712,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000757344,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.001258956,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.001169808,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00093366,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"kimi","k":"email-and-handle","a":[{"usd":0.001206852,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.001127508,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000988008,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.000998088,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000671304,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000677736,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"kimi","k":"saturating-delay","a":[{"usd":0.003275208,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.004275492,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.004410516,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.003335208,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.003709092,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.004015128,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"kimi","k":"freight-migration","a":[{"usd":0.001475616,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.001889916,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.003218268,"rounds":3,"ok":true,"reason":"pass"}],"b":[{"usd":0.002785896,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.001981776,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.001997508,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"glm","k":"expiry-sites","a":[{"usd":0.00057908,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.00568429,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.00278684,"rounds":1,"ok":true,"reason":"pass"}],"b":[{"usd":0.0043108,"rounds":2,"ok":false,"reason":"invalid_citation"},{"usd":0.002358546,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.00267272,"rounds":1,"ok":true,"reason":"pass"}]},{"m":"glm","k":"test-login","a":[{"usd":0.007034694,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00827624,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00378032,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.00636612,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00226178,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00383119,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"glm","k":"email-and-handle","a":[{"usd":0.00551649,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00218284,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.003837988,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.0086429,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00242442,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00230978,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"glm","k":"saturating-delay","a":[{"usd":0.01416268,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.02256428,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.02216008,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.0114519668,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.0155424,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.0126229536,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"glm","k":"freight-migration","a":[{"usd":0.00652292,"rounds":3,"ok":true,"reason":"pass"},{"usd":0.00579942,"rounds":4,"ok":true,"reason":"pass"},{"usd":0.0086195664,"rounds":3,"ok":true,"reason":"pass"}],"b":[{"usd":0.00709748,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.00705154,"rounds":3,"ok":true,"reason":"pass"},{"usd":0.00787538,"rounds":3,"ok":true,"reason":"pass"}]},{"m":"ds","k":"expiry-sites","a":[{"usd":4.4352e-05,"rounds":1,"ok":true,"reason":"pass"},{"usd":4.4352e-05,"rounds":1,"ok":true,"reason":"pass"},{"usd":0.000127404,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.000104904,"rounds":2,"ok":true,"reason":"pass"},{"usd":4.4352e-05,"rounds":1,"ok":true,"reason":"pass"},{"usd":4.4352e-05,"rounds":1,"ok":true,"reason":"pass"}]},{"m":"ds","k":"test-login","a":[{"usd":0.000160824,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000130824,"rounds":2,"ok":false,"reason":"wrong_test"},{"usd":0.000139224,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.000200256,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000138624,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000156024,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"ds","k":"email-and-handle","a":[{"usd":0.000146424,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000137808,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000133008,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.00019404,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000141408,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000139608,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"ds","k":"saturating-delay","a":[{"usd":0.000186024,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000211824,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000177024,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.00023664,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000226824,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000183624,"rounds":2,"ok":true,"reason":"pass"}]},{"m":"ds","k":"freight-migration","a":[{"usd":0.000244224,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000340362,"rounds":3,"ok":true,"reason":"pass"},{"usd":0.000247008,"rounds":2,"ok":true,"reason":"pass"}],"b":[{"usd":0.00035364,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000245592,"rounds":2,"ok":true,"reason":"pass"},{"usd":0.000224808,"rounds":2,"ok":true,"reason":"pass"}]}],titles={"expiry-sites":"缓存调用定位","test-login":"登录测试","email-and-handle":"邮箱与用户名","saturating-delay":"延时溢出","freight-migration":"运费接口迁移"},models={"codex":["GPT-5.3 Codex","OpenAI · 中档"],"kimi":["Kimi K3.2 Flash","OpenRouter · 默认"],"glm":["GLM 5.4","OpenRouter · 默认"],"ds":["DeepSeek Flash","DeepSeek · 关闭推理"]}
+const id=k=>document.getElementById(k), money=n=>'$'+n.toFixed(6),sum=xs=>xs.reduce((a,b)=>a+b,0)
+const num=xs=>xs.filter(x=>x.ok).length
+function calc(groups,k){
+ const all=groups.flatMap(g=>g[k])
+ return {n:all.length,ok:num(all),steady:groups.filter(g=>num(g[k])===3).length,cost:sum(all.map(x=>x.usd))}
+}
+function price(a,b){
+ const d=(b/a-1)*100
+ return (d>0?'+':'')+d.toFixed(2)+'%'
+}
+function attempts(items){
+ return items.map((x,i)=>'<div class="trial"><span class="'+(x.ok?'ok':'bad')+'" aria-label="第'+(i+1)+'次'+(x.ok?'通过':'未通过')+'">'+(x.ok?'✓':'×')+'</span>'+money(x.usd)+' · '+x.rounds+' 轮</div>').join('')
+}
+function render(key){
+ for(const el of id('tabs').children)el.setAttribute('aria-pressed',el.value===key)
+ const group=data.filter(g=>!key||g.k===key), a=calc(group,'a'),b=calc(group,'b')
+ const item=(label,t,caption)=>'<div><small>'+label+'</small><strong>'+t+'</strong><small>'+caption+'</small></div>'
+ id('summary').innerHTML=item('通过次数',a.ok+' → '+b.ok,'每版共 '+a.n+' 次')+item('稳定通过',a.steady+' → '+b.steady,'共 '+group.length+' 个模型与题目组合')+item('总费用（美元）','$'+a.cost.toFixed(4)+' → $'+b.cost.toFixed(4),price(a.cost,b.cost))
+ id('subject').textContent=key?titles[key]:'五题合计'
+ id('rows').innerHTML=Object.entries(models).map(([t,[name,effort]])=>{
+  const rows=group.filter(g=>g.m===t),p=calc(rows,'a'),q=calc(rows,'b')
+  const score=(x,label)=>'<span><span class="mobile">'+label+'</span><b class="score">'+x.ok+'/'+x.n+'</b><small>稳定通过 '+x.steady+'/'+rows.length+' 题</small></span>'
+  const body=rows.map(g=>'<div class="drow"><div><b>'+titles[g.k]+'</b><small>'+g.k+'</small></div><div><small>修复前</small>'+attempts(g.a)+'</div><div><small>修复后</small>'+attempts(g.b)+'</div></div>').join('')
+  return '<details><summary><span><span class="name">'+name+'</span><small>'+effort+'</small></span>'+score(p,'修复前')+score(q,'修复后')+'<span class="money"><span class="old">'+money(p.cost)+' → </span><span class="new">'+money(q.cost)+'</span><small>'+price(p.cost,q.cost)+'</small></span><span class="toggle" aria-hidden="true"></span></summary><div class="sheet">'+body+'</div></details>'
+ }).join('')
+ const failed=[]
+ for(const g of group)for(const side of ['a','b'])g[side].forEach((x,i)=>{
+  if(x.ok)return
+  const issue=({'wrong_test':'测试文件与参考文本不同','invalid_citation':'引用范围或次数不符合要求','test_failure':'隐藏行为测试未通过','wrong_patch':'修改与参考文本不同','invalid_proposal':'提案未通过校验'})[x.reason]||x.reason
+  failed.push((side==='a'?'修复前':'修复后')+'，'+models[g.m][0]+' 在「'+titles[g.k]+'」第 '+(i+1)+' 次失分，'+issue+'。')
+ })
+ id('note').textContent=failed.join(' ')||'两个版本下，四个模型均在本题连续通过三次。'
+}
+for(const [key,title] of Object.entries({'':'全部五题',...titles})){
+ const b=document.createElement('button')
+ b.value=key;b.textContent=title;b.onclick=()=>render(key);id('tabs').appendChild(b)
+}
+render('')
+</script></main></body></html>

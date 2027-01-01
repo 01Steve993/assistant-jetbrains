@@ -159,6 +159,7 @@ private class ServerForm(val chatting: Boolean, options: FormBuilder.() -> Unit 
         provider.addActionListener {
             val service = provider.selectedItem as ServiceOption
             manual.isEnabled = service != ServiceOption.OPENROUTER
+            model.verify.isVisible = service == ServiceOption.OPENROUTER
             service.configure(base)
             model.reset(service.backend.defaultModel)
             secret.text = ""; clear.isSelected = false
@@ -222,6 +223,7 @@ class SettingsPage : Configurable {
     }
     private val strengthLabel = JLabel("思考强度").apply { labelFor = strength }
     private val fill = ServerForm(false) {
+        addLabeledComponent("快捷键", JLabel(inlineShortcuts()))
         addLabeledComponent(strengthLabel, strength)
         addLabeledComponent(JLabel("Token 上限").apply { labelFor = limit }, JPanel(FlowLayout(FlowLayout.LEADING, 0, 0)).apply {
             add(limit)
@@ -272,6 +274,9 @@ class SettingsPage : Configurable {
             form.secret.document.onChange(changed)
             form.clear.addActionListener { changed() }
             form.model.refresh.addActionListener { discover(form, true) }
+            if (form.chatting) form.model.verify.addActionListener {
+                scope?.let { form.model.verifyModels(it, config().target(true), form.change()) { discover(form, true) } }
+            }
             form.test.addActionListener { test(form) }
         }
         return FormBuilder.createFormBuilder()
@@ -311,7 +316,13 @@ class SettingsPage : Configurable {
         form.model.load(active, e, override, refresh, preserve)
     }
     private fun test(form: ServerForm) {
-        val e = config().target(form.chatting)
+        val c = config()
+        val e = if (form.chatting) try {
+            c.route(false, "Reply with OK.", 0, false, form.model.available)
+        } catch (ex: ServiceProblem) {
+            form.result.text = problem(ex)
+            return
+        } else c.target(false)
         if (e.backend == Backend.OPENROUTER && form.model.id.isBlank()) {
             form.result.text = "  请先选择当前密钥可用的模型。"
             return
@@ -324,11 +335,18 @@ class SettingsPage : Configurable {
                 e.uri(form.chatting)
                 val key = overrideKey ?: Keys.read(e)
                 if (e.backend == Backend.OPENROUTER) Catalog.requireModel(e, key)
-                val reply = if (form.chatting) Client.stream(e, key, turns = listOf(Turn("user", "Reply with OK.")), timeoutMs = 20000)
-                    else Client.stream(e, key, fill = Infill("def add(a, b):\n    return a + ", "\n\nassert add(1, 2) == 3", 16), timeoutMs = 20000)
+                val timeout = if (e.usesResponses) 90000L else 20000L
+                val reply = if (form.chatting) Client.stream(e, key, turns = listOf(Turn("user", "Reply with OK.")),
+                    timeoutMs = timeout, outputLimit = if (e.usesResponses) 256 else e.outputLimit)
+                else Client.stream(e, key, fill = Infill("def add(a, b):\n    return a + ", "\n\nassert add(1, 2) == 3",
+                    if (e.usesResponses) 256 else 16), timeoutMs = timeout)
                 form.result.text = if (reply.finished) "  已收到有效响应" else "  已响应，未正常结束"
             } catch (ex: CancellationException) { throw ex }
-            catch (ex: Exception) { form.result.text = "  " + problem(ex) }
+            catch (ex: Exception) {
+                if (e.backend == Backend.OPENROUTER && ex is ServiceProblem && ex.status in listOf(401, 403, 404))
+                    discover(form, true)
+                form.result.text = "  " + problem(ex)
+            }
             finally { form.test.isEnabled = true }
         }
     }
@@ -343,7 +361,7 @@ class SettingsPage : Configurable {
         val c = config().copy(fillTokenLimit = limit.value, adaptiveFill = adaptive.isSelected)
             .let { it.withWindow(it.target(true), window.value) }
         try {
-            c.target(true).uri(true)
+            if (c.chat.model == AUTO_MODEL) c.target(true).modelsUri() else c.target(true).uri(true)
             if (c.enabled) c.target(false).uri(false)
             else c.target(false).copy(model = "disabled").uri(false)
             val writes = listOf(chat, fill).filter { it.secret.isEnabled }.mapNotNull { form ->
@@ -382,7 +400,7 @@ fun problem(ex: Exception) = when (ex) {
 
 class ProjectPage(private val project: Project) : Configurable {
     private val enabled = JCheckBox("允许本项目请求模型服务（包括本地模型）")
-    private val smart = JCheckBox("智能筛选工程声明与调用示例（关闭后只用当前文件补全）")
+    private val smart = JCheckBox("智能筛选工程声明、调用和同包风格示例（补全与编辑）")
     private val rules = JBTextArea(8, 40)
     override fun getDisplayName() = "CodeTwill · 项目隐私"
     override fun createComponent(): JComponent = FormBuilder.createFormBuilder()

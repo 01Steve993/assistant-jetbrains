@@ -23,6 +23,8 @@ import java.awt.datatransfer.DataFlavor
 import java.awt.datatransfer.StringSelection
 import java.awt.datatransfer.Transferable
 import java.io.File
+import java.awt.image.BufferedImage
+import javax.imageio.ImageIO
 import javax.swing.*
 import javax.swing.text.StyleConstants
 
@@ -44,13 +46,39 @@ private val sandboxClipboard by lazy {
 private fun invokeAction(action: AnAction, context: DataContext, data: Transferable? = null) {
     val clipboard = sandboxClipboard
     if (data != null) clipboard.setContents(data)
-    action.actionPerformed(AnActionEvent.createEvent(action, context, null, ActionPlaces.KEYBOARD_SHORTCUT, ActionUiKind.NONE, null))
+    val event = AnActionEvent.createEvent(action, context, null, ActionPlaces.KEYBOARD_SHORTCUT, ActionUiKind.NONE, null)
+    if (data != null) {
+        action.update(event)
+        check(event.presentation.isEnabled) { "IDE paste action disabled for ${data.transferDataFlavors.joinToString()}" }
+    }
+    action.actionPerformed(event)
 }
 
 private fun JTextPane.paneContext() = SimpleDataContext.builder().add(PlatformCoreDataKeys.CONTEXT_COMPONENT, this).build()
 
 fun JTextPane.ideAction(actionId: String, data: Transferable? = null) {
     invokeAction(checkNotNull(ActionManager.getInstance().getAction(actionId)), paneContext(), data)
+}
+
+fun JTextPane.pasteAttachment(vararg parts: Pair<DataFlavor, Any>) {
+    val values = parts.toMap()
+    val data = object : Transferable {
+        override fun getTransferDataFlavors() = values.keys.toTypedArray()
+        override fun isDataFlavorSupported(flavor: DataFlavor) = flavor in values
+        override fun getTransferData(flavor: DataFlavor) =
+            values[flavor] ?: throw java.awt.datatransfer.UnsupportedFlavorException(flavor)
+    }
+    ideAction(IdeActions.ACTION_EDITOR_PASTE, data)
+}
+
+fun screenshot() = BufferedImage(96, 54, BufferedImage.TYPE_INT_RGB).apply {
+    val g = createGraphics()
+    try {
+        g.color = java.awt.Color(0x1967CA)
+        g.fillRect(0, 0, width, height)
+        g.color = java.awt.Color.WHITE
+        g.drawString("CodeTwill", 14, 33)
+    } finally { g.dispose() }
 }
 
 fun JTextPane.selectByShortcut(mask: Int) {
@@ -210,6 +238,48 @@ suspend fun composerTest(project: Project, editor: Editor, report: File) = withC
         check(input.text == table)
         report.appendText("PASS table paste survives mode switches and copy, plain text keeps the source\n")
         report.appendText("PASS selected code becomes an exact line link, opt-out and unrelated clipboard remain literal\n")
+        val root = File(project.basePath!!)
+        val source = File(root, "app/second.py")
+        val png = File(root, "app/paste-image.png")
+        check(ImageIO.write(screenshot(), "png", png))
+        fun remove(label: String) = walk(panel).filterIsInstance<JButton>().find {
+            it.accessibleContext.accessibleName == "移除 $label"
+        }
+        suspend fun attached(label: String) = withTimeout(4500) { while (remove(label) == null) delay(30) }
+        input.text = "请检查"
+        input.caretPosition = 1
+        input.pasteAttachment(DataFlavor.stringFlavor to source.name,
+            DataFlavor.javaFileListFlavor to listOf(source, source, png))
+        check(input.text == "请检查") { "File paste inserted the clipboard filename" }
+        attached(source.name)
+        attached(png.name)
+        remove(source.name)!!.doClick()
+        check(remove(source.name) == null)
+        remove(png.name)!!.doClick()
+        val projectFile = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(source.toPath()))
+        val psiFile = checkNotNull(com.intellij.psi.PsiManager.getInstance(project).findFile(projectFile))
+        input.ideAction(IdeActions.ACTION_EDITOR_PASTE, com.intellij.ide.PsiCopyPasteManager.newTransferable(psiFile))
+        attached(source.name)
+        check(input.text == "请检查")
+        remove(source.name)!!.doClick()
+        report.appendText("PASS native project tree clipboard adds project file without inserting its name\n")
+        input.pasteAttachment(DataFlavor.imageFlavor to screenshot())
+        attached("剪贴板图片 1")
+        check(input.text == "请检查")
+        mode("编辑")
+        check(remove("剪贴板图片 1") == null)
+        mode("问答")
+        remove("剪贴板图片 1")!!.doClick()
+        input.pasteAttachment(DataFlavor("image/png;class=java.io.InputStream") to png.inputStream())
+        attached("剪贴板图片 1")
+        val preview = walk(panel).filterIsInstance<JButton>().single { it.text == "剪贴板图片 1" }
+        check(preview.icon.iconWidth > 0 && walk(panel).filterIsInstance<JLabel>().none { it.text == "仅本次" })
+        remove("剪贴板图片 1")!!.doClick()
+        input.pasteAttachment(DataFlavor.javaFileListFlavor to listOf(File(root, "data/.env")),
+            DataFlavor.stringFlavor to ".env")
+        withTimeout(4000) { while (walk(panel).filterIsInstance<JLabel>().none { "排除" in it.text.orEmpty() }) delay(30) }
+        check(remove(".env") == null && input.text == "请检查")
+        report.appendText("PASS IDE file list before name, PNG, screenshot, deduplication, remove, mode draft and private file refusal\n")
     } finally {
         service<Settings>().loadState(config)
         editor.selectionModel.removeSelection()

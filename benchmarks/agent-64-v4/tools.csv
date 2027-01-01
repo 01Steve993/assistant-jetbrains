@@ -1,0 +1,17 @@
+﻿build,id,expected,returned,correct,missing,spurious
+before,dense-freight,8,4,4,app/parcels.py:6 app/parcels.py:7 app/parcels.py:8 app/parcels.py:9,
+before,docstring-audit,2,5,1,app/audit_events.py:8,app/audit_events.py:2 app/audit_events.py:3 data/audit_flags.py:2 data/audit_flags.py:3
+before,recursive-queue,3,4,2,app/Sync.kt:7,app/Sync.kt:4 data/Jobs.kt:3
+before,long-port,2,3,2,,app/Wire.java:4
+before,alias-address,4,4,4,,
+before,alias-badge,4,4,4,,
+before,quota-overloads,5,6,5,,data/Allocator.java:4
+before,same-basename,7,4,4,app/window_policy.py:11 app/window_policy.py:7 app/window_policy.py:9,
+after,dense-freight,8,8,8,,
+after,docstring-audit,2,2,2,,
+after,recursive-queue,3,3,3,,
+after,long-port,2,2,2,,
+after,alias-address,4,4,4,,
+after,alias-badge,4,4,4,,
+after,quota-overloads,5,5,5,,
+after,same-basename,7,7,7,,

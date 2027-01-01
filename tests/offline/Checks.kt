@@ -60,10 +60,14 @@ private fun model() {
         val memory = Messages(many, e, false, 4096) { true }
         val turns = memory.plan("latest", emptyList(), "rules")
         verify(turns.size == 20 && turns[1].content == "Q0" && !memory.compressed)
+        val step = memory.plan("latest", listOf("F1 main.kt L1-L3"), "rules")
+        val next = memory.plan("latest", listOf("F1 main.kt L1-L3", "Tool search_code (abc)\nhit"), "rules")
+        verify(turns.dropLast(1) == next.dropLast(1) && step.last().content.startsWith(turns.last().content))
+        verify(next.last().content.startsWith(step.last().content))
         val inputs = listOf("F1 path.kt L1-L50\n" + "A".repeat(9000), "Tool read_file (b)\nF2 b.kt L1-L30\n" + "B".repeat(8000))
         val smaller = memory.plan("latest", inputs, "rules")
         verify(memory.compressed && "F1 path.kt" in smaller.last().content && "F2 b.kt" in smaller.last().content)
-        verify(smaller.last().content.endsWith("latest") && smaller.sumOf { Context.units(it.content) + 8 } + memory.output <= 4096)
+        verify(smaller.last().content.startsWith("用户要求\nlatest") && smaller.sumOf { Context.units(it.content) + 8 } + memory.output <= 4096)
         val blocked = Messages(many + old.copy(files = listOf(".env")) + old, e, false, 4096) { it != ".env" }
         verify(blocked.plan("last", emptyList(), "rules").size == 4)
 
@@ -81,6 +85,10 @@ private fun model() {
         val shortRead = listOf(current, "Tool search_files (main)\nmain.kt")
         val available = Messages(emptyList(), e, false, 4096) { true }.plan("go", shortRead, "rules")
         verify(current.take(3000) in available.last().content && shortRead.last() in available.last().content)
+        val budget = Messages(emptyList(), e, true, 4096) { true }
+        val peers = mapOf("active.kt" to StyleExample("Peer.kt", "fun save() = runCatching { persist() }"))
+        val full = budget.plan("go", shortRead, "rules", styles = peers)
+        verify(full == available && budget.stylePaths.isEmpty())
 
         val long = List(40) { old.copy(prompt = "rule $it", answer = "padding".repeat(260)) } + tail.last()
         var summaries = 0
@@ -112,6 +120,41 @@ private fun model() {
         verify("Updated decision" in second[1].content && second[second.lastIndex - 2].content == "change 5")
         val expanded = Messages(extended, e, false, 64000) { true }
         verify(expanded.plan("go", emptyList(), "rules").size == 2 * extended.size + 2 && !expanded.compressed)
+        val cheapReplay = Tariff("USD", "manual") { _, _ -> TokenRates("0.1".toBigDecimal(), "50".toBigDecimal()) }
+        val economic = Messages(long.map { it.copy() }, e, false, 4096) { true }
+        val localNotes = economic.plan("go", emptyList(), "rules", tariff = cheapReplay) { _, _ ->
+            error("Expensive summary should have used local compression")
+        }
+        verify(economic.compressed && localNotes.any { "rule 0" in it.content } && localNotes.any { it.content == "Now use Plan B" })
+    }
+}
+
+private fun imageRequests() {
+    val endpoint = Config().target(true)
+    val turns = listOf(Turn("system", "rules"), Turn("user", "old"), Turn("assistant", "reply"), Turn("user", "describe"))
+    val png = byteArrayOf(1, 2, 3)
+    for (backend in Backend.entries) {
+        val target = endpoint.copy(backend = backend, address = backend.base)
+        val json = JsonParser.parseString(Client.payload(target, turns, null, images = listOf(png))).asJsonObject
+        val messages = json.getAsJsonArray("messages")
+        verify(messages.size() == 4 && messages[1].asJsonObject["content"].asString == "old")
+        val last = messages.last().asJsonObject
+        if (backend == Backend.OLLAMA) {
+            verify(last["content"].asString == "describe" && last["images"].asJsonArray.single().asString == "AQID")
+        } else {
+            val parts = last.getAsJsonArray("content")
+            verify(parts.first().asJsonObject["text"].asString == "describe")
+            verify(parts.last().asJsonObject["image_url"].asJsonObject["url"].asString == "data:image/png;base64,AQID")
+        }
+        verify(!Client.payload(target, turns, null).contains("AQID"))
+    }
+    val choices = Catalog.parse("""{"data":[{"id":"a","architecture":{"input_modalities":["text"]}},
+        {"id":"b","architecture":{"input_modalities":["image","text"]}},{"id":"c"}]}""", Backend.OPENROUTER)
+    verify(choices.map { it.acceptsImages } == listOf(false, true, null))
+    verify(runCatching { Client.payload(endpoint, turns.dropLast(1), null, images = listOf(png)) }.isFailure)
+    runBlocking {
+        val limited = Messages(emptyList(), endpoint, false, 4096, 2048) { true }
+        verify(runCatching { limited.plan("hi", emptyList(), "rules") }.exceptionOrNull() is ServiceProblem)
     }
 }
 
@@ -225,6 +268,66 @@ private fun guards() {
 }
 
 private fun context() {
+    val payouts = PackageStyle("Transfer", "java", "package payments;", "public static long[] share(long amount, int[] splits)")
+    val journal = """
+        package payments;
+        public class Journal {
+            public record Posting(String name, long amount, int[] splits) {}
+            public static long balance(long amount) { return amount; }
+        }
+    """.trimIndent()
+    verify(payouts.example("Journal", journal)?.second?.trim()?.startsWith("public static long balance") == true)
+    verify(payouts.example("Journal", journal.replace("amount", "total")) == null)
+    val data = PackageStyle("UserDto", "java", "package payments;", "record UserDto(String name)")
+    verify(data.example("OrderDto", "package payments;\npublic record OrderDto(String name) {}") != null)
+    val account = PackageStyle("signin", "py", "", "def authenticate(email):\n    if not valid(email): return None")
+    verify(account.example("cache", "def lookup(key):\n    if not fresh(key): return None") == null)
+    verify(account.example("signup", "def verify_email(email):\n    return check(email)") != null)
+    val handles = PackageStyle("signup", "py", "", "def valid_handle(name):\n    return len(name) >= 3")
+    verify(handles.example("expiry", "def still_valid(now, expires):\n    return now < expires") == null)
+    val python = PackageStyle("quantity", "py", "", "group_by_count")
+    val pythonPeer = """
+        from collections import Counter  # only the binding should be sent
+        from os import environ
+        import statistics as stats
+
+        def group_by_key(rows):
+            # environ.get("EXAMPLE")
+            return Counter(rows), stats.mean(rows)
+    """.trimIndent()
+    val sample = checkNotNull(python.example("summary", pythonPeer)).second
+    verify(sample.startsWith("from collections import Counter\nimport statistics as stats\n"))
+    verify("from os" !in sample && "only the binding" !in sample)
+    verify(sample.lines().size <= 12 && Context.units(sample) <= 240)
+    val unresolved = "def counts(rows):\n    return Counter(rows)"
+    verify(PythonImports.missing(sample, "", unresolved) == "Counter")
+    verify(PythonImports.missing(sample, "", "from collections import Counter\n$unresolved") == null)
+    verify(PythonImports.missing(sample, "", "def f(Counter):\n    return Counter()") == null)
+    verify(PythonImports.missing(sample, "", "def Counter(): pass\nCounter()") == null)
+    verify(PythonImports.missing(sample, "", "counter.Counter([]) # Counter()\ntext = 'Counter()'") == null)
+    verify(PythonImports.missing(sample, "", "import statistics as stats\nstats.mean(rows)") == null)
+    verify(PythonImports.missing(sample, "", "stats.mean(rows)") == "stats")
+    verify(PythonImports.missing(sample, "", "from tools import *\n$unresolved") == null)
+    verify(PythonImports.missing(sample, unresolved, unresolved) == null)
+    val longBlock = "def values():\n" + "    Counter()\n".repeat(10) + "    return 2"
+    verify(PythonImports.include(listOf("from collections import Counter"), 1, longBlock) == longBlock)
+    val service = PackageStyle("UserService", "kt", "/* package fake */\npackage orders", "suspend fun saveUser()")
+    verify(service.affinity("OrderService") > service.affinity("Repository"))
+    verify(service.example("OrderService", "package orders.v2\nfun saveUser() = other()") == null)
+    verify(service.example("OrderTest", "package orders\nfun saveUser() = other()") == null)
+    val peer = "package orders\nfun status() = 1\n    @Transactional\n    suspend fun saveOrder() {\n        persist()\n    }\n"
+    verify(service.example("OrderService", peer)?.second == peer.substringAfter("= 1\n").trimEnd())
+    val record = PackageStyle("UserDto", "kt", "package app", "")
+    verify(record.example("OrderDto", "package app\ndata class OrderDto(val id: Long)")?.second == "data class OrderDto(val id: Long)")
+    val style = StyleExample("app/OrderService.kt", "    fun save() {\n        runCatching { persist() }\n    }")
+    val blank = "fun ship() {\n    "
+    val styled = Context.build(blank, "\n}", emptyList(), false, style = style)
+    verify(styled.prefix.endsWith(blank) && "\n//         runCatching" in styled.prefix && styled.limit == 256)
+    val tiny = Context.build(blank, "\n}", emptyList(), false, budget = 48, style = style)
+    verify(tiny.prefix == blank)
+    verify(codeOnly("'''hello\ncall()\n'''\n# call()\ncall()", "py").lines().map { it.trim() } ==
+        listOf("", "", "", "", "call()"))
+    verify(codeOnly("val url = \"https://host\"; work() // ignored", "kt").trimEnd().endsWith("work()"))
     fun limit(before: String, after: String = "", python: Boolean = false) =
         Context.build(before, after, emptyList(), python).limit
     verify(limit("return repo.", ";") == 64)
@@ -483,7 +586,9 @@ fun main() = runBlocking {
     transcript()
     editProtocol()
     model()
+    imageRequests()
     reasoning()
+    responsesChecks(::verify)
     guards()
     context()
     network()
