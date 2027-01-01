@@ -8,7 +8,9 @@ import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.vfs.LocalFileSystem
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Disposer
+import dev.luke.assistant.Backend
 import dev.luke.assistant.ChatPanel
+import dev.luke.assistant.Profile
 import dev.luke.assistant.AUTO_MODEL
 import dev.luke.assistant.Effort
 import dev.luke.assistant.EffortPicker
@@ -398,6 +400,22 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
                 check(settings().target(true).model == catalog.first().id)
                 check(settings().target(false) == config.target(false))
                 report.appendText("PASS Auto picker, manual switch, capability badges, cache and savings in both themes\n")
+                val levels = listOf(Effort.LOW, Effort.MEDIUM, Effort.HIGH, Effort.XHIGH, Effort.MAX)
+                val kimi = catalog.first().copy(effortLevels = levels)
+                val glm = catalog[2].copy(effortLevels = listOf(Effort.LOW, Effort.HIGH, Effort.MAX))
+                val router = Profile(Backend.OPENROUTER, Backend.OPENROUTER.base, kimi.id)
+                service<Settings>().loadState(config.copy(chat = router, dataConsent = false))
+                withTimeout(3000) { while (picker.id.isNotEmpty()) delay(30) }
+                picker.setChoices(listOf(kimi, glm), kimi.id, accountOnly = true)
+                check(effort.isEnabled && (0 until effort.itemCount).map(effort::getItemAt) == listOf(Effort.DEFAULT) + levels)
+                effort.selectedItem = Effort.XHIGH
+                check(settings().target(true).effort == Effort.XHIGH)
+                selector.selectedItem = glm
+                withTimeout(3000) { while (effort.itemCount != 4) delay(30) }
+                check(effort.selectedItem == Effort.DEFAULT)
+                selector.selectedItem = kimi
+                withTimeout(3000) { while (effort.selectedItem != Effort.XHIGH) delay(30) }
+                report.appendText("PASS OpenRouter sidebar follows the account catalog and restores the chosen effort\n")
             } finally {
                 panelWindow.dispose()
                 service<Settings>().loadState(config)

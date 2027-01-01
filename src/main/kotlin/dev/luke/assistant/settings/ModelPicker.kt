@@ -34,9 +34,9 @@ class EffortPicker(onPick: (Effort) -> Unit) : ComboBox<Effort>() {
         }
     }
 
-    fun reset(e: Endpoint) {
+    fun reset(e: Endpoint, info: ModelInfo? = null) {
         isVisible = e.model != AUTO_MODEL
-        val levels = e.efforts
+        val levels = e.chatEfforts(info)
         setLevels(levels, e.effort)
         toolTipText = if (isEnabled) "思考深度 · 仅影响下一次问答或编辑，较高档位可能增加等待时间和费用"
             else "当前模型未提供已知的思考档位，使用模型默认值"
@@ -79,7 +79,8 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
     }
     private var loading: Job? = null
     private var resetting = false
-    val id get() = (combo.selectedItem as? ModelInfo)?.id.orEmpty()
+    val selected get() = combo.selectedItem as? ModelInfo
+    val id get() = selected?.id.orEmpty()
     val acceptsImages get() = if (id == AUTO_MODEL) available.any { it.acceptsImages == true }
         else (combo.selectedItem as? ModelInfo)?.acceptsImages
     var available: List<ModelInfo> = emptyList()

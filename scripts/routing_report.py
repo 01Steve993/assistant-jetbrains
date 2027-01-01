@@ -88,7 +88,7 @@ def aggregate(cases, repeat):
     total = sum(costs, Decimal(0)) if costs and None not in costs and complete else None
     return dict(majority=majority, highMajority=majority & high, stable=stable,
                 highStable=stable & high if stable is not None else None,
-                successes=successes, failed=sum(n == 0 for n in wins.values()), total=total,
+                successes=successes, highSuccesses=sum(wins[k] for k in high), failed=sum(n == 0 for n in wins.values()), total=total,
                 unit=total / successes if successes and total is not None else None,
                 p95=p95(m["durationMs"] for m in metrics),
                 successMs=p95(c["metrics"]["durationMs"] for c in cases if c["passed"]),
@@ -96,12 +96,13 @@ def aggregate(cases, repeat):
                 visible=p95(m.get("firstVisibleMs") for m in metrics))
 
 
-def accept(old, new):
+def accept(old, new, savings_only=False):
     return (old["stable"] is not None and new["stable"] is not None and old["unit"] is not None
             and old["unit"] > 0 and new["unit"] is not None and new["p95"] <= old["p95"] * 1.2
+            and all(new[k] >= old[k] for k in ("successes", "highSuccesses"))
             and all(len(new[k]) >= len(old[k]) for k in ("majority", "stable", "highMajority", "highStable"))
             and (new["unit"] <= old["unit"] * Decimal("0.90") or
-                 (len(new["highMajority"]) >= len(old["highMajority"]) + 2 and
+                 (not savings_only and len(new["highMajority"]) >= len(old["highMajority"]) + 2 and
                   new["unit"] <= old["unit"] * Decimal("1.10"))))
 
 
@@ -115,6 +116,26 @@ def paired(old, new, cases):
     values = sorted(by_family.values())
     draws = sorted(sum(rng.choices(values, k=len(values))) for _ in range(2000))
     return plus, minus, (draws[49], draws[1949])
+
+
+def matrix_freeze(report):
+    from eval import valid_levels
+    matrix = report["matrix"]
+    models = [m["id"] for m in report["catalog"]]
+    runs = report["runs"]
+    if (report["backend"] != "openrouter" or report["repeat"] != 3 or not valid_levels(matrix, models)
+            or any(not set(matrix[m["id"]]) <= {x.lower() for x in m["efforts"]} for m in report["catalog"])
+            or any(r["strategy"] != "fixed" for r in runs)
+            or sorted((r["model"], r["effort"]) for r in runs) != sorted((m, x) for m in models for x in matrix[m])):
+        raise ValueError("开发卷模型与档位组合不完整")
+    # Choose on development only. Resolve quality ties using cost, then latency.
+    def rank(run):
+        a = aggregate(run["cases"], 3)
+        return (-len(a["majority"]), -len(a["stable"]), -len(a["highMajority"]), -len(a["highStable"]),
+                -a["successes"], -a["highSuccesses"], a["unit"] if a["unit"] is not None else Decimal("Infinity"),
+                a["p95"], run["model"], run["effort"])
+    selected = {m: min((r for r in runs if r["model"] == m), key=rank)["effort"] for m in models}
+    return dict(effort="matrix", matrix=matrix, selected=selected, best=min(runs, key=rank)["model"], ide=report["ide"])
 
 
 def evidence(report):
@@ -132,6 +153,7 @@ def evidence(report):
         rows = defaultdict(list)
         for c in run["cases"]:
             m = c["metrics"]
+            validate_route(run, m, {x["id"] for x in report["catalog"]})
             if m.get("cost") is None or any(t["effort"].lower() != run["effort"] for t in m["traces"]):
                 raise ValueError("费用缺失或推理档位不一致")
             rows[c["group"]].append(c)
@@ -150,10 +172,13 @@ def evidence(report):
     if {r["model"] for r in profiles} != {m["id"] for m in report["catalog"]}:
         raise ValueError("每个候选都须完成固定模型测试")
     efforts = {p["effort"] for p in profiles}
-    if len(efforts) != 1:
-        raise ValueError("同批推理档位不一致")
     freeze = {k: report[k] for k in ("backend", "base", "protocol", "pluginSha256", "maxRounds", "catalog")}
-    freeze["effort"] = efforts.pop()
+    if "matrix" in report:
+        freeze.update(matrix_freeze(report))
+    elif len(efforts) != 1:
+        raise ValueError("同批推理档位不一致")
+    else:
+        freeze["effort"] = efforts.pop()
     return dict(version=1, split="dev", suite=report["suiteVersion"], freeze=freeze, profiles=profiles)
 
 
@@ -163,6 +188,7 @@ def render(report):
     complete = not stop
     pool = {row["id"] for row in report["catalog"]}
     raw, stats = {}, {}
+    fixed_names = set()
     labels = {}
     details = []
     live = report["mode"] == "live"
@@ -185,6 +211,12 @@ def render(report):
         cases = run["cases"]
         strategy = run["strategy"]
         name = run["model"] if strategy == "fixed" else strategy
+        if strategy == "fixed":
+            if "matrix" in report:
+                if run["effort"] not in report["matrix"].get(name, []):
+                    raise ValueError("固定档位与计划不一致")
+                name += " @" + run["effort"]
+            fixed_names.add(name)
         if name in raw or strategy not in ("legacy", "risk", "adaptive", "fixed"):
             raise ValueError("策略重复或未知")
         raw[name] = {(c["id"], c["trial"]): c for c in cases}
@@ -237,7 +269,7 @@ def render(report):
     fixed = {run["model"] for run in report["runs"] if run["strategy"] == "fixed"}
     comparable = (complete and live and report["split"] == "holdout" and repeat == 3 and matches_split(report)
                   and len(pool) >= 2 and {"legacy", "risk", "adaptive"} <= stats.keys()
-                  and fixed == pool and report["maxRounds"] == 6
+                  and fixed == pool and len(fixed_names) == len(pool) and report["maxRounds"] == 6
                   and report.get("evidenceVersion") not in (None, "bundled")
                   and all(a["unit"] is not None for a in stats.values()))
     if not comparable:
@@ -272,8 +304,8 @@ def render(report):
             new = stats["adaptive"]
             dominates = any(a["unit"] <= new["unit"] and a["p95"] <= new["p95"] and
                             all(len(a[k]) >= len(new[k]) for k in ("majority", "stable", "highMajority", "highStable"))
-                            for name, a in stats.items() if name in pool)
-            passed = accept(stats["legacy"], new) and not dominates
+                            for name, a in stats.items() if name in fixed_names)
+            passed = accept(stats["legacy"], new, savings_only="matrix" in report) and not dominates
             lines.append("达到数值门槛，仍需逐题复核退步与安全检查。" if passed else "未达到启用新策略的门槛或固定配置已占优。")
             lines.append("")
     lines += details + ["## 运行版本", ""]
@@ -286,7 +318,8 @@ def compare(reports, args):
     fields = ("mode", "split", "suiteVersion", "pluginSha256", "backend", "base", "currency", "pricingVersion",
               "evidenceVersion", "catalog", "repeat", "maxRounds", "planned", "ide")
     for r in reports[1:]:
-        if any(first[k] != r[k] for k in fields) or first.get("stopReason") or r.get("stopReason"):
+        if (any(first[k] != r[k] for k in fields) or first.get("matrix") != r.get("matrix")
+                or first.get("stopReason") or r.get("stopReason")):
             raise ValueError("服务、版本、题集、目录或价格不一致，或批次已中断")
     data = dict(first, runs=[run for r in reports for run in r["runs"]])
     text = render(data)

@@ -47,6 +47,25 @@ fun agentChecks(verify: (Boolean) -> Unit) {
     verify(router.route(false, "hello", 0, false, listOf(tagged[0].copy(contextLength = 512), tagged.last())).model == "full")
     verify(router.withModel("tiny", true).route(true, "重构", 3, false, tagged).model == "tiny")
     verify(runCatching { router.route(false, "test", 0, false, emptyList()) }.exceptionOrNull() is ServiceProblem)
+    val catalogLevels = listOf(
+        ModelInfo("deepseek/deepseek-v4.1-flash-1214", effortLevels = listOf(Effort.NONE, Effort.LOW, Effort.HIGH, Effort.MAX)),
+        ModelInfo("moonshotai/kimi-k3.2-flash", effortLevels = listOf(Effort.LOW, Effort.MEDIUM, Effort.HIGH, Effort.XHIGH, Effort.MAX)),
+        ModelInfo("z-ai/glm-5.4", effortLevels = listOf(Effort.LOW, Effort.HIGH, Effort.MAX)))
+    for (info in catalogLevels) {
+        val config = router.withModel(info.id, false)
+        verify(config.target(true).chatEfforts(info) == listOf(Effort.DEFAULT) + info.effortLevels)
+        for (level in info.effortLevels) {
+            val saved = config.withEffort(level, info = info)
+            val loaded = com.google.gson.Gson().run { fromJson(toJson(saved), Config::class.java) }
+            val edited = loaded.withEffort(Effort.DEFAULT, editing = true, info = info)
+            verify(edited.forMode(true).effort == Effort.DEFAULT && edited.forMode(false).effort == level)
+            val e = loaded.decide(RouteInput(true,"修复"), catalogLevels).endpoint
+            val req = JsonParser.parseString(Client.payload(e, listOf(Turn("user","Check")), null)).asJsonObject
+            verify(req["model"].asString == info.id && req["reasoning"].asJsonObject["effort"].asString == level.name.lowercase())
+            verify(runCatching { saved.decide(RouteInput(false,"help"), listOf(info.copy(effortLevels = emptyList()))) }.isFailure)
+        }
+        verify(runCatching { config.withEffort(Effort.MINIMAL, info = info) }.isFailure)
+    }
     val orEndpoint = router.target(true)
     val limits = Catalog.parse("""{"data":[
         {"id":"thinking","supported_parameters":["reasoning"],"top_provider":{"max_completion_tokens":10000}},

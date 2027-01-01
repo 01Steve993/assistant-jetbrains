@@ -39,6 +39,8 @@ def read_report(path):
     names = set()
     for run in runs:
         name = label(run["model"])
+        if "matrix" in report:
+            name = (name, label(run["effort"]))
         if name in names:
             raise ValueError("报告包含重复模型")
         names.add(name)

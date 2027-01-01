@@ -109,6 +109,8 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
         suspend fun prepare(target: RouteTarget, switching: Boolean = false): Messages {
             val e = target.endpoint
             val info = if (switching || e.backend == Backend.OPENROUTER) Catalog.requireModel(e, key) else target.model
+            if (e.backend == Backend.OPENROUTER && e.effort !in e.chatEfforts(info))
+                throw ServiceProblem("当前 OpenRouter 模型不支持选定的思考档位，请刷新目录。")
             if (images.isNotEmpty() && (info?.acceptsImages == false || switching && info?.acceptsImages != true))
                 throw ServiceProblem("当前模型不支持图片，请切换到视觉模型后重试。")
             trace.tariff = if (target.rates != null) Tariff(e.currency, "manual") { _, _ -> target.rates }

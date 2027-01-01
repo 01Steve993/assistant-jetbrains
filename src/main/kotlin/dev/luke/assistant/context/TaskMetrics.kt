@@ -66,7 +66,8 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
     }
 
     suspend fun request(turns: List<Turn>, outputLimit: Int, send: suspend (firstToken: () -> Unit) -> Reply): Reply {
-        if (budget != null && !budget.admit(turns, outputLimit, tariff)) {
+        val quote = budget?.reserve(turns, outputLimit, tariff)
+        if (budget != null && quote == null) {
             outcome = budget.stopped!!
             throw ServiceProblem("评测预算不足或无法计价，已停止后续请求。")
         }
@@ -91,7 +92,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
                     (rates.input - discount).takeIf { it.signum() >= 0 }?.multiply(hits.toBigDecimal())?.movePointLeft(6)
                 }
             }
-            budget?.record(charge)
+            if (quote != null) budget.record(quote, charge)
             requests += RoundTrace(offset, elapsed() - offset, first, usage, reply?.finished == true,
                 tools = if (requests.isEmpty()) initialTools else mutableListOf(),
                 charge = charge, issue = failure?.issue, cacheSavings = savings, outputLimit = outputLimit,

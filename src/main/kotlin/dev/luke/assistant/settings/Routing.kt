@@ -133,7 +133,12 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         val size = minOf(configured, autoLimit ?: configured)
         return RouteTarget(e, info, minOf(size, info?.contextLength ?: size), priceFor(e)?.rates())
     }
-    if (selected.model != AUTO_MODEL) return RouteDecision(target(selected), kind, risk, null)
+    if (selected.model != AUTO_MODEL) {
+        val info = if (selected.backend == Backend.OPENROUTER) available.find { it.id == selected.model } else null
+        if (selected.backend == Backend.OPENROUTER && selected.effort !in selected.chatEfforts(info))
+            throw ServiceProblem("当前模型不再支持已选思考档位，请刷新目录并重新选择。")
+        return RouteDecision(target(selected, info), kind, risk, null)
+    }
     if (policy == RoutePolicy.LEGACY) {
         val old = route(input.edit, prompt, input.files, input.images > 0, available)
         return RouteDecision(RouteTarget(old, null, window(selected), priceFor(old)?.rates()), kind, risk, "原选模规则")

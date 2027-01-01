@@ -171,6 +171,59 @@ class FrozenEvidence(unittest.TestCase):
     def check_lock(self, proof):
         return runner.frozen_catalog(proof, self.args, self.protocol, "plugin")
 
+    def matrix(self):
+        data = batch(repeat=3)
+        data.update(protocol=self.protocol.hexdigest(), suiteVersion=self.proof["suite"], ide="sandbox",
+                    matrix={name: ["low", "high"] for name in self.args.models})
+        runs = data["runs"]
+        data["runs"] = []
+        for m, run in zip(data["catalog"], runs):
+            m["efforts"] = ["LOW", "HIGH"]
+            for level in data["matrix"][m["id"]]:
+                arm = dict(deepcopy(run), effort=level)
+                for c in arm["cases"]:
+                    c["metrics"]["traces"][0]["effort"] = level.upper()
+                if level == "high":
+                    arm["cases"][0].update(passed=False, reason="wrong_answer")
+                data["runs"].append(arm)
+        data["knownSpend"] = Decimal("86.4")
+        return data
+
+    def test_matrix_evidence_is_per_effort_and_frozen(self):
+        data = self.matrix()
+        self.assertIn("model-a @high", rr.render(data))
+        proof = rr.evidence(data)
+        self.assertEqual(len(proof["profiles"]), 24)
+        lock = self.check_lock(proof)
+        self.assertEqual(lock["selected"], {"model-a": "low", "model-b": "low"})
+        self.assertEqual(lock["best"], "model-a")
+        lock["selected"]["model-b"] = "max"
+        with self.assertRaises(ValueError):
+            self.check_lock(proof)
+        with self.assertRaises(ValueError):
+            rr.evidence(dict(data, runs=data["runs"][:-1]))
+        data["runs"][0]["cases"][0]["metrics"]["traces"][0]["effort"] = "DEFAULT"
+        with self.assertRaises(ValueError):
+            rr.evidence(data)
+
+    def test_resume_reuses_only_matching_paid_attempts(self):
+        prior = self.matrix()
+        args = SimpleNamespace(models=self.args.models, strategy=["fixed"], levels=prior["matrix"], budget="90", repeat=3)
+        tasks = [routing_suite.cases[k] for k in prior["planned"]]
+        def resume(**changes):
+            return runner.resume_keys(dict(prior, **changes), {"matrix": args.levels, "currency": "USD"}, args, tasks)
+        self.assertEqual(len(resume()), 864)
+        for change in (dict(knownSpend=Decimal(0)), dict(matrix={}), dict(stopReason="cost_unknown")):
+            with self.assertRaises(ValueError):
+                resume(**change)
+        args.budget = "86.4"
+        with self.assertRaises(ValueError):
+            resume()
+        args.budget = "90"
+        prior["runs"][1]["cases"].append(prior["runs"][1]["cases"][0])
+        with self.assertRaises(ValueError):
+            resume()
+
     def test_complete_profiles_and_effective_default_effort(self):
         proof = self.proof
         self.assertEqual(self.check_lock(proof), proof["freeze"])

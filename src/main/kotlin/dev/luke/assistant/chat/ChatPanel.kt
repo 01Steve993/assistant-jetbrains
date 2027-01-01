@@ -109,7 +109,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private val modes = ModeTabs(::selectMode)
     private val models = ModelPicker(false).apply { refresh.isVisible = false }
     private val effort = EffortPicker { level ->
-        service<Settings>().loadState(settings().withEffort(level, session.editing))
+        service<Settings>().loadState(settings().withEffort(level, session.editing, models.selected))
         notice("思考深度 · " + level.label + if (task == null) "" else "（下次发送生效）")
     }
     private val filesPanel = Stack()
@@ -257,6 +257,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             models.verifyModels(scope, settings().forMode(session.editing), null) { models.refresh.doClick() }
         }
         models.status = { if (task == null) notice(it) }
+        models.onSelectionChanged = { effort.reset(settings().forMode(session.editing), models.selected) }
         models.onPick = { id ->
             val c = settings()
             service<Settings>().loadState(c.withModel(id, session.editing))
@@ -291,7 +292,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 if (previous.dataConsent != current.dataConsent || previous.configured != current.configured ||
                     previous.chat.backend != current.chat.backend ||
                     previous.chat.address != current.chat.address || models.id != endpoint.model) updateModel()
-                else if (previous.forMode(session.editing) != endpoint) effort.reset(endpoint)
+                else if (previous.forMode(session.editing) != endpoint) effort.reset(endpoint, models.selected)
                 previous = current
             }
         }
@@ -340,7 +341,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         showTitle()
         val endpoint = c.forMode(session.editing)
         models.reset(if (endpoint.backend == Backend.OPENROUTER) "" else endpoint.model)
-        effort.reset(endpoint)
+        effort.reset(endpoint, models.selected)
         if (c.configured) setup.clear()
         if (c.canSendCode()) models.load(scope, endpoint, force = refresh)
         updateCurrent()

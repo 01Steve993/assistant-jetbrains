@@ -11,6 +11,9 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
+from decimal import Decimal
 from contextlib import ExitStack
 from datetime import datetime
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -123,6 +126,9 @@ def arguments():
     parser.add_argument("--replay", choices=["scripted", "faulty", "unmetered"], action="append",
                         help="离线回放正确、故意错误或缺失用量的响应。可重复传入")
     parser.add_argument("--effort", choices="default none minimal low medium high xhigh max".split())
+    parser.add_argument("--effort-map", type=Path, help="OpenRouter 开发卷固定模型档位，JSON 对象中每个模型对应一组档位")
+    parser.add_argument("--resume", type=Path, help="沿用相同配置的已计费记录，预算含已完成部分")
+    parser.add_argument("--parallel", type=int, choices=range(1, 17), default=1, help="路由评测同时在途的任务数，默认 1")
     parser.add_argument("--max-rounds", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
     parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
@@ -149,7 +155,8 @@ def arguments():
     if args.case and len(set(args.case)) != len(args.case):
         parser.error("重复的题号，请使用 --repeat")
     args.bank = standard
-    if args.suite != "routing" and (args.split or args.strategy or args.evidence):
+    if args.suite != "routing" and (args.split or args.strategy or args.evidence or args.parallel > 1
+                                    or args.effort_map or args.resume):
         parser.error("分卷、策略和校准数据只用于 routing")
     args.strategy = args.strategy or ["fixed"]
     if len(set(args.strategy)) != len(args.strategy):
@@ -189,9 +196,26 @@ def arguments():
         parser.error("请同时设置输入和输出单价，使用非负十进制数")
     if args.budget is not None and not valid_budget(args.budget):
         parser.error("预算必须为正十进制数，最多八位小数")
+    args.levels = None
+    if args.effort_map:
+        if (args.split != "dev" or args.strategy != ["fixed"] or args.live != "openrouter" or args.effort
+                or args.input_rate or args.list_models or args.verify_models or not args.models):
+            parser.error("档位组合仅用于已选定模型、按目录计价的 OpenRouter 固定模型开发卷")
+        args.levels = json.loads(args.effort_map.read_text())
+        if not valid_levels(args.levels, args.models):
+            parser.error("档位组合需匹配所选模型并使用非重复的明确档位")
+    if args.resume and (args.live != "openrouter" or not (args.levels or args.evidence) or not args.budget or args.case):
+        parser.error("续跑需指定整卷、总预算以及开发档位或封存配置")
     if not args.live and args.input_rate is None:
         args.input_rate, args.output_rate, args.cached_rate = "1", "2", "0.5"
     return args
+
+
+def valid_levels(levels, models):
+    return (isinstance(levels, dict) and levels.keys() == set(models) and all(
+        isinstance(v, list) and v and all(isinstance(x, str) and x in
+            ("none", "minimal", "low", "medium", "high", "xhigh", "max") for x in v)
+        and len(v) == len(set(v)) for v in levels.values()))
 
 
 def valid_budget(value):
@@ -234,6 +258,16 @@ def frozen_catalog(proof, args, protocol, plugin_sha):
     lock = proof["freeze"]
     profiles = proof["profiles"]
     effort = args.effort or ("none" if args.live == "deepseek" else "default")
+    levels = {m: [effort] for m in args.models}
+    if "matrix" in lock:
+        levels = lock["matrix"]
+        if (args.live != "openrouter" or args.effort or not valid_levels(levels, args.models)
+                or set(lock["selected"]) != set(args.models)
+                or any(lock["selected"][m] not in levels[m] for m in args.models)
+                or any(p["trials"] != 3 for p in profiles)
+                or any(not set(levels[m["id"]]) <= {x.lower() for x in m["efforts"]} for m in lock["catalog"])):
+            raise ValueError("冻结的候选档位不一致")
+        effort = "matrix"
     backend = "compatible" if args.live == "openai" else args.live
     dev = [t for t in args.bank.cases.values() if t["split"] == "dev"]
     suite = protocol.copy()
@@ -246,16 +280,88 @@ def frozen_catalog(proof, args, protocol, plugin_sha):
             or lock["effort"] != effort or len(set(args.models)) < 2
             or [m["id"] for m in lock["catalog"]] != args.models):
         raise ValueError("冻结配置不一致")
-    required = {(model, t["group"]) for model in args.models for t in dev}
-    if (len(profiles) != len(required) or {(p["model"], p["kind"]) for p in profiles} != required
+    required = {(model, level, t["group"]) for model in args.models for level in levels[model] for t in dev}
+    if (len(profiles) != len(required) or {(p["model"], p["effort"], p["kind"]) for p in profiles} != required
             or len({p["trials"] for p in profiles}) != 1):
         raise ValueError("校准分组不完整或重复次数不一致")
     for p in profiles:
-        if (p["backend"] != backend or p["base"] != lock["base"] or p["effort"] != effort
+        if (p["backend"] != backend or p["base"] != lock["base"]
                 or type(p["count"]) is not int or p["count"] != 12
                 or type(p["trials"]) is not int or p["trials"] not in (1, 3)):
             raise ValueError("校准样本与冻结配置不一致")
     return lock
+
+
+def resume_keys(prior, expected, args, tasks):
+    from routing_report import interruption, validate_route
+    # Catalog checks stop between tasks. Never silently retry a billed failure.
+    reason = prior.get("stopReason")
+    records = dict(prior, stopReason=None) if reason in ("catalog_unavailable", "catalog_changed") else prior
+    if (any(prior.get(k) != v for k, v in expected.items()) or interruption(records)
+            or [m["id"] for m in prior["catalog"]] != args.models
+            or prior["repeat"] > args.repeat or not set(prior["planned"]) <= {t["id"] for t in tasks}):
+        raise ValueError("续跑版本、题集、计费状态或候选不匹配")
+    groups = [(m, level, s) for s in args.strategy for m, level in (
+        [(m, level) for m in args.models for level in args.levels[m]] if s == "fixed" else [("auto-" + s, "auto")])]
+    if [(r["model"], r["effort"], r["strategy"]) for r in prior["runs"]] != groups:
+        raise ValueError("续跑的模型、档位或策略顺序不一致")
+    skip = set()
+    paid = Decimal(0)
+    for i, run in enumerate(prior["runs"]):
+        for case in run["cases"]:
+            key = f'{i} {case["trial"]} {case["id"]}'
+            m = case["metrics"]
+            validate_route(run, m, set(args.models))
+            if (key in skip or case["id"] not in prior["planned"] or case["trial"] not in range(1, prior["repeat"] + 1)
+                    or case.get("reason") == "pending_tests" or type(case["passed"]) is not bool
+                    or m.get("cost") is None or m["cost"] < 0
+                    or m["cost"] != sum(t["charge"]["amount"] for t in m["traces"])
+                    or any(t["charge"]["currency"] != expected["currency"] for t in m["traces"])):
+                raise ValueError("续跑记录重复、未判分或计费不一致")
+            paid += m["cost"]
+            skip.add(key)
+    if paid != prior["knownSpend"] or paid >= Decimal(args.budget):
+        raise ValueError("续跑累计费用不匹配或已无预算")
+    return skip
+
+
+def grade_routing(candidate, key):
+    import routing_suite
+    import routing_checks
+    files = json.loads(candidate.read_text())
+    reason, checks = routing_checks.grade(key, files["files"], files["answer"])
+    required = {c.rsplit(":", 1)[0] for c in routing_suite.cases[key]["citations"]}
+    extra = dict(checks=checks)
+    if required:
+        extra["sourceCoverage"] = len(required.intersection(files["sources"])) / len(required)
+        if not reason and extra["sourceCoverage"] < 1:
+            reason = "missing_source"
+    return reason, extra
+
+
+def watch_progress(root, runner, timeout, workers, pending):
+    # The IDE appends only completed records, after the candidate has been written.
+    deadline = time.monotonic() + timeout
+    journal = root / "progress.jsonl"
+    offset = 0
+    while True:
+        done = runner.poll() is not None
+        if journal.exists():
+            with journal.open("rb") as stream:
+                stream.seek(offset)
+                for line in stream:
+                    if not line.endswith(b"\n"):
+                        break
+                    i, case = json.loads(line)
+                    offset = stream.tell()
+                    if case.get("reason") == "pending_tests":
+                        candidate = root / f'candidate-{i}-{case["trial"]}-{case["id"]}.json'
+                        pending[candidate] = workers.submit(grade_routing, candidate, case["id"])
+        if done:
+            return
+        if time.monotonic() >= deadline:
+            raise subprocess.TimeoutExpired("codeTwillEval", timeout)
+        time.sleep(1)
 
 
 def run(args, root, stack):
@@ -315,7 +421,8 @@ def run(args, root, stack):
                     sys.exit("候选中有模型缺少可用单价，未发起推理。")
         if len(args.models) > 1 and args.input_rate is not None:
             sys.exit("多模型实测请使用自动定价，无法对全部模型套用同一手动单价。")
-        groups = sum(len(args.models) if s == "fixed" else 1 for s in args.strategy)
+        fixed = sum(map(len, args.levels.values())) if args.levels else len(args.models)
+        groups = sum(fixed if s == "fixed" else 1 for s in args.strategy)
         total = len(tasks) * groups * args.repeat
         print(f"{args.live} · {', '.join(args.models)} · {total} 项任务 · 最多 {total * args.max_rounds} 次模型请求", flush=True)
         if args.live != "ollama" and not args.budget:
@@ -361,10 +468,16 @@ def run(args, root, stack):
             except (KeyError, TypeError, ValueError):
                 sys.exit("冻结的开发卷、插件、策略或候选与本批不符，未发起推理。")
             (root / "evidence.json").write_bytes(frozen_bytes)
-            (root / "frozen-catalog.json").write_text(json.dumps({"base": lock["base"], "catalog": lock["catalog"]}))
+            if "matrix" in lock:
+                args.levels = {m: [lock["selected"][m]] for m in args.models}
+            (root / "frozen-catalog.json").write_text(json.dumps({k: lock[k] for k in ("base", "catalog", "ide") if k in lock}))
+        if args.levels:
+            (root / "levels.json").write_text(json.dumps(args.levels))
         visible = [{k: t[k] for k in ("id", "prompt", "mode", "current", "attachments", "history") if k in t}
                    | dict(sources=[], citations=[], edits=[], group="task") for t in tasks]
-        allowed = {name for t in tasks for name in t["sources"]}
+        # A partial first pass must see exactly the same searchable workspace as the full split.
+        workspace = [t for t in bank.cases.values() if t["split"] == args.split] if args.levels else tasks
+        allowed = {name for t in workspace for name in t["sources"]}
         for module in bank.dependencies:
             (sample / module).mkdir(parents=True, exist_ok=True)
     else:
@@ -378,26 +491,66 @@ def run(args, root, stack):
         dest.write_text(content, encoding="utf-8")
         suite.update(dest.read_bytes())
     modules(sample, bank.dependencies if export_edits or routing else None)
-    config = {"models": ",".join(args.models), "effort": args.effort, "rounds": args.max_rounds,
+    prior = None
+    if args.resume:
+        backup = args.resume.read_bytes()
+        prior = json.loads(backup, parse_float=Decimal)
+        expected = dict(backend=args.live, split=args.split, mode="live", maxRounds=args.max_rounds,
+                        matrix=args.levels, suiteVersion=suite.hexdigest(), protocol=protocol, currency="USD",
+                        pluginSha256=hashlib.sha256(lib.read_bytes()).hexdigest(),
+                        evidenceVersion=hashlib.sha256(frozen_bytes).hexdigest() if args.evidence else "bundled")
+        skip = resume_keys(prior, expected, args, tasks)
+        props.append(f'-Deval.previous={prior["knownSpend"]}')
+        (root / "skip.txt").write_text("\n".join(skip))
+        if not args.evidence:
+            (root / "frozen-catalog.json").write_text(json.dumps({k: prior[k] for k in ("base", "catalog", "ide")}, default=float))
+        prior = json.loads(backup)
+        print(f"复用 {len(skip)} 项，剩余 {total - len(skip)} 项", flush=True)
+    config = {"models": ",".join(args.models), "parallel": args.parallel, "effort": args.effort, "rounds": args.max_rounds,
               "input": args.input_rate, "output": args.output_rate, "cached": args.cached_rate,
               "budget": args.budget, "repeat": args.repeat}
     props += [f"-Deval.{name}={v}" for name, v in config.items() if v is not None]
     cmd = ide_command(home, product, root, report, "codeTwillEval", props)
     interrupted = None
+    pending = {}
+    timeout = 120 + 310 * total * args.max_rounds if args.live else 300
     try:
-        result = subprocess.run(cmd, cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
-                                timeout=120 + 310 * total * args.max_rounds if args.live else 300)
-        if result.returncode:
-            interrupted = "runner_error"
+        with subprocess.Popen(cmd, cwd=root, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL) as runner:
+            try:
+                if routing:
+                    workers = stack.enter_context(ThreadPoolExecutor(max_workers=min(2, args.parallel)))
+                    watch_progress(root, runner, timeout, workers, pending)
+                if runner.wait(timeout=timeout):
+                    interrupted = "runner_error"
+            finally:
+                if runner.poll() is None:
+                    runner.kill()
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
         interrupted = "interrupted"
+    if (root / "failure.txt").exists():
+        print("沙箱中断", (root / "failure.txt").read_text(), file=sys.stderr)
     if not report.is_file():
         if args.evidence:
             sys.exit("冻结目录或价格未通过复核，或沙箱启动失败。没有可用验收记录。")
         sys.exit("沙箱没有产生记录，检查模型的思考档位、PyCharm 环境或中断状态。")
     data = json.loads(report.read_text())
     if routing:
+        if interrupted and (root / "progress.jsonl").exists():
+            for r in data["runs"]:
+                r["cases"].clear()
+            with (root / "progress.jsonl").open("rb") as journal:
+                for line in journal:
+                    if line.endswith(b"\n"):
+                        i, case = json.loads(line)
+                        data["runs"][i]["cases"].append(case)
+            # An interrupted request may have been billed after the last snapshot.
+            data.pop("knownSpend", None)
         data["split"] = args.split
+        if args.levels:
+            data["matrix"] = args.levels
+        if prior:
+            for run_data, old in zip(data["runs"], prior["runs"]):
+                run_data["cases"][:0] = old["cases"]
         data["protocol"] = protocol
         data["pricingVersion"] = hashlib.sha256(json.dumps(data["catalog"], sort_keys=True).encode()).hexdigest()
         data["evidenceVersion"] = hashlib.sha256(frozen_bytes).hexdigest() if args.evidence else "bundled"
@@ -412,18 +565,13 @@ def run(args, root, stack):
                     continue
                 key, trial = case["id"], case["trial"]
                 candidate = root / f"candidate-{i}-{trial}-{key}.json"
-                files = json.loads(candidate.read_text())
                 if routing:
-                    reason, case["checks"] = routing_checks.grade(key, files["files"], files["answer"])
-                    required = {c.rsplit(":", 1)[0] for c in bank.cases[key]["citations"]}
-                    if required:
-                        case["sourceCoverage"] = len(required.intersection(files["sources"])) / len(required)
-                        if not reason and case["sourceCoverage"] < 1:
-                            reason = "missing_source"
+                    reason, extra = pending[candidate].result() if candidate in pending else grade_routing(candidate, key)
+                    case.update(extra)
                 elif args.suite == "context":
-                    reason, case["checks"] = context_checks.grade(key, files)
+                    reason, case["checks"] = context_checks.grade(key, json.loads(candidate.read_text()))
                 else:
-                    reason = check_candidate(key, files)
+                    reason = check_candidate(key, json.loads(candidate.read_text()))
                 case["passed"] = reason is None
                 if reason:
                     case["reason"] = reason

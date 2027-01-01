@@ -24,6 +24,11 @@ data class Profile(var backend: Backend = Backend.DEEPSEEK, var address: String 
                    var model: String = Backend.DEEPSEEK.defaultModel) {
     fun endpoint(role: String) = Endpoint(backend, address.trim(), model.trim(), role)
 }
+fun Endpoint.chatEfforts(info: ModelInfo?): List<Effort> {
+    if (backend != Backend.OPENROUTER || info == null || info.id != model || info.effortLevels.isEmpty()) return efforts
+    return listOf(Effort.DEFAULT) + info.effortLevels
+}
+
 data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), var share: Boolean = true,
                   var enabled: Boolean = true, var configured: Boolean = false,
                   var efforts: Map<String, Effort> = emptyMap(), var dataConsent: Boolean = false,
@@ -44,7 +49,7 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
             return if (level == null) endpoint else endpoint.copy(effort = level)
         }
         val saved = efforts[e.preferenceKey] ?: return e
-        return if (saved in e.efforts) e.copy(effort = saved) else e
+        return if (e.backend == Backend.OPENROUTER || saved in e.efforts) e.copy(effort = saved) else e
     }
 
     fun forMode(editing: Boolean): Endpoint {
@@ -53,7 +58,7 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
         if (id == null) return normal
         val e = chat.copy(model = id).endpoint("chat")
         val level = efforts["edit|${e.preferenceKey}"] ?: efforts[e.preferenceKey]
-        return if (level != null && level in e.efforts) e.copy(effort = level) else e
+        return if (level != null && (e.backend == Backend.OPENROUTER || level in e.efforts)) e.copy(effort = level) else e
     }
 
     fun withModel(model: String, editing: Boolean) = if (editing)
@@ -74,9 +79,9 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
             else contextWindows + (e.preferenceKey to size))
     }
 
-    fun withEffort(effort: Effort, editing: Boolean = false): Config {
+    fun withEffort(effort: Effort, editing: Boolean = false, info: ModelInfo? = null): Config {
         val e = forMode(editing)
-        require(effort in e.efforts)
+        require(effort in e.chatEfforts(info))
         if (editing) return withModel(e.model, true).copy(efforts = efforts + ("edit|${e.preferenceKey}" to effort))
         return copy(efforts = if (effort == chat.endpoint("chat").effort) efforts - e.preferenceKey else efforts + (e.preferenceKey to effort))
     }
