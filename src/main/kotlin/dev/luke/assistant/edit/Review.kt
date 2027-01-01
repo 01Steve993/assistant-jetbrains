@@ -16,6 +16,10 @@ import java.nio.file.attribute.BasicFileAttributes
 
 data class DiskVersion(val modified: java.nio.file.attribute.FileTime, val bytes: Long, val identity: Any?) {
     companion object {
+        fun capture(file: VirtualFile): DiskVersion = of(file).also {
+            if (it.bytes != file.length || it.modified.toMillis() != file.timeStamp)
+                throw ServiceProblem("磁盘与 IDE 中的文件版本不一致，请刷新后重试。")
+        }
         fun of(file: VirtualFile): DiskVersion {
             val a = Files.readAttributes(file.toNioPath(), BasicFileAttributes::class.java)
             return DiskVersion(a.lastModifiedTime(), a.size(), a.fileKey())

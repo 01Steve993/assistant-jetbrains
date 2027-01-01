@@ -28,8 +28,10 @@ data class TaskMetrics(
     val cost: BigDecimal?, val traces: List<RoundTrace>, val currency: String? = null, val costSource: String? = null,
     val routed: Boolean = false, val routeReason: String? = null, val kind: String? = null,
     val risk: Risk? = null, val firstVisibleMs: Long? = null, val excluded: Map<String, Int>? = null,
-    val checks: List<CheckTrace>? = null, val planWaitMs: Long? = null
+    val checks: List<CheckTrace>? = null, val planWaitMs: Long? = null,
+    val prepareMs: Long? = null, val parseMs: Long? = null, val renderMs: Long? = null
 ) {
+    val localRepairCount get() = traces.sumOf { it.repairs?.values?.sum() ?: 0 }
     val cachedInput: Long? get() {
         if (rounds == 0 || traces.size != rounds || inputTokens == null) return null
         return traces.sumOf { it.usage?.cachedInput?.toLong() ?: return null }
@@ -52,6 +54,7 @@ internal interface RequestReplay {
 internal class TaskTrace(private var effort: Effort, private val budget: RequestBudget?,
                          private val route: RouteDecision? = null, private var model: String? = null,
                          private val replay: RequestReplay? = null) {
+    var initialPlanWaitMs = 0L
     private var upgrade: RoundIssue? = null
     private var firstVisible: Long? = null
     val visible get() = firstVisible != null
@@ -149,6 +152,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
             duplicates, usage?.sumOf { it.input.toLong() }, usage?.sumOf { it.output.toLong() },
             charges?.sumOf { it.amount }, requests, charges?.first()?.currency,
             charges?.let { all -> all.map { it.source }.distinct().singleOrNull() ?: "mixed" },
-            route?.reason != null, route?.reason, route?.kind, route?.risk, firstVisible, route?.excluded?.takeIf { it.isNotEmpty() })
+            route?.reason != null, route?.reason, route?.kind, route?.risk, firstVisible, route?.excluded?.takeIf { it.isNotEmpty() },
+            prepareMs = requests.firstOrNull()?.let { (it.offsetMs - initialPlanWaitMs).coerceAtLeast(0) })
     }
 }

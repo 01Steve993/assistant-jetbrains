@@ -173,7 +173,7 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
             if (previous.snap.text != text) changed()
             return
         }
-        val disk = DiskVersion.of(file)
+        val disk = DiskVersion.capture(file)
         evidence[path] = readAction {
             val doc = FileDocumentManager.getInstance().getDocument(file) ?: changed()
             if (doc.immutableCharSequence.toString() != text) changed()
@@ -425,7 +425,7 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
         if (prior != null && (prior.file != file || prior.document.modificationStamp != prior.snap.stamp ||
                 prior.disk != DiskVersion.of(file))) changed()
         val src = read.values.find { it.path == path } ?: run {
-            val disk = DiskVersion.of(file)
+            val disk = DiskVersion.capture(file)
             val target = readAction {
                 val manager = FileDocumentManager.getInstance()
                 val doc = manager.getDocument(file) ?: throw ServiceProblem("无法读取文本。")

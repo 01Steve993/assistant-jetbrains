@@ -106,10 +106,19 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
         return best
     }
 
-    suspend fun hints(current: VirtualFile, before: String): List<Hint> {
+    suspend fun hints(current: VirtualFile, before: String,
+                      record: (suspend (VirtualFile, String) -> Unit)? = null): List<Hint> {
         if (!policy.smart || DumbService.isDumb(project)) return emptyList()
         val q = LanguageHints.query(before) ?: return emptyList()
         val result = mutableListOf<Hint>()
+        suspend fun extract(file: VirtualFile, rank: Int) {
+            val body = text(file, 96000) ?: return
+            val found = LanguageHints.extract(q, relative(file), body, rank)
+            if (found.isNotEmpty()) {
+                record?.invoke(file, body)
+                result += found
+            }
+        }
         try {
             withTimeoutOrNull(350) {
                 // Get high-confidence candidates before expensive language resolution. Preserve
@@ -121,8 +130,7 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
                 }
                 for (file in direct) {
                     ensureActive()
-                    val body = text(file, 96000) ?: continue
-                    result += LanguageHints.extract(q, relative(file), body, 80)
+                    extract(file, 80)
                 }
                 val candidates = readAction {
                     val scope = GlobalSearchScope.projectScope(project)
@@ -155,8 +163,7 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
                 }
                 for ((file, rank) in candidates) {
                     ensureActive()
-                    val body = text(file, 96000) ?: continue
-                    result += LanguageHints.extract(q, relative(file), body, rank)
+                    extract(file, rank)
                 }
             }
         } catch (_: IndexNotReadyException) { return emptyList() }

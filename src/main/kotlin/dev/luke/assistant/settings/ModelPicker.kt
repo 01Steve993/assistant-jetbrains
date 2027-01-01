@@ -22,8 +22,7 @@ class EffortPicker(onPick: (Effort) -> Unit) : ComboBox<Effort>() {
         renderer = object : DefaultListCellRenderer() {
             override fun getListCellRendererComponent(l: JList<*>, v: Any?, i: Int, selected: Boolean, focus: Boolean): Component {
                 super.getListCellRendererComponent(l, v, i, selected, focus)
-                val level = v as? Effort ?: return this
-                text = level.label
+                text = (v as? Effort)?.label ?: if (isEnabled) "重选" else "默认"
                 border = JBUI.Borders.empty(2, 4)
                 return this
             }
@@ -38,15 +37,18 @@ class EffortPicker(onPick: (Effort) -> Unit) : ComboBox<Effort>() {
         isVisible = e.model != AUTO_MODEL
         val levels = e.chatEfforts(info)
         setLevels(levels, e.effort)
-        toolTipText = if (isEnabled) "思考深度 · 仅影响下一次问答或编辑，较高档位可能增加等待时间和费用"
-            else "当前模型未提供已知的思考档位，使用模型默认值"
+        toolTipText = when {
+            levels.isNotEmpty() && selectedIndex < 0 -> "原档位已不可用，请重新选择思考深度"
+            isEnabled -> "思考深度 · 仅影响下一次问答或编辑，较高档位可能增加等待时间和费用"
+            else -> "当前模型只提供一个已知档位"
+        }
     }
 
     fun setLevels(levels: List<Effort>, selected: Effort) {
         resetting = true
         model = DefaultComboBoxModel(levels.toTypedArray())
-        if (selected in levels) selectedItem = selected
-        isEnabled = levels.size > 1
+        if (selected in levels) selectedItem = selected else selectedIndex = -1
+        isEnabled = levels.isNotEmpty() && (levels.size > 1 || selected !in levels)
         resetting = false
     }
 }
@@ -176,6 +178,7 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
         val accountOnly = endpoint.backend == Backend.OPENROUTER
         val preferred = id.ifBlank { endpoint.model }
         if (accountOnly) setChoices(emptyList(), "")
+        else if (!preserve) setChoices(emptyList(), preferred, preserve = true)
         loading = scope.launch {
             if (!force) delay(550)
             try {
@@ -200,7 +203,11 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
                     else -> "已获取 $count 个模型"
                 })
             } catch (ex: CancellationException) { throw ex }
-            catch (ex: Exception) { status(problem(ex)) }
+            catch (ex: Exception) {
+                ensureActive()
+                setChoices(emptyList(), preferred, preserve, accountOnly)
+                status(problem(ex))
+            }
         }
     }
 }

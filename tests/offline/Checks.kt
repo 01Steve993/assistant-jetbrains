@@ -399,6 +399,9 @@ private fun context() {
 private suspend fun network() = coroutineScope {
     val requests = AtomicInteger(0)
     val pool = Executors.newCachedThreadPool()
+    val slowStarted = CompletableDeferred<Unit>()
+    val release = java.util.concurrent.CountDownLatch(1)
+    val revoked = java.util.concurrent.atomic.AtomicBoolean(false)
     val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     server.executor = pool
     server.createContext("/") { exchange ->
@@ -406,6 +409,12 @@ private suspend fun network() = coroutineScope {
             requests.incrementAndGet()
             if (x.requestMethod == "GET") {
                 val code = when (x.requestHeaders.getFirst("Authorization")) {
+                    "Bearer slow" -> {
+                        slowStarted.complete(Unit)
+                        release.await(8, java.util.concurrent.TimeUnit.SECONDS)
+                        200
+                    }
+                    "Bearer fast" -> if (revoked.get()) 403 else 200
                     "Bearer invalid" -> 401
                     "Bearer unsupported" -> 404
                     "Bearer limited" -> 429
@@ -487,6 +496,22 @@ private suspend fun network() = coroutineScope {
         verify(Catalog.list(e.copy(backend=Backend.OLLAMA,address=base),"").single().id == "coder:latest")
         for ((key,msg) in listOf("invalid" to "认证","unsupported" to "不支持","limited" to "密钥支出"))
             verify(runCatching { Catalog.list(e,key) }.exceptionOrNull()?.message?.contains(msg) == true)
+        val slow = async { Catalog.list(e, "slow", true) }
+        withTimeout(4000) { slowStarted.await() }
+        val fast = try {
+            withTimeoutOrNull(1500) { Catalog.list(e, "fast") }
+        } finally {
+            release.countDown()
+        }
+        slow.await()
+        verify(fast?.size == 1)
+        val before = requests.get()
+        verify(Catalog.list(e, "fast").size == 1 && requests.get() == before)
+        revoked.set(true)
+        for (refresh in listOf(true, false)) {
+            val error = runCatching { Catalog.list(e, "fast", refresh) }.exceptionOrNull()
+            verify(error is ServiceProblem && error.message.orEmpty().contains("403"))
+        }
         val f = Infill("a", "b")
         val turns = listOf(Turn("user", "hello"))
         val parts = mutableListOf<String>()
@@ -622,6 +647,7 @@ fun main() = runBlocking {
     usageChecks(::verify)
     billingChecks(::verify)
     agentChecks(::verify)
+    capabilityChecks(::verify)
     kotlinTemplateChecks(::verify)
     routingChecks(::verify)
     println("PASS: $assertions checks (Markdown, configuration, edits, policy, project context, loopback transports)")

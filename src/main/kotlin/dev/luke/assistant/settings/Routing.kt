@@ -26,7 +26,10 @@ fun Config.route(edit: Boolean, prompt: String, files: Int, images: Boolean, ava
     if (candidates.isEmpty()) throw ServiceProblem(if (images) "当前可用模型中没有声明支持图片的模型。"
         else "没有可自动选择的模型，请刷新列表或检查模型权限。")
 
-    fun levels(model: ModelInfo) = model.effortLevels.ifEmpty { normal.copy(model = model.id).efforts }
+    fun levels(model: ModelInfo): List<Effort> {
+        val allowed = normal.copy(model = model.id).chatEfforts(model)
+        return model.effortLevels.filter { it in allowed }.ifEmpty { allowed }
+    }
     val now = System.currentTimeMillis()
     val chosen = candidates.minWith(
         compareByDescending<ModelInfo> { model ->
@@ -156,8 +159,12 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         return RouteTarget(e, info, minOf(size, info?.contextLength ?: size), priceFor(e)?.rates())
     }
     if (selected.model != AUTO_MODEL) {
-        val info = if (selected.backend == Backend.OPENROUTER) available.find { it.id == selected.model } else null
-        if (selected.backend == Backend.OPENROUTER && selected.effort !in selected.chatEfforts(info))
+        val info = available.find { it.id == selected.model }
+        if (info != null && (!info.textInput || info.textOutput == false))
+            throw ServiceProblem("当前模型不支持文本输入或输出，请选择对话模型。")
+        if (input.images > 0 && info?.acceptsImages == false)
+            throw ServiceProblem("当前模型不支持图片，请切换到视觉模型。")
+        if (selected.effort !in selected.chatEfforts(info))
             throw ServiceProblem("当前模型不再支持已选思考档位，请刷新目录并重新选择。")
         return RouteDecision(target(selected, info), kind, risk, null)
     }
@@ -172,7 +179,7 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     val viable = available.filter { m ->
         val reason = when {
             m.id == AUTO_MODEL || m.specialty != null || (selected.officialOpenAI && !m.chatFill) ||
-                m.inputs?.contains("text") == false -> "endpoint"
+                !m.textInput -> "endpoint"
             input.images > 0 && m.acceptsImages != true -> "image"
             target(selected.copy(model = m.id), m).window < minWindow -> "context"
             else -> return@filter true
@@ -206,8 +213,16 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     fun fallback(): RouteDecision {
         val heavy = risk == Risk.HIGH || (risk == Risk.MEDIUM && (input.files > 1 || complexTask.containsMatchIn(prompt)))
         val chosen = route(input.edit, prompt, input.files, input.images > 0, viable, heavy)
-        val basis = if (viable.size == 1) "仅一个候选" else "样本不足，按能力和价格"
-        return RouteDecision(target(chosen, viable.first { it.id == chosen.model }), kind, risk, prefix + basis, excluded = excluded)
+        val first = target(chosen, viable.first { it.id == chosen.model })
+        val tariff = first.model?.tariff ?: officialTariff(chosen)
+        val missing = first.rates == null && tariff?.rates(1024, now) == null
+        val basis = when {
+            viable.size == 1 -> "仅一个候选"
+            missing -> "无可比样本，按能力选择"
+            else -> "无可比样本，按能力和价格选择"
+        }
+        val reason = prefix + basis + if (missing) " · 价格未知" else ""
+        return RouteDecision(first, kind, risk, reason, excluded = excluded)
     }
     if (tested.map { it.target.endpoint.model }.distinct().size < 2 || tested.map { it.score.trials }.distinct().size != 1)
         return fallback()
@@ -247,7 +262,8 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         Risk.MEDIUM -> "通过与稳定性接近时优先成本"
         Risk.HIGH -> "优先通过率和稳定性"
     }
-    return RouteDecision(winner.target, kind, risk, prefix + basis, upgrades, excluded)
+    val reason = prefix + basis + if (priced) "" else " · 部分价格未知，未比较费用"
+    return RouteDecision(winner.target, kind, risk, reason, upgrades, excluded)
 }
 
 internal val upgradeIssues = setOf(RoundIssue.EDIT_FORMAT, RoundIssue.EDIT_ANCHOR, RoundIssue.JAVA_DIAGNOSTIC,

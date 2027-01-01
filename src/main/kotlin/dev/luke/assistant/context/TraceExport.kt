@@ -30,6 +30,7 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
     val root = span(if (editing) "agent.edit" else "agent.ask", null, 0, durationMs,
         outcome in setOf("completed", "proposed", "no_edits"), mapOf(
             "codetwill.outcome" to outcome, "codetwill.effort" to effort.name,
+            "codetwill.prepare_ms" to prepareMs, "codetwill.parse_ms" to parseMs, "codetwill.render_ms" to renderMs,
             "codetwill.plan_wait_ms" to planWaitMs, "codetwill.first_visible_ms" to firstVisibleMs, "codetwill.risk" to risk?.name,
             "codetwill.first_token_ms" to firstTokenMs, "codetwill.duplicates" to duplicates,
             "gen_ai.usage.cache_read.input_tokens" to cachedInput,

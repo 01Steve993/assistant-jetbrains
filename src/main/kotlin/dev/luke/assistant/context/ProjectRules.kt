@@ -45,7 +45,7 @@ internal class ProjectRules(private val project: Project) {
             val path = files.relative(file)
             if (file.length > 65536 || path.any(Char::isISOControl))
                 throw ServiceProblem("规则文件过大或路径无效，请检查 AGENTS.md。")
-            val disk = DiskVersion.of(file)
+            val disk = DiskVersion.capture(file)
             readAction {
                 val doc = FileDocumentManager.getInstance().getDocument(file)
                     ?: throw ServiceProblem("无法读取项目规则，请检查文件格式。")

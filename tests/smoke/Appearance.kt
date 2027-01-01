@@ -6,6 +6,16 @@ import com.intellij.openapi.ide.CopyPasteManager
 import com.intellij.openapi.options.ConfigurationException
 import com.intellij.util.xmlb.XmlSerializer
 import dev.luke.assistant.ChatPanel
+import dev.luke.assistant.panel
+import dev.luke.assistant.TaskMetrics
+import dev.luke.assistant.RoundTrace
+import dev.luke.assistant.LocalRepair
+import dev.luke.assistant.RequestKind
+import dev.luke.assistant.CheckKind
+import dev.luke.assistant.CheckTrace
+import dev.luke.assistant.CheckState
+import dev.luke.assistant.RunSite
+import dev.luke.assistant.Usage
 import dev.luke.assistant.Catalog
 import dev.luke.assistant.Backend
 import dev.luke.assistant.Config
@@ -467,6 +477,7 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
         laf.updateUI()
         SwingUtilities.updateComponentTreeUI(root)
         delay(150)
+        if (prefix == "answer") metricDetails(report, if (theme.isDark) "dark" else "light")
         for (w in listOf(320,400,480)) {
             root.setSize(w,760)
             repeat(4) { layoutTree(root) }
@@ -597,4 +608,28 @@ suspend fun promptChecks(panel: ChatPanel, report: File, prefix: String, action:
             laf.updateUI()
         }
     }
+}
+
+private fun metricDetails(report: File, theme: String) {
+    val longId = "example-lab/kotlin-large-lightning-extended-1.2-instruct-2026-12-01:balanced"
+    val details = TaskMetrics("proposed", Effort.DEFAULT, 0, 4900, 560, 1, 0, 0, 1800, 234, null,
+        listOf(RoundTrace(480, 3600, 80, Usage(1800, 234, 850), true, model = longId, kind = RequestKind.INITIAL,
+            repairs = mapOf(LocalRepair.IDENTIFIER to 1))), routed = true, routeReason = "重构 · 高风险 · 无可比样本，按能力选择 · 价格未知",
+        checks = listOf(CheckTrace(RunSite.COPY, CheckKind.GRADLE, CheckState.PASSED, 12, 210, 290, 0, 4400)),
+        planWaitMs = 400, prepareMs = 80, parseMs = 7, renderMs = 32).panel(longId, true)
+    val root = JRootPane()
+    root.contentPane.add(details)
+    root.setSize(root.preferredSize)
+    repeat(4) { layoutTree(root) }
+    val labels = all(details).filterIsInstance<JLabel>().mapNotNull { it.text }
+    check(all(details).filterIsInstance<JLabel>().any { it.toolTipText == longId })
+    check("预估费用" !in labels)
+    for (part in listOf("费用未知", "准备 80 ms", "排版 32 ms", "临时副本", "测试通过", "12 项测试", "本地修正 1 处"))
+        check(labels.any { part in it }) { part }
+    val image = BufferedImage(root.width, root.height, BufferedImage.TYPE_INT_RGB)
+    val g = image.createGraphics()
+    try { root.paint(g) } finally { g.dispose() }
+    ImageIO.write(image, "png", File(report.parentFile, "metrics-$theme.png"))
+    check(root.width <= com.intellij.util.ui.JBUI.scale(560)) { "Unbounded model ID: ${root.size}" }
+    report.appendText("PASS $theme usage details include verification, local repairs, unknown cost and timing\n")
 }

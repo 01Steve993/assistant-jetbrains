@@ -288,7 +288,10 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     report.appendText("PASS missing IDs require a fresh read, unsafe mixed proposals stop, unresolved classpath is inconclusive\n")
     report.appendText("PASS exact anchor and Java diagnostics trigger a single clean proposal retry\n")
 
-    fun capped(budget: RequestBudget? = null) = AssistantTask(project, endpoint.copy(effort = Effort.NONE), true,
+    val invalidEffort = AssistantTask(project, endpoint.copy(effort = Effort.NONE), true)
+    check(runCatching { invalidEffort.ask("Unsupported effort") }.exceptionOrNull() is ServiceProblem && invalidEffort.metrics().rounds == 0)
+    val noReasoning = endpoint.copy(model = "gpt-5.4-mini", effort = Effort.NONE)
+    fun capped(budget: RequestBudget? = null) = AssistantTask(project, noReasoning, true,
         rates = PriceFields("1", "2", "0.5").rates(), budget = budget)
     for (suffix in listOf("blank", "partial")) {
         val retry = capped()
@@ -303,7 +306,7 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     val deniedRetry = capped(RequestBudget("0.03".toBigDecimal(), "USD"))
     check(runCatching { deniedRetry.ask("Grow output blank") }.exceptionOrNull() is ServiceProblem)
     check(deniedRetry.metrics().outcome == "budget_limit" && deniedRetry.metrics().rounds == 1)
-    val visible = AssistantTask(project, endpoint.copy(effort = Effort.NONE), false)
+    val visible = AssistantTask(project, noReasoning, false)
     val partial = visible.ask("Visible partial")
     check(!partial.complete && partial.text == "Already visible" && partial.rounds == 1)
     report.appendText("PASS one output expansion for hidden responses, both rounds billed, budget and visible text respected\n")

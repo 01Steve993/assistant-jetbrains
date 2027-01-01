@@ -19,6 +19,7 @@ suspend fun editorTest(report: File) {
     val root = Path.of(System.getProperty("sandbox.project"))
     val sandbox = Path.of(System.getProperty("idea.config.path")).parent
     check(root == sandbox.resolve("sample") && sandbox == report.toPath().parent)
+    prepareSyntheticProfile(report.toPath())
     com.intellij.ide.trustedProjects.TrustedProjects.setProjectTrusted(root, true)
     val project = checkNotNull(ProjectManagerEx.getInstanceEx().openProjectAsync(root, OpenProjectTask.build()))
     report.appendText("PASS fixture opened\n")
@@ -79,6 +80,7 @@ suspend fun editorTest(report: File) {
     check("本地复用" in project.service<InlineState>().last)
     report.appendText("PASS repeated inline input reuses the current suggestion without a model call\n")
     val approved = settings()
+    inlineReuse(provider, request, report)
     if (file.extension == "py") {
         val bodyRequest = withContext(Dispatchers.EDT) {
             editor.caretModel.moveToOffset(text.indexOf("repo ="))
@@ -205,6 +207,7 @@ suspend fun editorTest(report: File) {
         report.appendText("PASS undo restored the entire original document\n")
     }
     nativeTest(editor, offset, report)
+    sidebarLifecycle(project, report)
     val other = root.resolveSibling("alternate")
     com.intellij.ide.trustedProjects.TrustedProjects.setProjectTrusted(other, true)
     if (other.toFile().isDirectory) {
@@ -239,5 +242,36 @@ suspend fun editorTest(report: File) {
         History(second).save(listOf(Conversation(items = mutableListOf(entry))))
         check(History(second).load().single().items.single() == entry && History(project).load() == prior)
         report.appendText("PASS simultaneous projects isolated same-named classes, file access and chat history\n")
+    }
+}
+
+private suspend fun sidebarLifecycle(project: com.intellij.openapi.project.Project, report: File) {
+    val jobs = project.service<ProjectTasks>().scope.coroutineContext.job
+    val before = jobs.children.toSet()
+    val config = settings()
+    val panels = mutableListOf<java.lang.ref.WeakReference<ChatPanel>>()
+    fun heap() = (Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1 shl 20)
+    withContext(Dispatchers.EDT) { service<Settings>().loadState(Config()) }
+    val initial = heap()
+    try {
+        repeat(12) {
+            withContext(Dispatchers.EDT) {
+                val panel = ChatPanel(project)
+                panels += java.lang.ref.WeakReference(panel)
+                check(jobs.children.any { it !in before })
+                com.intellij.openapi.util.Disposer.dispose(panel)
+            }
+            withTimeout(4000) { while (jobs.children.any { it !in before }) delay(25) }
+        }
+        val peak = heap()
+        // This measures reachability in an isolated IDE. The heap includes indexing and background services.
+        repeat(3) {
+            delay(120)
+            System.gc()
+        }
+        val retained = panels.count { it.get() != null }
+        report.appendText("PASS 12 sidebar dispose cycles, no residual project jobs · live panels=$retained · heap MiB=$initial/$peak/${heap()}\n")
+    } finally {
+        withContext(Dispatchers.EDT) { service<Settings>().loadState(config) }
     }
 }

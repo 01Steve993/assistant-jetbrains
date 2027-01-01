@@ -189,6 +189,17 @@ fun agentChecks(verify: (Boolean) -> Unit) {
     verify(mixed.cachedInput == 40L && mixed.cacheFraction == 0.4)
     verify(mixed.cacheSavings?.compareTo("0.00004".toBigDecimal()) == 0)
     verify(mixed.copy(traces = listOf(r, mixed.traces.last())).cachedInput == null)
+    val traced = metrics.copy(prepareMs = 7, parseMs = 3, renderMs = 10, planWaitMs = 3,
+        checks = listOf(CheckTrace(RunSite.COPY, CheckKind.GRADLE, CheckState.PASSED, 3, 10, 2, 0, 115)),
+        traces = listOf(r.copy(repairs = mapOf(LocalRepair.DIRECTORY to 2, LocalRepair.NUMBER to 1))))
+    verify(traced.localRepairCount == 3 && metrics.localRepairCount == 0)
+    val steps = traced.stepLines()
+    verify(steps.size == 3 && steps[0].contains("第 1 轮") && steps[1].contains("搜索代码"))
+    verify(steps[2].contains("临时副本") && steps[2].contains("3 项测试"))
+    val timing = traced.otlpJson(true)
+    verify(listOf("prepare_ms", "parse_ms", "render_ms", "plan_wait_ms", "local_repairs").all { "codetwill.$it" in timing })
+    verify("agent.check" in timing && "codetwill.tests" in timing && "codetwill.approval_ms" in timing)
+    verify("codetwill.render_ms" !in metrics.otlpJson(false))
     val export = JsonParser.parseString(metrics.otlpJson(false)).asJsonObject["resourceSpans"].asJsonArray.single()
         .asJsonObject["scopeSpans"].asJsonArray.single().asJsonObject["spans"].asJsonArray.map { it.asJsonObject }
     verify(export.map { it["name"].asString } == listOf("agent.ask", "agent.round", "model.request", "tool.search_code"))

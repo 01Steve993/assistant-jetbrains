@@ -10,7 +10,14 @@ python3 -B scripts/test_artifact.py "$lib" >/dev/null
 export CODETWILL_TEST_JAR="$lib"
 tests=tests/smoke
 if [[ -n "${MIGRATION_FROM:-}" ]]; then tests=tests/migration; fi
-"$KOTLINC" -jvm-target 25 -Xfriend-paths="$lib" -classpath "$lib:$CP" "$tests"/*.kt -d "$runner/classes"
+if [[ "${PERF_SMOKE:-}" == 1 ]]; then
+    [[ "$tests" == tests/smoke && -z "${BASIC_ONLY:-}" ]] || exit 2
+    tests=tests/perf
+    export UI_SMOKE=1
+fi
+sources=("$tests"/*.kt)
+if [[ "$tests" == tests/perf ]]; then sources+=(tests/smoke/IdeSetup.kt); fi
+"$KOTLINC" -jvm-target 25 -Xfriend-paths="$lib" -classpath "$lib:$CP" "${sources[@]}" -d "$runner/classes"
 jar --create --file "$runner/test.jar" -C "$runner/classes" . -C tests/smoke META-INF
 if [ "$#" -eq 0 ]; then set -- "$PYCHARM_HOME"; fi
 python3 scripts/smoke.py "$@"

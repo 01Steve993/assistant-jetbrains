@@ -641,9 +641,12 @@ def run(home):
         # Headless Metal uses a bold label font, masking the difference between plain and rich paste.
         props.append("-Dswing.boldMetal=false")
     cmd = ide_command(home, product, root, report, "assistantSmoke", props, ui)
+    timeout = 240 if ui else 140
+    if os.getenv("GRADLE_SMOKE") == "1":
+        timeout = 510
     try:
         with (root / "startup.log").open("w") as log:
-            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=510 if os.getenv("GRADLE_SMOKE") == "1" else 140, cwd=root).returncode
+            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, cwd=root).returncode
     except subprocess.TimeoutExpired:
         rc = -1
     if report.exists():
@@ -660,7 +663,8 @@ if __name__ == "__main__":
     with ThreadingHTTPServer(("127.0.0.1", 0), Model) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         from concurrent.futures import ThreadPoolExecutor
-        with ThreadPoolExecutor(max_workers=2) as workers:
+        # Do not compete for window focus or time input during another IDE startup.
+        with ThreadPoolExecutor(max_workers=1 if os.getenv("UI_SMOKE") == "1" else 2) as workers:
             results = list(workers.map(run, [Path(h).absolute() for h in sys.argv[1:]]))
         server.shutdown()
     sys.exit(0 if results and all(results) else 1)

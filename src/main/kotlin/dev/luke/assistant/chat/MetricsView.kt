@@ -25,7 +25,7 @@ private fun costLabel(source: String?) = when (source) {
     "reference" -> "参考价估算"
     "manual" -> "自定义估算"
     "mixed" -> "合计（含估算）"
-    else -> "预估费用"
+    else -> "未提供计费依据"
 }
 
 private fun TaskMetrics.state() = when (outcome) {
@@ -61,6 +61,12 @@ private fun label(value: String, bold: Boolean = false, small: Boolean = false) 
     text = value
     if (small) { font = JBFont.small(); foreground = secondary }
     if (bold) font = font.deriveFont(Font.BOLD)
+}
+
+private fun modelLabel(id: String, small: Boolean = false) = label(id, bold = !small, small = small).apply {
+    toolTipText = id
+    val size = preferredSize
+    if (size.width > JBUI.scale(326)) preferredSize = Dimension(JBUI.scale(326), size.height)
 }
 
 private fun pair(left: JComponent, right: JComponent) = JPanel(BorderLayout(JBUI.scale(12), 0)).apply {
@@ -99,7 +105,7 @@ private fun Stack.distribution(title: String, detail: String, fraction: Double?,
     row(pair(key(left, first), key(right, last)), 6)
 }
 
-private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
+internal fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     val summary = Stack()
     fun subtotal(rounds: List<RoundTrace>): String {
         val known = rounds.mapNotNull { it.charge }
@@ -112,11 +118,11 @@ private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     val cost = label(this.cost?.money(currency) ?: subtotal(traces), bold = true).apply {
         font = font.deriveFont(font.size2D + JBUI.scale(9))
     }
-    val source = label(costLabel(costSource), small = true)
+    val source = label(if (this.cost == null) "见各轮计费明细" else costLabel(costSource), small = true)
     val mode = if (editing) "编辑" else "问答"
     val route = if (routed) "自动路由" else "手动选择"
-    summary.row(pair(label(model, bold = true).apply { toolTipText = model }, label("$mode  ·  $route", small = true)))
-    routeReason?.let { summary.row(label(it, small = true), 4) }
+    summary.row(pair(modelLabel(model), label("$mode  ·  $route", small = true)))
+    routeReason?.let { summary.row(label(it, small = true).apply { toolTipText = it }, 4) }
     excluded?.let {
         val reasons = mapOf("endpoint" to "接口不匹配", "image" to "图片能力未确认", "context" to "窗口不足")
         val counts = it.map { (k, n) -> "${reasons[k]} $n" }.joinToString("  ·  ")
@@ -127,7 +133,7 @@ private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     firstVisibleMs?.let { summary.row(label("首段正文 ${it.elapsedLabel()}", small = true), 3) }
     val byModel = traces.groupBy { it.model ?: model }
     if (byModel.size > 1) for ((id, rounds) in byModel)
-        summary.row(pair(label(id).apply { toolTipText = id }, label(subtotal(rounds), small = true)), 6)
+        summary.row(pair(modelLabel(id, small = true), label(subtotal(rounds), small = true)), 6)
     val total = if (inputTokens != null && outputTokens != null) inputTokens + outputTokens else null
     summary.distribution("Token 用量", total?.let { "合计 ${it.countLabel()}" } ?: "未完整上报",
         if (inputTokens != null && total != null && total > 0) inputTokens.toDouble() / total else null, incoming, outgoing,
@@ -141,16 +147,31 @@ private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     summary.row(JSeparator(), 18)
     summary.row(pair(label("请求明细", bold = true), label("$rounds 轮  ·  $toolCalls 次工具调用$duplicatesLabel", small = true)), 14)
     val list = Stack()
+    val timings = listOfNotNull(prepareMs?.let { "准备 ${it.elapsedLabel()}" },
+        parseMs?.let { "解析 ${it.elapsedLabel()}" }, renderMs?.let { "排版 ${it.elapsedLabel()}" })
+    if (timings.isNotEmpty()) list.row(label(timings.joinToString("   ·   "), small = true).apply {
+        toolTipText = "首次请求前的准备（不含等待计划确认）、累计 Markdown 解析和界面内容更新。与网络请求可能重叠。"
+    }, 6)
+    planWaitMs?.takeIf { it > 0 }?.let { list.row(label("等待确认计划 ${it.elapsedLabel()}", small = true), 5) }
+    if (localRepairCount > 0) list.row(label("本地修正 $localRepairCount 处格式问题，未额外请求模型", small = true), 5)
+    checks.orEmpty().forEachIndexed { index, check ->
+        val result = check.state.label + (check.tests?.let { " · $it 项测试" } ?: "")
+        val wait = if (check.approvalMs > 0) " · 授权 ${check.approvalMs.elapsedLabel()}" else ""
+        list.row(pair(label("验证 ${index + 1}  ·  ${check.site.label}  ·  $result"),
+            label("${check.elapsedMs.elapsedLabel()}$wait", small = true)), 7)
+    }
+    if (list.componentCount > 0) list.row(JSeparator(), 10)
     for ((i, round) in traces.withIndex()) {
         val result = round.issue?.label ?: if (!round.finished) "未完成" else null
-        val line = label("第 ${i + 1} 轮    ${round.durationMs.elapsedLabel()}" + (result?.let { "  ·  $it" } ?: ""))
+        val kind = round.kind?.let { " · ${it.label}" }.orEmpty()
+        val line = label("第 ${i + 1} 轮$kind    ${round.durationMs.elapsedLabel()}" + (result?.let { "  ·  $it" } ?: ""))
         round.outputLimit?.let { line.toolTipText = "本轮输出上限 $it Token" }
         list.row(pair(line, label(round.charge?.amount?.money(round.charge.currency) ?: "未知", bold = true)), 10)
         round.upgrade?.let { list.row(label("自动切换 · ${it.label}", small = true), 3) }
         round.model?.let { id ->
             val config = "$id  ·  ${round.effort?.label ?: effort.label}"
-            list.row(pair(label(config, small = true).apply { toolTipText = config },
-                label(costLabel(round.charge?.source), small = true)), 3)
+            list.row(pair(modelLabel(config, small = true),
+                label(if (round.charge == null) "费用未知" else costLabel(round.charge.source), small = true)), 3)
         }
         val amount = round.usage?.let { u ->
             "输入 ${u.input}   输出 ${u.output}" + (u.cachedInput?.let { "   命中 $it" } ?: "")
@@ -168,9 +189,9 @@ private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
         horizontalScrollBarPolicy = ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER
         viewport.isOpaque = false
         isOpaque = false
-        preferredSize = Dimension(JBUI.scale(444), list.preferredSize.height.coerceAtMost(JBUI.scale(166)))
+        preferredSize = Dimension(JBUI.scale(468), list.preferredSize.height.coerceAtMost(JBUI.scale(198)))
     }
-    val note = label("思考深度 ${effort.label}  ·  节省按读取价差估算，实际费用以账单为准。", small = true)
+    val note = label("档位 ${effort.label}  ·  节省按读取价差估算，实际费用以账单为准。", small = true)
     note.toolTipText = "命中仍占上下文。节省金额未扣除可能的缓存写入费。首段包含模型返回的工具请求。"
     return JPanel(BorderLayout(0, JBUI.scale(4))).apply {
         border = JBUI.Borders.empty(6, 6, 2, 6)
@@ -184,7 +205,7 @@ private fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
 internal fun metricsButton(metrics: TaskMetrics, editing: Boolean, model: String) = JButton().apply {
     text = "用量 · " + metrics.durationMs.elapsedLabel() + (metrics.cost?.let { " · " + it.money(metrics.currency) } ?: "")
     accessibleContext.accessibleName = "任务用量与耗时"
-    toolTipText = "查看缓存命中率、预计节省、工具调用与费用，复制脱敏的 OpenTelemetry 记录"
+    toolTipText = "查看各轮请求、缓存、工具调用、验证与费用，复制脱敏的 OpenTelemetry 记录"
     font = JBFont.small()
     foreground = UIUtil.getContextHelpForeground()
     isContentAreaFilled = false

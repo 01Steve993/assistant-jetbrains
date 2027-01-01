@@ -8,14 +8,16 @@ import java.net.URI
 import java.net.http.HttpRequest
 import java.net.http.HttpResponse
 import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
 
 data class ModelInfo(val id: String, val name: String = id, val fim: Boolean? = null, val tariff: Tariff? = null,
                      val chatFill: Boolean = false, val inputs: Set<String>? = null,
                      val parameters: Set<String>? = null, val contextLength: Int? = null,
                      val effortLevels: List<Effort> = emptyList(), val specialty: String? = null,
-                     val maxCompletionTokens: Int? = null) {
+                     val maxCompletionTokens: Int? = null, val textOutput: Boolean? = null) {
     val acceptsImages get() = inputs?.contains("image")
-    val canFill get() = fim != false || chatFill
+    val textInput get() = inputs?.contains("text") != false
+    val canFill get() = textInput && specialty == null && (fim != false || chatFill)
     override fun toString() = name
 }
 
@@ -53,7 +55,7 @@ object Catalog {
                     else -> null
                 },
                 parameters = model.parameters ?: hints.ifEmpty { null },
-                specialty = if (audio) "需要语音输入或输出" else null)
+                specialty = if (audio) "需要语音输入或输出" else model.specialty)
         }
 
     private fun routerSpecialty(id: String) = when (id.removeSuffix(":free")) {
@@ -66,9 +68,12 @@ object Catalog {
         else -> null
     }
 
-    private data class Entry(val fingerprint: List<Byte>, val at: Long, val list: List<ModelInfo>)
-    private val cache = mutableMapOf<String, Entry>()
-    private val lock = Mutex()
+    private data class Entry(val at: Long, val list: List<ModelInfo>)
+    private class Slot(val fingerprint: List<Byte>) {
+        val lock = Mutex()
+        var cached: Entry? = null
+    }
+    private val cache = ConcurrentHashMap<String, Slot>()
 
     private data class Page(val entries: List<ModelInfo>, val count: Int, val total: Int)
     fun parse(json: String, backend: Backend): List<ModelInfo> = page(json, backend, 1).entries
@@ -97,8 +102,8 @@ object Catalog {
                     ?.map { require(it.isJsonPrimitive && it.asJsonPrimitive.isString); it.asString }?.toSet()
                 val architecture = obj["architecture"]?.takeIf { it.isJsonObject }?.asJsonObject
                 val inputs = strings(architecture?.get("input_modalities") ?: obj["input_modalities"])
+                val outputs = strings(architecture?.get("output_modalities") ?: obj["output_modalities"])
                 if (backend == Backend.OPENROUTER) {
-                    val outputs = strings(architecture?.get("output_modalities"))
                     val endpoints = strings(obj["endpoints"])
                     if (inputs?.contains("text") == false || outputs?.contains("text") == false ||
                         endpoints?.contains("/api/v1/chat/completions") == false || id.endsWith(":batch")) return@mapNotNull null
@@ -128,7 +133,9 @@ object Catalog {
                 val deepSeek = backend == Backend.DEEPSEEK
                 val levels = if (deepSeek) strings(obj["effort"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_levels"))
                     else strings(obj["reasoning"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_efforts"))
-                val efforts = Effort.entries.filter { it != Effort.DEFAULT && levels?.contains(it.name.lowercase()) == true }
+                val efforts = levels.orEmpty().mapNotNull { name ->
+                    Effort.entries.firstOrNull { it != Effort.DEFAULT && it.name.lowercase() == name }
+                }
                 val window = obj[if (deepSeek) "context_window" else "context_length"]
                 val provider = obj["top_provider"]?.takeIf { it.isJsonObject }?.asJsonObject
                 ModelInfo(id, value("name") ?: id, fim, tariff, inputs = declared,
@@ -136,8 +143,14 @@ object Catalog {
                         if (deepSeek && id in setOf("deepseek-flash", "deepseek-v4-pro")) setOf("tools") else null,
                     contextLength = window?.toString()?.toIntOrNull()?.takeIf { it > 0 },
                     effortLevels = if (deepSeek && efforts.isNotEmpty()) (listOf(Effort.NONE) + efforts).distinct() else efforts,
-                    specialty = if (backend == Backend.OPENROUTER) routerSpecialty(id) else null,
-                    maxCompletionTokens = provider?.get("max_completion_tokens")?.toString()?.toIntOrNull()?.takeIf { it > 0 })
+                    textOutput = outputs?.contains("text"),
+                    specialty = when {
+                        outputs?.contains("text") == false -> "不支持文本输出"
+                        backend == Backend.OPENROUTER -> routerSpecialty(id)
+                        else -> null
+                    },
+                    maxCompletionTokens = (provider?.get("max_completion_tokens") ?: obj["max_output_tokens"])
+                        ?.toString()?.toIntOrNull()?.takeIf { it > 0 })
             }
             return Page(entries.distinctBy { it.id }, array.size(), total)
         } catch (_: RuntimeException) { throw ServiceProblem("模型列表格式异常，请检查服务地址。") }
@@ -154,11 +167,13 @@ object Catalog {
             throw ServiceProblem("请使用北京地域的百炼通用 API Key。")
         val fingerprint = keyFingerprint(key)
         val cacheKey = e.backend.name + "|" + uri
-        lock.withLock {
-            val previous = cache[cacheKey]
-            if (!refresh && previous?.fingerprint == fingerprint && System.nanoTime() - previous.at < CACHE_NANOS)
+        // Late responses for a replaced key stay in the old slot, invisible to the new account.
+        val slot = cache.compute(cacheKey) { _, old -> if (old?.fingerprint == fingerprint) old else Slot(fingerprint) }!!
+        slot.lock.withLock {
+            val previous = slot.cached
+            if (!refresh && previous != null && System.nanoTime() - previous.at < CACHE_NANOS)
                 return@withLock previous.list
-            if (e.backend == Backend.OPENROUTER) cache.remove(cacheKey)
+            slot.cached = null
             val pages = mutableListOf<ModelInfo>()
             var received = 0
             var number = 1
@@ -191,7 +206,7 @@ object Catalog {
             val entries = pages.distinctBy { it.id }
             val choices = if (e.officialOpenAI) openAIModels(entries) else entries
             ensureActive()
-            cache[cacheKey] = Entry(fingerprint, System.nanoTime(), choices)
+            slot.cached = Entry(System.nanoTime(), choices)
             choices
         }
     }

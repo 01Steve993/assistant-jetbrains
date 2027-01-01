@@ -56,6 +56,7 @@ internal suspend fun workflowTest(files: ProjectFiles, report: File) {
     check(solved.complete && solved.proposal!!.files.single().let { "'@' in email" in it.content(it.pending) })
     check(metrics.rounds == 3 && metrics.traces[1].issue == RoundIssue.TEST_FAILURE)
     check(metrics.traces.last().kind == RequestKind.CORRECTION)
+    check(metrics.prepareMs != null && metrics.prepareMs <= metrics.traces.first().offsetMs)
     val exported = metrics.otlpJson(true)
     check("PASSED" in exported && "signup_input" !in exported && "python3" !in exported && "AssertionError" !in exported)
     val blocked = Review().apply { authorize = false }
@@ -148,6 +149,12 @@ internal suspend fun sidebarWorkflow(files: ProjectFiles, report: File) {
             confirmPlan(panel, true)
             panel.waitButton("允许运行")
             promptChecks(panel, report, "approve", "允许运行")
+            val progress = panel.waitButton("任务步骤")
+            progress.doClick()
+            check(tree(panel).filterIsInstance<JTextArea>().any {
+                it.accessibleContext.accessibleName == "任务步骤明细" && it.text.contains("等待运行授权")
+            })
+            progress.doClick()
             panel.waitButton("停止").doClick()
             ready()
             check(panel.proposal == null && editor.document.text == disk)
@@ -164,6 +171,14 @@ internal suspend fun sidebarWorkflow(files: ProjectFiles, report: File) {
             check(panel.waitButton("验证副本").isEnabled)
             fun status() = tree(panel).filterIsInstance<JLabel>().first { it.accessibleContext.accessibleName == "验证状态" }.text
             check("测试通过" in status())
+            val history = panel.waitButton("任务步骤")
+            history.doClick()
+            val lines = tree(panel).filterIsInstance<JTextArea>().first {
+                it.accessibleContext.accessibleName == "任务步骤明细" && "测试通过" in it.text
+            }.text
+            check(lines.indexOf("执行失败") in 0 until lines.indexOf("测试通过") && "纠错" in lines)
+            history.doClick()
+            report.appendText("PASS task disclosure shows pending authorization and correction before verified tests\n")
             WriteCommandAction.runWriteCommandAction(project) { editor.document.insertString(0, "# revision\n") }
             withTimeout(4000) { while ("过期" !in status()) delay(30) }
             WriteCommandAction.runWriteCommandAction(project) { editor.document.setText(disk) }

@@ -27,7 +27,7 @@ class RouteEvidence private constructor(private val rows: Map<Key, List<RoutingS
     private data class Key(val backend: Backend, val base: String, val id: String, val kind: String)
     internal fun scores(e: Endpoint, info: ModelInfo, kind: String) =
         rows[Key(e.backend, e.base, info.id, kind)].orEmpty().filter {
-            it.effort == Effort.DEFAULT && it.effort in e.efforts || it.effort in info.effortLevels.ifEmpty { e.efforts }
+            it.effort in e.chatEfforts(info)
         }
 
     companion object {

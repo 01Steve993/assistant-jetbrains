@@ -17,7 +17,6 @@ import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.FileEditorManagerEvent
 import com.intellij.openapi.fileEditor.FileEditorManagerListener
-import com.intellij.ui.AnimatedIcon
 import com.intellij.ui.JBColor
 import com.intellij.util.ui.JBFont
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -303,8 +302,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         models.onPick = { id ->
             val c = settings()
             service<Settings>().loadState(c.withModel(id, session.editing))
-            notice(if (id == AUTO_MODEL) "自动 · 根据任务和附件选择可用模型"
-                else (if (session.editing) "编辑模型 · " else "问答模型 · ") + id)
+            val selected = if (id == AUTO_MODEL) "自动 · 根据任务和附件选择可用模型"
+                else (if (session.editing) "编辑模型 · " else "问答模型 · ") + id
+            notice(selected + if (task == null) "" else "（下次发送生效）")
         }
         if (!project.isDefault) {
             scope.launch {
@@ -764,11 +764,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             timeline.assistant(item.model, item.complete)
             val summary = detail(item)
             if (summary.isNotEmpty()) {
-                timeline.row(JLabel(summary).apply {
-                    foreground = UIUtil.getContextHelpForeground()
-                    toolTipText = summary
-                    font = JBFont.small()
-                }, 5)
+                timeline.row(TaskSteps(summary).apply { complete(summary, item.metrics) }, 5)
             }
             val reply = ReplyView(project, item.files, ::jump)
             reply.show(parseReply(item.answer))
@@ -931,10 +927,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         if (retry == null && repair == null) input.text = ""
         val answer = ReplyView(project, emptyList(), ::jump)
         val streamed = MutableStateFlow<TaskResult?>(null)
-        val progress = JLabel(choice.reason ?: "分析需求…", AnimatedIcon.Default.INSTANCE, SwingConstants.LEFT).apply {
-            foreground = UIUtil.getContextHelpForeground()
-            font = JBFont.small()
-        }
+        val progress = TaskSteps(choice.reason ?: "分析需求…")
         val first = session.items.isEmpty()
         if (first) timeline.removeAll()
         if (replaceLast) {
@@ -950,16 +943,28 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         busy(true)
         task = scope.launch(start = CoroutineStart.LAZY) {
             val active = currentCoroutineContext().job
+            var parseNs = 0L
+            var renderNs = 0L
+            suspend fun render(item: TaskResult, streaming: Boolean) {
+                val (blocks, nanos) = withContext(Dispatchers.Default) {
+                    val start = System.nanoTime()
+                    parseReply(item.text, streaming) to (System.nanoTime() - start)
+                }
+                if (project.isDisposed || !scope.isActive) return
+                parseNs += nanos
+                val start = System.nanoTime()
+                answer.show(blocks, item.files)
+                renderNs += System.nanoTime() - start
+            }
             val renderJob = launch {
                 streamed.collect { partial ->
                     if (partial == null) return@collect
-                    val blocks = withContext(Dispatchers.Default) { parseReply(partial.text, streaming = true) }
+                    render(partial, true)
                     if (first && partial.title != null && partial.title != session.title) {
                         session.title = partial.title
                         showTitle()
                     }
-                    progress.text = "正在回答…"
-                    answer.show(blocks, partial.files)
+                    progress.update("正在回答…")
                     delay(if (transcript.following) 60 else 180)
                 }
             }
@@ -969,7 +974,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             var result: TaskResult? = null
             try {
                 result = agent.run(question,prior,refs,current,
-                    { text -> SwingUtilities.invokeLater { if (task === active && result == null) { progress.text = " " + text; notice(text) } } },
+                    { text -> SwingUtilities.invokeLater { if (task === active && result == null) { progress.update(text); notice(text) } } },
                     { partial -> streamed.value = partial })
                 notice(when {
                     !result.complete -> "未完成，请查看回答。"
@@ -1018,18 +1023,15 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                     }
                 }
                 try {
-                    val blocks = withContext(NonCancellable) {
-                        withContext(Dispatchers.Default) { parseReply(x.text) }
-                    }
+                    withContext(NonCancellable) { render(x, false) }
                     if (!project.isDisposed && scope.isActive) {
                         showTitle()
                         author.text = " " + model + if (record.complete) "" else " · 未完成"
                         author.toolTipText = author.text
-                        progress.toolTipText = detail(record)
-                        progress.icon = null
-                        progress.text = detail(record)
-                        statusRow.isVisible = progress.text.isNotEmpty()
-                        answer.show(blocks, record.files)
+                        val summary = detail(record)
+                        progress.complete(summary, metrics)
+                        statusRow.isVisible = summary.isNotEmpty()
+                        record.metrics = metrics.copy(parseMs = parseNs / 1_000_000, renderMs = renderNs / 1_000_000)
                         answerActions(record)
                         timeline.revalidate()
                         persist()
