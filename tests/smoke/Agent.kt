@@ -239,7 +239,11 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     val java = task(true)
     val revisedJava = java.ask("Repair Java")
     val amount = checkNotNull(revisedJava.proposal).files.single()
-    check(revisedJava.rounds == 3 && "return 2;" in amount.content(amount.pending))
+    check(revisedJava.rounds == 3 && "return 2;" in amount.content(amount.pending)) {
+        "Expected a Java type correction. rounds=${revisedJava.rounds}, issues=${java.metrics().traces.map { it.issue }}, " +
+            "path=${amount.path}, size=${amount.original.length}, compiler=${javax.tools.ToolProvider.getSystemJavaCompiler()}, " +
+            "replacement=${amount.pending.map { it.replacement }}"
+    }
     check(java.metrics().traces[1].issue == RoundIssue.JAVA_DIAGNOSTIC)
     val dependency = task(true).ask("Repair Java dependency")
     check(dependency.rounds == 2 && dependency.proposal != null)

@@ -326,7 +326,8 @@ class Model(BaseHTTPRequestHandler):
             elif "No content billed" in prompt:
                 data = ""
             elif "调整两个模块的默认值" in prompt:
-                assert edit and "repo." in prompt and prompt.count("F1 app/profile.py") == 1
+                current = ("app/profile.py", "app/ProfileViewModel.kt", "app/Profile.java")
+                assert edit and "repo." in prompt and sum(prompt.count("F1 " + path) for path in current) == 1
                 if "Tool search_code" not in prompt:
                     data = {"tools":[{"tool":"search_code","query":"# stable"}]}
                 elif "Tool read_file" not in prompt:
@@ -441,9 +442,12 @@ def fixture(root, code):
     suffix = {"AI": "android", "IU": "idea", "PY": "pycharm"}[code]
     dest = root / "sample"
     shutil.copytree(project / "fixtures" / suffix, dest)
-    if code == "PY":
-        (dest / "app/point.py").write_text("app_value = 1\n")
-        (dest / "data/point.py").write_text("data_value = 2\n")
+    if code != "PY":
+        for path in ("app/profile.py", "data/users.py"):
+            text = (project / "fixtures/pycharm" / path).read_text()
+            (dest / path).write_text(text.replace("<caret>", ""))
+    (dest / "app/point.py").write_text("app_value = 1\n")
+    (dest / "data/point.py").write_text("data_value = 2\n")
     for name in ("data/first.py", "app/second.py"):
         (dest / name).write_text("a = 1\n# stable\n# unchanged\nb = 2\n")
     for name in ("old", "obsolete", "moving", "caller"):
@@ -496,6 +500,11 @@ def fixture(root, code):
         "other.make_label()\n")
     (dest / "app/Other.kt").write_text("import data.nextPage as advanceTo\nfun use() = advanceTo(1, 2)\n")
     (dest / "app/noise.py").write_text("make_label()\nadvanceTo(2)\n")
+    (dest / "app/signup_input.py").write_text("def register(email):\n    return True\n")
+    (dest / "app/test_registration.py").write_text(
+        "import unittest\nfrom signup_input import register\nclass Email(unittest.TestCase):\n"
+        "    def test_email(self):\n        self.assertFalse(register('bad'))\n"
+        "        self.assertTrue(register('a@example.org'))\n")
     modules(dest)
     source = next(p for p in (dest / "app").iterdir() if p.suffix in {".kt", ".java", ".py"} and "<caret>" in p.read_text())
     text = source.read_text()
@@ -551,6 +560,10 @@ def run(home):
         for item in ("settings.xml", "history.json", "credential-ids.txt"):
             shutil.copy(previous / item, root)
     props = [] if migration or os.environ.get("BASIC_ONLY") == "1" else fixture(root, code)
+    if not migration and code == "AI" and os.getenv("GRADLE_SMOKE") == "1":
+        wrapper = (project / "gradle/wrapper/gradle-wrapper.properties").read_text().splitlines()
+        url = next(v.split("=", 1)[1] for v in wrapper if v.startswith("distributionUrl=")).replace("\\:", ":")
+        props.append(f"-Dsandbox.gradle.url={url}")
     ui = not migration and os.getenv("UI_SMOKE") == "1"
     if not ui:
         # Headless Metal uses a bold label font, masking the difference between plain and rich paste.
@@ -558,7 +571,7 @@ def run(home):
     cmd = ide_command(home, product, root, report, "assistantSmoke", props, ui)
     try:
         with (root / "startup.log").open("w") as log:
-            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=140, cwd=root).returncode
+            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=510 if os.getenv("GRADLE_SMOKE") == "1" else 140, cwd=root).returncode
     except subprocess.TimeoutExpired:
         rc = -1
     if report.exists():

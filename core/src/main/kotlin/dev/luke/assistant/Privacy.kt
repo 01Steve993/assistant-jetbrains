@@ -15,18 +15,28 @@ class Privacy(root: Path, private val extra: String = "") {
     private val ignored = setOf(".git",".idea",".gradle",".venv","venv","build","dist","out","target","node_modules","__pycache__",".kotlin")
 
     fun allows(path: Path) = checkPath(path, false)
+    fun canDescend(path: Path) = checkPath(path, false, directory = true)
     fun destination(name: String): Path? {
         if (name.isBlank() || name.length > 512 || name.any { it.isISOControl() || it in "\\:<>" } ||
             name.split('/').any { it.isBlank() || it == "." || it == ".." || it != it.trim() }) return null
         return base.resolve(name).takeIf { checkPath(it, true) }
     }
 
-    private fun checkPath(path: Path, new: Boolean): Boolean = runCatching {
+    private fun checkPath(path: Path, new: Boolean, directory: Boolean = false): Boolean = runCatching {
         val file = path.toAbsolutePath().normalize()
         if (!file.startsWith(base)) return false
         if (new) {
             if (!Files.notExists(file, NOFOLLOW_LINKS)) return false
-        } else if (!Files.isRegularFile(file, NOFOLLOW_LINKS) || file.toRealPath() != real.resolve(base.relativize(file))) return false
+        } else {
+            if (directory) {
+                if (!Files.isDirectory(file, NOFOLLOW_LINKS)) return false
+            } else {
+                if (!Files.isRegularFile(file, NOFOLLOW_LINKS)) return false
+                if ("unix" in file.fileSystem.supportedFileAttributeViews() &&
+                    Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) != 1) return false
+            }
+            if (file.toRealPath() != real.resolve(base.relativize(file))) return false
+        }
         val relative = base.relativize(file)
         if (relative.any { it.toString().lowercase() in ignored || privateName.matches(it.toString()) }) return false
         var dir = base

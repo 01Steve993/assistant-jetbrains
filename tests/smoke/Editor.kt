@@ -22,6 +22,7 @@ suspend fun editorTest(report: File) {
     com.intellij.ide.trustedProjects.TrustedProjects.setProjectTrusted(root, true)
     val project = checkNotNull(ProjectManagerEx.getInstanceEx().openProjectAsync(root, OpenProjectTask.build()))
     report.appendText("PASS fixture opened\n")
+    gradleVerificationTest(report)
     val path = Path.of(System.getProperty("sandbox.source"))
     val file = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path))
     val offset = System.getProperty("sandbox.offset").toInt()
@@ -169,9 +170,18 @@ suspend fun editorTest(report: File) {
     check(assistant.metrics().rounds == 1 && assistant.metrics().toolCalls == 0 && assistant.metrics().outcome == "invalid_tool")
     report.appendText("PASS search stopped after six rounds and unknown tool was refused\n")
     agentTest(project, fs, report)
-    chatTest(project, editor, report)
+    // Keep the active completion fixture native. Chat assertions share one Python conversation across IDEs.
+    val profileEditor = if (file.extension == "py") editor else withContext(Dispatchers.EDT) {
+        val profileFile = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(root.resolve("app/profile.py")))
+        checkNotNull(FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, profileFile), true))
+    }
+    chatTest(project, profileEditor, report)
+    if (profileEditor !== editor) withContext(Dispatchers.EDT) {
+        FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, file, offset), true)
+    }
     multiTest(project, editor, root, report)
     fileTest(project, root, report)
+    verificationTest(project, root, report)
     val disk = DiskVersion.of(file)
     withContext(Dispatchers.EDT) {
         FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project,file),true)

@@ -8,7 +8,7 @@ import javax.tools.DiagnosticCollector
 import javax.tools.JavaFileObject
 import javax.tools.SimpleJavaFileObject
 import javax.tools.StandardLocation
-import javax.tools.ToolProvider
+import javax.tools.JavaCompiler
 
 // Only analyze small, fully inspected sources. No project classpath, processors, generation or execution.
 internal fun javaDiagnostic(proposal: Proposal, sources: Collection<Source>): String? {
@@ -19,7 +19,9 @@ internal fun javaDiagnostic(proposal: Proposal, sources: Collection<Source>): St
     val original = inspected.associate { it.path to it.target.snap.text }
     val revised = original + changes.associate { it.path to it.content(it.pending) }
     if (original.values.sumOf { it.length } > 65536 || revised.values.sumOf { it.length } > 65536) return null
-    val compiler = ToolProvider.getSystemJavaCompiler() ?: return null
+    // Android Studio's custom system class loader can return null from ToolProvider even with jdk.compiler.
+    val compiler = java.util.ServiceLoader.load(ModuleLayer.boot(), JavaCompiler::class.java).stream()
+        .filter { it.type().module.name == "jdk.compiler" }.findFirst().orElse(null)?.get() ?: return null
 
     fun check(text: Map<String, String>): Diagnostic<out JavaFileObject>? {
         val inputs = inspected.map { src ->

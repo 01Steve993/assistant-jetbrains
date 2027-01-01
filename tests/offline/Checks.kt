@@ -590,6 +590,7 @@ fun main() = runBlocking {
     reasoning()
     responsesChecks(::verify)
     guards()
+    executionChecks(::verify)
     context()
     network()
     usageChecks(::verify)

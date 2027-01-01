@@ -49,6 +49,16 @@ suspend fun fileTest(project: Project, root: Path, report: File) {
         {"op":"move","id":"F3","path":"app/moving.py"},
         {"op":"create","path":"app/generated/new_test.py","after":"assert True\n"}
     """))
+    val verify = project.getService(ProjectVerification::class.java)
+    val copy = verify.verify(RunCommand("python3", listOf("--version")), RunSite.COPY, task) { preview ->
+        fun present(name: String) = Files.isRegularFile(preview.directory.resolve(name))
+        check(listOf("data/renamed.py", "app/moving.py", "app/generated/new_test.py").all(::present))
+        check(listOf("data/old.py", "data/moving.py", "data/obsolete.py", "data/.env").none(::present))
+        check("data.renamed" in Files.readString(preview.directory.resolve("data/caller.py")))
+        RunApproval.DENY
+    }
+    check(copy.state == CheckState.DENIED) { copy }
+    report.appendText("PASS all five file operations materialized together in the disposable project before approval\n")
     fun exists(path: String) = Files.exists(root.resolve(path))
     val caller = checkNotNull(task.files.single { it.path.endsWith("caller.py") }.target)
     withContext(Dispatchers.EDT) {
