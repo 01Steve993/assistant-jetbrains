@@ -25,7 +25,7 @@ fun Config.route(edit: Boolean, prompt: String, files: Int, images: Boolean, ava
     }
     val short = !complex && !edit && units <= 160 && (risk == null || risk == Risk.LOW)
     val candidates = available.filter {
-        it.specialty == null && (!normal.officialOpenAI || it.chatFill) && (!images || it.acceptsImages == true) &&
+        it.specialty == null && it.textInput && it.textOutput != false && (!normal.officialOpenAI || it.chatFill) && (!images || it.acceptsImages == true) &&
             (it.contextLength == null || it.contextLength >= maxOf(Context.windowLimits.first, units + 1024))
     }
     if (candidates.isEmpty()) throw ServiceProblem(if (images) "当前可用模型中没有声明支持图片的模型。"
@@ -45,7 +45,7 @@ fun Config.route(edit: Boolean, prompt: String, files: Int, images: Boolean, ava
                 edit -> if (model.parameters?.contains("structured_outputs") == true) 2 else if (coding.containsMatchIn(model.id)) 1 else 0
                 else -> 0
             }
-        }.thenBy { complex && it.effortLevels.isEmpty() && lightweight.containsMatchIn(it.id) }.thenBy { model ->
+        }.thenBy { complex && (risk == Risk.HIGH || it.effortLevels.isEmpty()) && lightweight.containsMatchIn(it.id) }.thenBy { model ->
             val endpoint = normal.copy(model = model.id)
             val rates = priceFor(endpoint)?.rates() ?: (model.tariff ?: officialTariff(endpoint))?.rates(1024, now)
             rates?.let { (it.input * 4.toBigDecimal() + it.output).toDouble() } ?: Double.POSITIVE_INFINITY
@@ -57,7 +57,8 @@ fun Config.route(edit: Boolean, prompt: String, files: Int, images: Boolean, ava
         else -> listOf(Effort.MEDIUM, Effort.LOW)
     }
     val supported = levels(chosen)
-    val fallback = if (risk == Risk.MEDIUM || risk == Risk.HIGH) listOf(Effort.MINIMAL, Effort.LOW, Effort.HIGH) else emptyList()
+    val fallback = if (risk == Risk.MEDIUM || risk == Risk.HIGH)
+        listOf(Effort.MINIMAL, Effort.LOW, Effort.HIGH, Effort.XHIGH, Effort.MAX) else emptyList()
     val effort = (preference + fallback).firstOrNull { it in supported } ?: supported.first()
     return normal.copy(model = chosen.id, effort = effort)
 }
@@ -85,11 +86,11 @@ data class RouteInput(val edit: Boolean, val prompt: String, val files: Int = 0,
 }
 
 private val sensitive = Regex("""(?i)登录|鉴权|认证|授权|权限|支付|金额|扣款|库存|退款|回滚|原子性|幂等|溢出|饱和|回绕|绕回|并发|事务|锁|异步|删除|密钥|数据迁移|安全|overflow|underflow|rollback|atomicity|inventory|refund|idempoten|authentication|authori[zs]|auth\b|login|permission|payment|billing|concurren|transaction|async|delet|credential|security""")
-private val restructure = Regex("""(?i)跨模块|跨文件|多文件|多个模块|各模块|重构|重命名|更名为|迁移|同步所有|移动文件|(?:拆分|移)[^\n]{0,16}(?:文件|模块)|refactor|rename|migrat|multi[- ](file|module)|across (all |the )?(files|modules)""")
+private val restructure = Regex("""(?i)跨模块|跨文件|多文件|多个模块|各模块|重构|重命名|改(?:个)?名|更名为|迁移|同步所有|移动文件|(?:拆分|移)[^\n]{0,16}(?:文件|模块)|refactor|rename|migrat|multi[- ](file|module)|across (all |the )?(files|modules)""")
 private val extraction = Regex(
     """(?i)(?:抽取|提取|抽离)[^，。；!?\n]{0,128}?(?:到|至|成|为|放入)\s*(?:(?:一个|单独的?|独立的?|新的?|已有的?|公共的?|共享的?|共用的?)\s*){0,3}(?:文件(?!名)|模块|函数|方法|类)|""" +
         """\bextract\b[^.;!?\n]{0,128}?\b(?:into|to|as)\s+(?:(?:a|an|the|new|shared|separate|common)\s+){0,4}(?:file|module|function|method|class)\b""")
-private val locate = Regex("""(?i)调用方|调用者|调用行|调用点|所有(?:实际)?调用|所有引用|调用链|引用位置|定位|所有使用|哪些文件|定义和|定义与|find (all|usage)|call(er| site)|invocations|references|usages""")
+private val locate = Regex("""(?i)调用方|调用者|调用行|调用点|谁在调用|(?:哪些地方|哪里|何处)(?:使用|调用|引用)|(?:所有|全部)(?:实际|真正|直接|间接)?(?:调用|引用|使用)|调用链|引用位置|定位|哪些文件|定义和|定义与|find (all|usage)|call(er| site)|invocations|references|usages""")
 private val relocated = Regex("""(?i)(?:文件|目录|模块|包)(?:移到|移至|挪到|搬到|迁至)|(?:移除|删除|删掉|移动|挪到|移到|移至|搬到)[^\n]{0,32}(?:文件|目录|模块|[\w.-]+/|\w+\.\w{1,8}\b)|\b(?:move|remove|delete)\b[^\n]{0,40}\b(?:file|folder|directory|module|package)s?\b""")
 private val contractChange = Regex("""(?i)(?:修改|更改|调整|增加|改变|扩展|移除|取消|不保留|废弃|替换).{0,16}(?:公开接口|旧接口|接口参数|方法签名|函数签名|接口签名|公共\s*API)|(?:接口|签名|\bAPI\b).{0,10}(?:改为|改成|新增参数|增加参数|废弃)|\b(?:change|alter|modify|extend|remove|replace|drop)\b.{0,28}\b(?:signature|public api|old api|interface)\b""")
 private val reorder = Regex(
@@ -107,7 +108,7 @@ private fun restructuring(text: String) = restructure.containsMatchIn(text) || e
     contractChange.containsMatchIn(text) || reorder.containsMatchIn(text) || callerChange.containsMatchIn(text) ||
     handoff.containsMatchIn(text) || delegation.containsMatchIn(text) ||
     (replacementCall.containsMatchIn(text) && replaceApi.containsMatchIn(text))
-private val indirect = Regex("""(?i)局部导入|延时加载|延迟加载|全限定|方法引用|同名遮蔽|命名冲突|遮蔽|local import|fully qualified|shadowing|method reference|委托|间接调用|动态分派|多态|重载|反射|递归[^\n]{0,16}影响|delegate|indirect call|overload|dynamic dispatch|recurs\w{0,5} [^\n]{0,16}impact""")
+private val indirect = Regex("""(?i)别名|跨模块|跨文件|跨包|跨项目|alias(?:es)?\b|across (?:\w+ )?(?:files|modules|packages)|(?:局部|静态)导入|延时加载|延迟加载|全限定|方法引用|同名遮蔽|命名冲突|遮蔽|(?:local|static) import|fully qualified|shadowing|method reference|委托|间接调用|动态分派|多态|重载|反射|递归[^\n]{0,16}影响|delegate|indirect call|overload|dynamic dispatch|recurs\w{0,5} [^\n]{0,16}impact""")
 private val clarify = Regex("""(?i)向我确认|先问我|请先澄清|只(?:需|用)[^\n]{0,12}(?:提问|确认)|ask me (?:first|to clarify)|clarify before""")
 private val fragileBoundary = Regex("""(?i)代理对|字素簇?|码点|表情[^\n]{0,10}截断|闰年|夏令时|跨时区|区间[^\n]{0,10}(?:合并|并集|重叠)|surrogate pair|grapheme|code point|leap year|daylight saving|overlapping intervals""")
 private val deduplicate = Regex("""(?i)去重|消除重复|deduplicat|de-dup""")
@@ -117,11 +118,12 @@ private fun fragileEdit(text: String) = fragileBoundary.containsMatchIn(text) ||
     (deduplicate.containsMatchIn(text) && transformKeys.containsMatchIn(text))
 private val invocation = Regex("""(?<![\w$])[\p{L}_][\w$]{0,99}\s*\(""")
 private val predictValue = Regex(
-    """(?i)推演|推算|计算结果|(?:返回|输出|打印|结果)(?:值)?(?:是|为|会)?(?:什么|多少|哪)|""" +
+    """(?i)推演|推算|求值|计算结果|(?:逐个|依次|分别|手动)计算|(?:返回|输出|打印|结果)(?:值)?(?:是|为|会)?(?:什么|多少|哪)|""" +
         """\b(?:what|which)\b[^\n?]{0,140}\b(?:returns?|outputs?|prints?|result|value)\b""")
 private val subtleRead = Regex("""(?i)闭包|共享[^\n]{0,10}(?:内存|引用)|(?:数组|视图)[^\n]{0,8}共享|(?:走|进入|命中)[^\n]{0,10}分支|closure|shared (?:memory|reference)""")
-private val recover = Regex("""(?i)上次|上一条|刚才|继续修|纠正|仍然|还是有问题|依然报错|之前提到|still (fails|broken)|previous (attempt|answer)|try again|as discussed""")
-private val conventions = Regex("""(?i)同包|惯例|风格|补测试|新增测试|单元测试|package style|conventions?|unit tests?""")
+private val diagnose = Regex("""(?i)排查|根因|诊断|排障|\b(?:debug|diagnose|troubleshoot|root cause)\b""")
+private val recover = Regex("""(?i)上次|上一条|刚才|继续修|纠正|仍然|(?:仍|依然|还是)(?:有问题|报错|失败|没通过|不通过|不对)|之前提到|still (?:fails?|failing|broken)|previous (attempt|answer)|try again|as discussed""")
+private val conventions = Regex("""(?i)同包|惯例|风格|package style|conventions?""")
 private val describe = Regex("""(?i)解释|说明|讲解|总结|什么|含义|注释|文档|翻译|explain|summari[sz]e|comments?|docstring""")
 
 data class RouteTarget(val endpoint: Endpoint, val model: ModelInfo?, val window: Int, val rates: TokenRates?)
@@ -143,19 +145,21 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     val indirectLookup = retrieval && indirect.containsMatchIn(prompt)
     val clarification = !input.edit && !indirectLookup && clarify.containsMatchIn(prompt)
     val refactor = input.edit && restructuring(prompt)
+    val sensitiveEdit = input.edit && (input.sensitiveFollowUp || sensitive.containsMatchIn(prompt) || fragileEdit(prompt))
     val kind = when {
         refactor -> "refactor"
         clarification || recover.containsMatchIn(prompt) -> "recovery"
         retrieval -> "retrieval"
         !input.edit -> "qa"
-        conventions.containsMatchIn(prompt) -> "style"
+        !sensitiveEdit && conventions.containsMatchIn(prompt) -> "style"
         else -> "fix"
     }
     val risk = when {
-        input.edit && (input.sensitiveFollowUp || sensitive.containsMatchIn(prompt) ||
-            refactor || input.files > 1 || fragileEdit(prompt)) -> Risk.HIGH
+        sensitiveEdit || refactor || input.edit && input.files > 1 -> Risk.HIGH
         clarification -> Risk.LOW
         indirectLookup -> Risk.HIGH
+        !input.edit && diagnose.containsMatchIn(prompt) &&
+            (input.files > 1 || indirect.containsMatchIn(prompt) || sensitive.containsMatchIn(prompt)) -> Risk.HIGH
         kind == "retrieval" || kind == "recovery" -> Risk.MEDIUM
         kind == "qa" && (subtleRead.containsMatchIn(prompt) ||
             predictValue.containsMatchIn(prompt) && invocation.containsMatchIn(prompt)) -> Risk.MEDIUM
@@ -191,7 +195,7 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     val viable = available.filter { m ->
         val reason = when {
             m.id == AUTO_MODEL || m.specialty != null || (selected.officialOpenAI && !m.chatFill) ||
-                !m.textInput -> "endpoint"
+                !m.textInput || m.textOutput == false -> "endpoint"
             input.images > 0 && m.acceptsImages != true -> "image"
             target(selected.copy(model = m.id), m).window < minWindow -> "context"
             else -> return@filter true
@@ -205,14 +209,6 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         else -> "没有符合任务类型和上下文容量要求的模型，请检查窗口大小或缩减附件。"
     })
     val now = System.currentTimeMillis()
-    val stats = evidence ?: RouteEvidence.bundled
-    val tested = viable.flatMap { info ->
-        val e = selected.copy(model = info.id)
-        stats.scores(e, info, kind).map { score ->
-            val choice = target(e.copy(effort = score.effort), info)
-            RatedTarget(choice, score, score.cost(choice, now))
-        }
-    }
     val intent = when (kind) {
         "retrieval" -> "定位引用"
         "refactor" -> "重构"
@@ -222,19 +218,33 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         else -> "问答"
     }
     val prefix = "$intent · ${risk.label} · "
-    fun fallback(): RouteDecision {
+    fun fallback(scope: String? = null): RouteDecision {
         val chosen = route(input.edit, prompt, input.files, input.images > 0, viable, risk)
         val first = target(chosen, viable.first { it.id == chosen.model })
         val tariff = first.model?.tariff ?: officialTariff(chosen)
         val missing = first.rates == null && tariff?.rates(1024, now) == null
         val basis = when {
             viable.size == 1 -> "仅一个候选"
+            scope != null -> scope
             missing -> "无可比样本，按能力选择"
             else -> "无可比样本，按能力和价格选择"
         }
         val reason = prefix + basis + if (missing) " · 价格未知" else ""
         return RouteDecision(first, kind, risk, reason, excluded = excluded)
     }
+    // Text-only execution questions do not measure vision or conversational summaries.
+    if (input.images > 0) return fallback("图像任务，按能力选择")
+    if (kind == "qa" && risk == Risk.LOW) return fallback("普通问答，优先轻量档")
+    if (viable.size == 1) return fallback()
+    val stats = evidence ?: RouteEvidence.bundled
+    val measured = viable.flatMap { info ->
+        val e = selected.copy(model = info.id)
+        stats.scores(e, info, kind).map { score ->
+            val choice = target(e.copy(effort = score.effort), info)
+            RatedTarget(choice, score, score.cost(choice, now))
+        }
+    }
+    val tested = if (risk == Risk.LOW) measured else measured.filter { it.score.effort != Effort.NONE }
     if (tested.map { it.target.endpoint.model }.distinct().size < 2 || tested.map { it.score.trials }.distinct().size != 1)
         return fallback()
     val best = tested.maxOf { it.score.passed }
@@ -260,9 +270,9 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         .thenByDescending { it.score.stable ?: 0 }.thenByDescending { it.score.successes }
     val order = (if (priced) compareBy<RatedTarget> { it.cost }.then(quality) else quality)
         .thenBy { it.score.latencyMs }.thenBy { it.target.endpoint.model }.thenBy { it.score.effort }
+    val reliable = if (risk == Risk.HIGH) stableLeaders(leaders, stats) else emptyList()
     val cheapest = finalists.minWithOrNull(order) ?: leaders.minWith(quality.then(order))
-    // For high-risk work, a small premium can buy a strictly more repeatable first attempt.
-    val winner = if (priced && risk == Risk.HIGH) finalists.filter {
+    val winner = reliable.minWithOrNull(order) ?: if (priced && risk == Risk.HIGH) finalists.filter {
         it.cost!! <= cheapest.cost!! * 1.10 && it.score.stable!! > cheapest.score.stable!! &&
             it.score.successes >= cheapest.score.successes
     }.minWithOrNull(quality.then(order)) ?: cheapest else cheapest
@@ -273,8 +283,21 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         Risk.MEDIUM -> "通过与稳定性接近时优先成本"
         Risk.HIGH -> "优先通过率和稳定性"
     }
-    val reason = prefix + basis + if (priced) "" else " · 部分价格未知，未比较费用"
+    val strength = winner.score.stable?.let { " · 同类稳定 $it/12" }.orEmpty()
+    val reason = prefix + (if (priced) basis else "部分价格未知，优先质量") + strength
     return RouteDecision(winner.target, kind, risk, reason, upgrades, excluded)
+}
+
+// A 12-task group often has several perfect scores. On high-risk work break ties
+// using repeatability across the full development matrix before comparing price.
+private fun stableLeaders(leaders: List<RatedTarget>, evidence: RouteEvidence): List<RatedTarget> {
+    val stable = leaders.maxOf { it.score.stable!! }
+    val consistent = leaders.filter { it.score.stable == stable }
+    val wins = consistent.maxOf { it.score.successes }
+    val peers = consistent.filter { it.score.successes == wins }
+    val breadth = peers.map { evidence.stableTasks(it.target.endpoint) ?: return emptyList() }
+    val cutoff = breadth.max() - 6 // allow one fewer stable task per 12-task category
+    return peers.filterIndexed { i, _ -> breadth[i] >= cutoff }
 }
 
 internal val upgradeIssues = setOf(RoundIssue.EDIT_FORMAT, RoundIssue.EDIT_ANCHOR, RoundIssue.JAVA_DIAGNOSTIC,

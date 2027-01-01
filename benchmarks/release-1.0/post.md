@@ -9,10 +9,10 @@
 | 对象 | ZIP | 内含 JAR |
 |---|---|---|
 | [实测原包](evaluated-ide.json) · `f670ca8` | `0d66e7fb741a3d3457c4d36c9747d050cbc5e0270e641d1d876391d9c32553ba` | `f375b9824676f5762b6691437e7bdede5d4306d71e09de60a103ef13674cae53` |
-| [离线修正版](ide-results.json) | `8b42d83d20c7528a01911f8e5a46dc0df8ea3fdf6253febc83b9b841c19b57ad` | `6bcbaf63b398ce649bbfcbec75e52e90f29f8bd27dc00484395bb90623973a0a` |
+| [离线修正版](post-ide.json) | `8b42d83d20c7528a01911f8e5a46dc0df8ea3fdf6253febc83b9b841c19b57ad` | `6bcbaf63b398ce649bbfcbec75e52e90f29f8bd27dc00484395bb90623973a0a` |
 | 0.6.0 回退包 · `6e53423` | `cf59a9549995da82f2cbc28a623ccc682bbbc86cef70927f20a8ed442dd55504` | `e6b696ae2f65680f78361fd1c13116c27bc942f47bdfed36b5e8d1e341d9532a` |
 
-保留了原包的[本机证据](offline.md)、[性能数据](performance.json)、[演练记录](rehearsal.json)和[实测原始目录](live/)。当前 `ide-results.json` 仅用于确认修正版的离线受测文件。已对照 ZIP、JAR 和源码资源，在禁用签名密钥的条件下验证了签名前检查。校验包指纹不意味着同意发布。两个本地 1.0.0 包均未签名，不覆盖常用 IDE。见[安装、权限与回退](../../docs/verification-1.0.md)。
+保留了原包的[本机证据](offline.md)、[性能数据](performance.json)、[演练记录](rehearsal.json)和[实测原始目录](live/)。原 `ide-results.json` 另存为 [post-ide.json](post-ide.json)，保留本次修正版的证据。当前文件指向[后续路由候选](../routing-1.0/README.md)。已对照 ZIP、JAR 和源码资源，在禁用签名密钥的条件下验证了签名前检查。校验包指纹不意味着同意发布。两个本地 1.0.0 包均未签名，不覆盖常用 IDE。见[安装、权限与回退](../../docs/verification-1.0.md)。
 
 ## 实测暴露了什么
 

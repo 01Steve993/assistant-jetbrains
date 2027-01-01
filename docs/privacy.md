@@ -14,7 +14,7 @@ The temporary copy can include allowed project files, unsaved text and the propo
 
 The local results panel can show a limited, filtered output tail. Error categories, checked relative paths and line numbers can be shared with the configured model to correct failures. This feature does not attach the raw process log. Local history may include a status summary, outcome, test count, timing, exit code and local repair counts. It omits the raw command, full output and session grants from execution records. Anything you paste or the model writes in a reply may still enter conversation history. Project `AGENTS.md` content is opt-in per directory. Matching rules can accompany model requests and confer no permissions. See [execution details](verification-1.0.md#english).
 
-**0.6.0 Auto.** Routing uses local rules and bundled development statistics. It sends no classification request. A verified high-risk correction may reuse validated context with a second model within the same service and credential, at most once, when comparative evidence becomes available. The current build has no such profiles. Local history includes route reasons, model IDs, effort, costs and timing. Personal conversations never train the router.
+**1.0 Auto.** Routing uses local rules and bundled development statistics. It sends no classification request. A verified high-risk correction may reuse validated context with a second model within the same service and credential, at most once, after the same verifiable error recurs. The local build includes aggregate OpenRouter development scores and per-request token counts for three models. Choosing a specific model disables this switch. Local history includes route reasons, model IDs, effort, costs and timing. Personal conversations never train the router.
 
 **0.5.3 OpenAI Responses.** For supported Pro and Codex models at the official OpenAI address, CodeTwill sends the selected context to `/v1/responses` with `store: false`. The IDE assembles the relevant history locally and does not send a previous response ID. Provider retention policies still apply.
 
@@ -54,7 +54,7 @@ The [read-only MCP service](mcp.md) is off by default. Starting it explicitly gr
 
 本地结果页可显示经筛选和截断的输出。纠错可能把错误类别、已核对的项目相对路径和行号发送给模型，执行功能不直接附带原始进程日志。历史可记录进度摘要、结果、测试数、耗时、退出码和本地修正次数。验证记录不持久化完整命令、原始输出或会话授权。自行粘贴的内容和模型回复仍可能出现在历史中。项目 `AGENTS.md` 按目录预览并选择启用，匹配的规则可随任务发给模型，不能授予权限。详见[运行与审阅](verification-1.0.md)。
 
-**0.6.0 自动选模。** 本机根据请求、附件范围、模型目录和随包开发集统计做判断，不另发分类请求。有可比复测证据时，高风险任务的一次纠错可将已核验上下文发送给同一服务、同一凭证下的第二个模型。当前包未配置这类组合。历史可包含模型 ID、档位、风险、排除数量、切换原因、分轮费用与延迟。个人会话不会进入路由校准数据。评测只在独立工程运行，评分前会把候选回答和提案临时写入隔离目录。正常结束时清理临时目录，异常退出可能留下临时文件。
+**1.0 自动选模。** 本机根据请求、附件范围、模型目录和随包开发集统计做判断，不另发分类请求。有可比复测证据时，高风险任务的一次纠错可将已核验上下文发送给同一服务、同一凭证下的第二个模型。当前本地包内置 OpenRouter 三个模型的开发卷汇总分数和匿名分轮用量。首次失败先用原模型纠错，同类可验证错误再次出现时才可能切换。手选模型不会自动切换。历史可包含模型 ID、档位、风险、排除数量、切换原因、分轮费用与延迟。个人会话不会进入路由校准数据。评测只在独立工程运行，评分前会把候选回答和提案临时写入隔离目录。正常结束时清理临时目录，异常退出可能留下临时文件。
 
 **0.5.3 OpenAI Responses。** 在 OpenAI 官方地址使用适配的 Pro 和 Codex 型号时，插件将筛选后的上下文发送到 `/v1/responses`，明确设置 `store: false`。对话历史由插件在本机组织，不使用上一轮响应 ID 串联服务端会话。数据保留仍受服务商政策约束。
 

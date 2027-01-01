@@ -1,6 +1,7 @@
 package dev.luke.assistant
 
 fun routingChecks(check: (Boolean) -> Unit) {
+    calibratedRoutingChecks(check)
     for (issue in listOf(RoundIssue.TOOL_BATCH, RoundIssue.TOOL_ARGUMENTS)) {
         check(!canSummarize(6 - 4, issue))
         check(canSummarize(6 - 3, issue))

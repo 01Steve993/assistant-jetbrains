@@ -30,7 +30,18 @@ class RouteEvidence private constructor(private val rows: Map<Key, List<RoutingS
             it.effort in e.chatEfforts(info)
         }
 
+    // Only compare breadth for a complete, repeated matrix at the exact same effort.
+    internal fun stableTasks(endpoint: Endpoint): Int? {
+        var total = 0
+        for (kind in kinds) {
+            val scores = rows[Key(endpoint.backend, endpoint.base, endpoint.model, kind)] ?: return null
+            total += scores.singleOrNull { it.effort == endpoint.effort }?.stable ?: return null
+        }
+        return total
+    }
+
     companion object {
+        private val kinds = setOf("qa", "retrieval", "fix", "refactor", "style", "recovery")
         val bundled by lazy {
             val resource = requireNotNull(RouteEvidence::class.java.getResourceAsStream("/routing-v1.json"))
             resource.bufferedReader().use { parse(it.readText()) }
@@ -49,7 +60,7 @@ class RouteEvidence private constructor(private val rows: Map<Key, List<RoutingS
                 val obj = entry.asJsonObject
                 val backend = Backend.valueOf(obj.str("backend").uppercase())
                 val kind = obj.str("kind")
-                require(kind in setOf("qa", "retrieval", "fix", "refactor", "style", "recovery"))
+                require(kind in kinds)
                 val key = Key(backend, obj.str("base"), obj.str("model"), kind)
                 require(key.base.isNotBlank() && key.id.isNotBlank() && key.id != AUTO_MODEL)
                 val effort = Effort.valueOf(obj.str("effort").uppercase())

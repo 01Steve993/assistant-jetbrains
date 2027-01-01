@@ -10,13 +10,13 @@ A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside y
 
 Review the executable, arguments, working directory, changed files and possible side effects before granting access. An approved command runs as your local user. Even a test on a copy can access the network or external files. Rejecting a patch cannot undo those effects. No automatic fallback to the working tree. See the [execution guide](docs/verification-1.0.md#english), [privacy policy](docs/privacy.md) and [validation plan and evidence](benchmarks/release-1.0/README.md). Marketplace and GitHub downloads may refer to earlier versions.
 
-The [OpenRouter comparison](benchmarks/release-1.0/results.md) did not meet the release criteria. Both 1.0 configurations passed all 64 regression tasks once. On 72 independent tasks, fixed Kimi passed 60 on all three attempts. Automatic selection passed 39 on all three attempts. Prefer fixed Kimi for code tracing and precise references under these conditions. The [subsequent fixes](benchmarks/release-1.0/post.md) for Kotlin extension lookup and reasoning effort were verified offline only.
+The [initial comparison](benchmarks/release-1.0/results.md) missed the release criteria. In an [incremental evaluation](benchmarks/routing-1.0/README.md) on the same tasks, Auto passed all three attempts on 57 of 72 tasks, up from 39. Fixed Kimi passed 60. Auto still trails fixed Kimi. The local build remains unreleased.
 
 ## Automatic selection
 
 Select **自动** for local risk assessment and model selection within the current API service. Explicit model choices and inline completion stay independent. The usage panel shows the actual model, reasoning level, cost source and latency for each round.
 
-The [72-task OpenRouter report](benchmarks/routing-v1/README.md) covers one run per fixed model. The bundled calibration data remains empty pending repeated development and holdout trials. Auto uses local risk, capability and price rules. With calibrated alternatives, a high-risk task retries on the original model first. A repeat of the same verified failure can trigger one switch within the same service. The [paired evaluation](benchmarks/routing-v6/README.md) compares these policies on shared failures. The [evaluation guide](docs/routing.md) covers budget checks and acceptance criteria.
+The [72-task OpenRouter report](benchmarks/routing-v1/README.md) covers one run per fixed model. The local 1.0 candidate includes [development results](benchmarks/routing-1.0/README.md) from 2,592 attempts on OpenRouter. It compares task outcomes, consistency and cost for eligible configurations of Kimi K3.2 Flash, GLM 5.4 and DeepSeek V4.1 Flash. Ordinary chat, images and unmatched catalogs use capability and price rules. With calibrated alternatives, a high-risk task retries on the original model first. A repeat of the same verified failure can trigger one switch within the same service. The [paired evaluation](benchmarks/routing-v6/README.md) compares these policies on shared failures. The [evaluation guide](docs/routing.md) covers budget checks and acceptance criteria.
 
 ## 0.5.3 development build
 
