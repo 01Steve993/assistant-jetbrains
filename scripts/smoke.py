@@ -171,6 +171,14 @@ class Model(BaseHTTPRequestHandler):
                 data = {"tools":[{"query":"entry","tool":"search_files"} if "Tool search_files" in prompt else item]}
             elif prompt.split("\n\n", 1)[0] == "用户要求\nInvalid tool":
                 data = {"tools":[{"tool":"run_command","query":"invalid"}]}
+            elif "Leaked control" in prompt:
+                if "Correction:" in prompt and "repeat" not in prompt:
+                    assert "<|open|>" not in prompt and "Tool search_code" not in prompt
+                    data = "Recovered"
+                else:
+                    data = '<|open|>tools<|sep|><|open|>call tool="search_code" index="1"<|sep|>'
+            elif "Literal control" in prompt:
+                data = "Example: `<|open|>tools<|sep|>`"
             elif "Recover search" in prompt:
                 if "Tool read_file" in prompt:
                     data = "`data/users.py:2`"

@@ -102,6 +102,7 @@ data class ToolCall(val name: String, val query: String, val start: Int = 1, val
 
 class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
     internal val sites = if (prompt != null && files.policy.smart) CallSites.from(prompt) else null
+    private val numbered = prompt != null && lineNumbers.containsMatchIn(prompt)
     private val project = files.project
     private var entries: List<VirtualFile>? = null
     val read = linkedMapOf<String, Source>()
@@ -312,6 +313,8 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
         val unseen = src.takeUnread(range)
         if (unseen.isEmpty()) return if (piece.isEmpty()) "$path 此处无内容" else "已读取 " + src.id + " " + path
         disclosed += path
+        // Only read-only excerpts can add a gutter. Keep the original source ranges and byte budget.
+        var spare = if (numbered) (budget - Context.units(piece)) * 3 else 0
         return unseen.joinToString("\n") { part ->
             // Line-based excerpts omit their trailing separator. It can start the next gap.
             val from = if (part.first > start && part.first < part.last && snap.text[part.first] == '\n')
@@ -322,11 +325,17 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
             inspected.getOrPut(path) { mutableListOf() } += row..last
             val label = if (from > 0 && snap.text[from - 1] != '\n') "（行内续段）"
                 else if (part.last < snap.text.lastIndex) "（节选）" else ""
-            "${src.id} $path L$row-L$last$label\n$body"
+            val width = (last - row + 1) * (last.toString().length + 2)
+            val shown = if (spare >= width) {
+                spare -= width
+                body.removeSuffix("\n").lineSequence().mapIndexed { i, line -> "L${row + i}|$line" }.joinToString("\n")
+            } else body
+            "${src.id} $path L$row-L$last$label\n$shown"
         }
     }
 
     companion object {
+        private val lineNumbers = Regex("""(?i)行号|逐行|line numbers?|line[- ]by[- ]line""")
         private val identifier = Regex("""[\p{L}_$][\p{L}\p{N}_$]*""")
         private val aliasLanguages = setOf("py", "kt", "kts")
         private val callStart = Regex("""\s*(?:<[^<>{}();]+>\s*)?[(\{]""")
