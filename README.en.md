@@ -4,6 +4,12 @@ A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside y
 
 [中文说明](README.md) · [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37790-codetwill) · [Download 0.4.2](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.4.2/codetwill-0.4.2.zip) · [Privacy policy](docs/privacy.md) · [MIT license](LICENSE)
 
+## 0.6.0 local development build
+
+Select **自动** for local risk assessment and model selection within the current API service. Explicit model choices and inline completion stay independent. The usage panel shows the actual model, reasoning level, cost source and latency for each round.
+
+The bundled calibration data is empty pending full development and holdout trials. Auto uses local capability and price rules. Switching on a verified high-risk correction requires repeated evidence for the same service and is currently inactive. The [evaluation guide](docs/routing.md) explains the 144 new tasks, budget checks and acceptance criteria.
+
 ## 0.5.3 development build
 
 The [five-task stability check](benchmarks/agent-64-v4/stability-five/README.md) compares three attempts per model and task across two builds. Both builds passed 59 of 60 attempts. The report includes individual costs and an analysis of the two misses.

@@ -2,6 +2,8 @@
 
 日常问答和编辑在回答下方点「用量」，可查看每轮用量、费用来源、耗时和检索记录。**批量评测在单独的 PyCharm 沙箱中运行**，只使用仓库内的合成样例。评测入口随源码提供，日常使用插件不需要安装评测工具。
 
+0.6.0 新增[同服务路由评测](routing.md)。原 64 题保留为回归卷。新增开发卷和独立验收卷各 72 题，24 道试跑题包含在开发卷内。
+
 ## 第一次运行
 
 在 macOS 上按 [SDK 构建说明](../README.md#本机-sdk-构建)运行 `./scripts/build.sh`，准备 PyCharm 和 Python 3。双击 [benchmark.command](../scripts/benchmark.command)，也可从仓库根目录运行 `./scripts/benchmark.command`。

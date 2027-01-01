@@ -4,9 +4,11 @@ Effective December 26, 2026 · 2026 年 12 月 26 日生效
 
 Addendum for 0.4.2 · 0.4.2 补充说明 · 2026-12-28
 
-Local development changes through 0.5.3 · 本地开发版变动至 0.5.3
+Local development changes through 0.6.0 · 本地开发版变动至 0.6.0
 
 ## English
+
+**0.6.0 Auto.** Routing uses local rules and bundled development statistics. It sends no classification request. A verified high-risk correction may reuse validated context with a second model within the same service and credential, at most once, when comparative evidence becomes available. The current build has no such profiles. Local history includes route reasons, model IDs, effort, costs and timing. Personal conversations never train the router.
 
 **0.5.3 OpenAI Responses.** For supported Pro and Codex models at the official OpenAI address, CodeTwill sends the selected context to `/v1/responses` with `store: false`. The IDE assembles the relevant history locally and does not send a previous response ID. Provider retention policies still apply.
 
@@ -39,6 +41,8 @@ Within the six-request limit, the same model may receive one correction and one 
 The [read-only MCP service](mcp.md) is off by default. Starting it explicitly grants clients with a temporary token repeated access to allowed, saved project files and snippets via loopback. Clients may send results to other providers. Only connect trusted clients. Stop the service or close the project to invalidate the token. The separate [evaluation script](evaluation.md) uses a synthetic project, with simulated responses by default. A catalog-only lookup sends no prompts or code. Live inference sends synthetic tasks and project context to your chosen service and may incur charges for each model and repetition. The script uses a separate key entered in the terminal or provided through the process environment. It does not read the IDE credential store or include credentials, prompts or responses in reports. Local reports contain model names, environment identifiers, measurements, costs and grades. Delete them from `build/eval/` when no longer needed.
 
 ## 中文
+
+**0.6.0 自动选模。** 本机根据请求、附件范围、模型目录和随包开发集统计做判断，不另发分类请求。有可比复测证据时，高风险任务的一次纠错可将已核验上下文发送给同一服务、同一凭证下的第二个模型。当前包未配置这类组合。历史可包含模型 ID、档位、风险、排除数量、切换原因、分轮费用与延迟。个人会话不会进入路由校准数据。评测只在独立工程运行，评分前会把候选回答和提案临时写入隔离目录。正常结束时清理临时目录，异常退出可能留下临时文件。
 
 **0.5.3 OpenAI Responses。** 在 OpenAI 官方地址使用适配的 Pro 和 Codex 型号时，插件将筛选后的上下文发送到 `/v1/responses`，明确设置 `store: false`。对话历史由插件在本机组织，不使用上一轮响应 ID 串联服务端会话。数据保留仍受服务商政策约束。
 

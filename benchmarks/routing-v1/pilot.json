@@ -1,0 +1,3805 @@
+{
+  "backend": "openrouter",
+  "mode": "live",
+  "maxRounds": 6,
+  "repeat": 1,
+  "planned": [
+    "py-suffix",
+    "kt-context-units",
+    "java-remainder",
+    "java-fixed-view",
+    "py-alias-ledger",
+    "kt-invoice-alias",
+    "java-static-import",
+    "java-delegate",
+    "py-reservation",
+    "kt-backoff",
+    "kt-cutoff",
+    "java-clamp-add",
+    "py-prefix",
+    "py-middle",
+    "kt-caption",
+    "java-pad",
+    "py-parcel",
+    "kt-tariff",
+    "java-display-id",
+    "kt-rename-trace",
+    "py-escaped-dot",
+    "py-stock-rollback",
+    "kt-resume-null",
+    "java-retry-budget"
+  ],
+  "currency": "USD",
+  "budget": 2,
+  "ide": "PY-263.9005.85",
+  "runs": [
+    {
+      "model": "moonshotai/kimi-k3.2-flash",
+      "effort": "default",
+      "strategy": "fixed",
+      "cases": [
+        {
+          "id": "py-suffix",
+          "group": "qa",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_answer",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787308204,
+            "durationMs": 7010,
+            "firstTokenMs": 6853,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 594,
+            "outputTokens": 1095,
+            "cost": 0.001473384,
+            "traces": [
+              {
+                "offsetMs": 20,
+                "durationMs": 6959,
+                "firstTokenMs": 6833,
+                "usage": {
+                  "input": 594,
+                  "output": 1095,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.001473384,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 6854
+          },
+          "language": "python",
+          "risk": "low",
+          "family": "suffix",
+          "checks": {
+            "citations": true,
+            "values": false
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "kt-context-units",
+          "group": "qa",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787328086,
+            "durationMs": 5888,
+            "firstTokenMs": 5832,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 634,
+            "outputTokens": 736,
+            "cost": 0.0010734,
+            "traces": [
+              {
+                "offsetMs": 1,
+                "durationMs": 5885,
+                "firstTokenMs": 5831,
+                "usage": {
+                  "input": 634,
+                  "output": 736,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0010734,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 5832
+          },
+          "language": "kotlin",
+          "risk": "low",
+          "family": "context-units",
+          "checks": {
+            "citations": true,
+            "values": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-remainder",
+          "group": "qa",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787333982,
+            "durationMs": 7523,
+            "firstTokenMs": 7432,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 605,
+            "outputTokens": 836,
+            "cost": 0.001109436,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 7520,
+                "firstTokenMs": 7430,
+                "usage": {
+                  "input": 605,
+                  "output": 836,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.001109436,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 7.5264e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 7521
+          },
+          "language": "java",
+          "risk": "low",
+          "family": "remainder",
+          "checks": {
+            "citations": true,
+            "values": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-fixed-view",
+          "group": "qa",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787359674,
+            "durationMs": 10520,
+            "firstTokenMs": 10474,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 636,
+            "outputTokens": 1413,
+            "cost": 0.001811136,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 10516,
+                "firstTokenMs": 10472,
+                "usage": {
+                  "input": 636,
+                  "output": 1413,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.001811136,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 7.5264e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 10474
+          },
+          "language": "java",
+          "risk": "medium",
+          "family": "fixed-view",
+          "checks": {
+            "citations": true,
+            "values": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "py-alias-ledger",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787370198,
+            "durationMs": 7952,
+            "firstTokenMs": 7734,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 729,
+            "outputTokens": 1016,
+            "cost": 0.001362636,
+            "traces": [
+              {
+                "offsetMs": 81,
+                "durationMs": 7869,
+                "firstTokenMs": 7653,
+                "usage": {
+                  "input": 729,
+                  "output": 1016,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 3,
+                    "durationMs": 67,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 70,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.001362636,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 7.5264e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 7776
+          },
+          "language": "python",
+          "risk": "medium",
+          "family": "alias-ledger",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "kt-invoice-alias",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787395332,
+            "durationMs": 3777,
+            "firstTokenMs": 3625,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 761,
+            "outputTokens": 332,
+            "cost": 0.000551436,
+            "traces": [
+              {
+                "offsetMs": 26,
+                "durationMs": 3749,
+                "firstTokenMs": 3599,
+                "usage": {
+                  "input": 761,
+                  "output": 332,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 1,
+                    "durationMs": 13,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 14,
+                    "durationMs": 11,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000551436,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 7.5264e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 3625
+          },
+          "language": "kotlin",
+          "risk": "medium",
+          "family": "invoice-alias",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-static-import",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787399115,
+            "durationMs": 6365,
+            "firstTokenMs": 5858,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 748,
+            "outputTokens": 694,
+            "cost": 0.000981936,
+            "traces": [
+              {
+                "offsetMs": 25,
+                "durationMs": 6339,
+                "firstTokenMs": 5833,
+                "usage": {
+                  "input": 748,
+                  "output": 694,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 0,
+                    "durationMs": 14,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 14,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000981936,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 7.5264e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 5858
+          },
+          "language": "java",
+          "risk": "medium",
+          "family": "static-import",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-delegate",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787414460,
+            "durationMs": 7127,
+            "firstTokenMs": 7123,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 794,
+            "outputTokens": 909,
+            "cost": 0.001253736,
+            "traces": [
+              {
+                "offsetMs": 27,
+                "durationMs": 7098,
+                "firstTokenMs": 7096,
+                "usage": {
+                  "input": 794,
+                  "output": 909,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 0,
+                    "durationMs": 14,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 14,
+                    "durationMs": 12,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.001253736,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 7.5264e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 7124
+          },
+          "language": "java",
+          "risk": "high",
+          "family": "delegate",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "py-reservation",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787421599,
+            "durationMs": 14537,
+            "firstTokenMs": 4503,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1900,
+            "outputTokens": 1832,
+            "cost": 0.00267432,
+            "traces": [
+              {
+                "offsetMs": 6,
+                "durationMs": 4723,
+                "firstTokenMs": 4497,
+                "usage": {
+                  "input": 938,
+                  "output": 605,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000988584,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 4732,
+                "durationMs": 9754,
+                "firstTokenMs": 8578,
+                "usage": {
+                  "input": 962,
+                  "output": 1227,
+                  "cachedInput": 256
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.001685736,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 7.5264e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 14537
+          },
+          "language": "python",
+          "risk": "high",
+          "family": "reservation",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-backoff",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787471997,
+            "durationMs": 15971,
+            "firstTokenMs": 14272,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 937,
+            "outputTokens": 2118,
+            "cost": 0.0028227,
+            "traces": [
+              {
+                "offsetMs": 7,
+                "durationMs": 15963,
+                "firstTokenMs": 14265,
+                "usage": {
+                  "input": 937,
+                  "output": 2118,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0028227,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 15971
+          },
+          "language": "kotlin",
+          "risk": "high",
+          "family": "backoff",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-cutoff",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787487973,
+            "durationMs": 9804,
+            "firstTokenMs": 9601,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 924,
+            "outputTokens": 408,
+            "cost": 0.000541008,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 9799,
+                "firstTokenMs": 9597,
+                "usage": {
+                  "input": 924,
+                  "output": 408,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000541008,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 9804
+          },
+          "language": "kotlin",
+          "risk": "low",
+          "family": "cutoff",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-clamp-add",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787511333,
+            "durationMs": 4089,
+            "firstTokenMs": 3053,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 943,
+            "outputTokens": 407,
+            "cost": 0.0007713,
+            "traces": [
+              {
+                "offsetMs": 8,
+                "durationMs": 4044,
+                "firstTokenMs": 3045,
+                "usage": {
+                  "input": 943,
+                  "output": 407,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0007713,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 4089
+          },
+          "language": "java",
+          "risk": "high",
+          "family": "clamp-add",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-prefix",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787515430,
+            "durationMs": 4031,
+            "firstTokenMs": 3966,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 960,
+            "outputTokens": 465,
+            "cost": 0.000620208,
+            "traces": [
+              {
+                "offsetMs": 8,
+                "durationMs": 4021,
+                "firstTokenMs": 3958,
+                "usage": {
+                  "input": 960,
+                  "output": 465,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000620208,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 4031
+          },
+          "language": "python",
+          "risk": "low",
+          "family": "prefix",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-middle",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787525969,
+            "durationMs": 3925,
+            "firstTokenMs": 3297,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 958,
+            "outputTokens": 372,
+            "cost": 0.000714984,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 3921,
+                "firstTokenMs": 3295,
+                "usage": {
+                  "input": 958,
+                  "output": 372,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000714984,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 3925
+          },
+          "language": "python",
+          "risk": "low",
+          "family": "middle",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-caption",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787529897,
+            "durationMs": 4358,
+            "firstTokenMs": 4320,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 970,
+            "outputTokens": 283,
+            "cost": 0.000404808,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 4353,
+                "firstTokenMs": 4317,
+                "usage": {
+                  "input": 970,
+                  "output": 283,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000404808,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 4358
+          },
+          "language": "kotlin",
+          "risk": "low",
+          "family": "caption",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-pad",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787550613,
+            "durationMs": 4467,
+            "firstTokenMs": 3905,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1002,
+            "outputTokens": 487,
+            "cost": 0.000866184,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 4436,
+                "firstTokenMs": 3903,
+                "usage": {
+                  "input": 1002,
+                  "output": 487,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000866184,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 4467
+          },
+          "language": "java",
+          "risk": "low",
+          "family": "pad",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-parcel",
+          "group": "refactor",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787555084,
+            "durationMs": 31476,
+            "firstTokenMs": 2343,
+            "rounds": 6,
+            "toolCalls": 12,
+            "duplicates": 0,
+            "inputTokens": 7693,
+            "outputTokens": 3865,
+            "cost": 0.006230892,
+            "traces": [
+              {
+                "offsetMs": 1,
+                "durationMs": 2390,
+                "firstTokenMs": 2342,
+                "usage": {
+                  "input": 931,
+                  "output": 198,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000291108,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "TOOL_ARGUMENTS",
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 2395,
+                "durationMs": 2826,
+                "firstTokenMs": 2826,
+                "usage": {
+                  "input": 958,
+                  "output": 355,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "list_files",
+                    "offsetMs": 5222,
+                    "durationMs": 5,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "list_files",
+                    "offsetMs": 5227,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 5228,
+                    "durationMs": 9,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 5238,
+                    "durationMs": 8,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000694584,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 5248,
+                "durationMs": 2746,
+                "firstTokenMs": 2275,
+                "usage": {
+                  "input": 1208,
+                  "output": 275,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "list_files",
+                    "offsetMs": 7994,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 7995,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 7996,
+                    "durationMs": 28,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 8024,
+                    "durationMs": 15,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000466608,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 8041,
+                "durationMs": 4819,
+                "firstTokenMs": 4147,
+                "usage": {
+                  "input": 1334,
+                  "output": 464,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 12860,
+                    "durationMs": 3,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 12863,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "list_files",
+                    "offsetMs": 12864,
+                    "durationMs": 1,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000731208,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 12867,
+                "durationMs": 14099,
+                "firstTokenMs": 13976,
+                "usage": {
+                  "input": 1476,
+                  "output": 1713,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 26966,
+                    "durationMs": 16,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0024984,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 26984,
+                "durationMs": 4484,
+                "firstTokenMs": 3800,
+                "usage": {
+                  "input": 1786,
+                  "output": 860,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.001548984,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 31475
+          },
+          "language": "python",
+          "risk": "high",
+          "family": "parcel",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-tariff",
+          "group": "refactor",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787614115,
+            "durationMs": 12395,
+            "firstTokenMs": 4809,
+            "rounds": 3,
+            "toolCalls": 6,
+            "duplicates": 0,
+            "inputTokens": 3637,
+            "outputTokens": 1522,
+            "cost": 0.0024471,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 4806,
+                "firstTokenMs": 4805,
+                "usage": {
+                  "input": 939,
+                  "output": 561,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "list_files",
+                    "offsetMs": 4812,
+                    "durationMs": 8,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 4820,
+                    "durationMs": 17,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "list_files",
+                    "offsetMs": 4837,
+                    "durationMs": 1,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000936084,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 4842,
+                "durationMs": 2695,
+                "firstTokenMs": 2514,
+                "usage": {
+                  "input": 1267,
+                  "output": 346,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 7538,
+                    "durationMs": 3,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 7541,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 7541,
+                    "durationMs": 1,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000569508,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 7549,
+                "durationMs": 4836,
+                "firstTokenMs": 4330,
+                "usage": {
+                  "input": 1431,
+                  "output": 615,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000941508,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 12394
+          },
+          "language": "kotlin",
+          "risk": "high",
+          "family": "tariff",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-display-id",
+          "group": "refactor",
+          "trial": 1,
+          "passed": false,
+          "reason": "service_problem",
+          "metrics": {
+            "outcome": "request_error",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787626519,
+            "durationMs": 20831,
+            "firstTokenMs": 4740,
+            "rounds": 4,
+            "toolCalls": 10,
+            "duplicates": 0,
+            "inputTokens": 5029,
+            "outputTokens": 1897,
+            "cost": 0.003389964,
+            "traces": [
+              {
+                "offsetMs": 9,
+                "durationMs": 4733,
+                "firstTokenMs": 4731,
+                "usage": {
+                  "input": 948,
+                  "output": 610,
+                  "cachedInput": 576
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000847056,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "TOOL_ARGUMENTS",
+                "cacheSavings": 0.000169344,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 4746,
+                "durationMs": 4443,
+                "firstTokenMs": 4442,
+                "usage": {
+                  "input": 975,
+                  "output": 425,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "list_files",
+                    "offsetMs": 9190,
+                    "durationMs": 5,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "list_files",
+                    "offsetMs": 9195,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 9197,
+                    "durationMs": 22,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 9219,
+                    "durationMs": 19,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_files",
+                    "offsetMs": 9238,
+                    "durationMs": 1,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000576708,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 9245,
+                "durationMs": 5973,
+                "firstTokenMs": 5696,
+                "usage": {
+                  "input": 1311,
+                  "output": 316,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 15220,
+                    "durationMs": 8,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 15228,
+                    "durationMs": 5,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 15233,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 15234,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 15236,
+                    "durationMs": 1,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0007725,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 15253,
+                "durationMs": 5578,
+                "usage": {
+                  "input": 1795,
+                  "output": 546,
+                  "cachedInput": 0
+                },
+                "finished": false,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0011937,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EMPTY_RESPONSE",
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM"
+          },
+          "language": "java",
+          "risk": "high",
+          "family": "display-id"
+        },
+        {
+          "id": "kt-rename-trace",
+          "group": "refactor",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787696199,
+            "durationMs": 16514,
+            "firstTokenMs": 3958,
+            "rounds": 3,
+            "toolCalls": 6,
+            "duplicates": 0,
+            "inputTokens": 3122,
+            "outputTokens": 1489,
+            "cost": 0.002497608,
+            "traces": [
+              {
+                "offsetMs": 7,
+                "durationMs": 4218,
+                "firstTokenMs": 3951,
+                "usage": {
+                  "input": 942,
+                  "output": 246,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0005778,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "TOOL_ARGUMENTS",
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 4228,
+                "durationMs": 3480,
+                "firstTokenMs": 3470,
+                "usage": {
+                  "input": 966,
+                  "output": 440,
+                  "cachedInput": 768
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 7709,
+                    "durationMs": 32,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 7762,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 7742,
+                    "durationMs": 20,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 7762,
+                    "durationMs": 61,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_files",
+                    "offsetMs": 7823,
+                    "durationMs": 0,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.000592008,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.000225792,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 7825,
+                "durationMs": 8674,
+                "firstTokenMs": 7108,
+                "usage": {
+                  "input": 1214,
+                  "output": 803,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_references",
+                    "offsetMs": 16504,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0013278,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "refactor",
+            "risk": "HIGH",
+            "firstVisibleMs": 16514
+          },
+          "language": "kotlin",
+          "risk": "medium",
+          "family": "rename-trace",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-escaped-dot",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787712727,
+            "durationMs": 8576,
+            "firstTokenMs": 8231,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 964,
+            "outputTokens": 1329,
+            "cost": 0.001865184,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 8569,
+                "firstTokenMs": 8228,
+                "usage": {
+                  "input": 964,
+                  "output": 1329,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.001865184,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 8575
+          },
+          "language": "python",
+          "risk": "medium",
+          "family": "escaped-dot",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-stock-rollback",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787734088,
+            "durationMs": 7545,
+            "firstTokenMs": 6605,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1002,
+            "outputTokens": 1430,
+            "cost": 0.001997784,
+            "traces": [
+              {
+                "offsetMs": 10,
+                "durationMs": 7533,
+                "firstTokenMs": 6595,
+                "usage": {
+                  "input": 1002,
+                  "output": 1430,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.001997784,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 7545
+          },
+          "language": "python",
+          "risk": "high",
+          "family": "stock-rollback",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-resume-null",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787741644,
+            "durationMs": 10215,
+            "firstTokenMs": 9341,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 980,
+            "outputTokens": 1144,
+            "cost": 0.0016668,
+            "traces": [
+              {
+                "offsetMs": 6,
+                "durationMs": 10206,
+                "firstTokenMs": 9335,
+                "usage": {
+                  "input": 980,
+                  "output": 1144,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0016668,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 10215
+          },
+          "language": "kotlin",
+          "risk": "medium",
+          "family": "resume-null",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-retry-budget",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787779940,
+            "durationMs": 3328,
+            "firstTokenMs": 3300,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1000,
+            "outputTokens": 355,
+            "cost": 0.000707184,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 3296,
+                "firstTokenMs": 3295,
+                "usage": {
+                  "input": 1000,
+                  "output": 355,
+                  "cachedInput": 64
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.000707184,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 1.8816e-05,
+                "outputLimit": 8192,
+                "model": "moonshotai/kimi-k3.2-flash",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 3328
+          },
+          "language": "java",
+          "risk": "medium",
+          "family": "retry-budget",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        }
+      ]
+    },
+    {
+      "model": "z-ai/glm-5.4",
+      "effort": "default",
+      "strategy": "fixed",
+      "cases": [
+        {
+          "id": "py-suffix",
+          "group": "qa",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_answer",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787315221,
+            "durationMs": 2719,
+            "firstTokenMs": 2716,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 511,
+            "outputTokens": 1066,
+            "cost": 0.0054058,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 2715,
+                "firstTokenMs": 2714,
+                "usage": {
+                  "input": 511,
+                  "output": 1066,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0054058,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 2716
+          },
+          "language": "python",
+          "risk": "low",
+          "family": "suffix",
+          "checks": {
+            "citations": true,
+            "values": false
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "kt-context-units",
+          "group": "qa",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_answer",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787317947,
+            "durationMs": 10136,
+            "firstTokenMs": 8879,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 550,
+            "outputTokens": 1595,
+            "cost": 0.004323,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 10129,
+                "firstTokenMs": 8876,
+                "usage": {
+                  "input": 550,
+                  "output": 1595,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.004323,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 9224
+          },
+          "language": "kotlin",
+          "risk": "low",
+          "family": "context-units",
+          "checks": {
+            "citations": true,
+            "values": false
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-remainder",
+          "group": "qa",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_answer",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787341510,
+            "durationMs": 6523,
+            "firstTokenMs": 6323,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 520,
+            "outputTokens": 1647,
+            "cost": 0.0020647,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 6520,
+                "firstTokenMs": 6321,
+                "usage": {
+                  "input": 520,
+                  "output": 1647,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0020647,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 6323
+          },
+          "language": "java",
+          "risk": "low",
+          "family": "remainder",
+          "checks": {
+            "citations": true,
+            "values": false
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-fixed-view",
+          "group": "qa",
+          "trial": 1,
+          "passed": false,
+          "reason": "wrong_citations",
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787348037,
+            "durationMs": 11635,
+            "firstTokenMs": 11327,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 549,
+            "outputTokens": 3132,
+            "cost": 0.00343368,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 11631,
+                "firstTokenMs": 11325,
+                "usage": {
+                  "input": 549,
+                  "output": 3132,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00343368,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 11327
+          },
+          "language": "java",
+          "risk": "medium",
+          "family": "fixed-view",
+          "checks": {
+            "citations": false
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "py-alias-ledger",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787378152,
+            "durationMs": 4574,
+            "firstTokenMs": 3918,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 648,
+            "outputTokens": 714,
+            "cost": 0.00172632,
+            "traces": [
+              {
+                "offsetMs": 32,
+                "durationMs": 4540,
+                "firstTokenMs": 3886,
+                "usage": {
+                  "input": 648,
+                  "output": 714,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 0,
+                    "durationMs": 17,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 17,
+                    "durationMs": 14,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00172632,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 3962
+          },
+          "language": "python",
+          "risk": "medium",
+          "family": "alias-ledger",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "kt-invoice-alias",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787382728,
+            "durationMs": 12601,
+            "firstTokenMs": 12546,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 679,
+            "outputTokens": 1674,
+            "cost": 0.0046287,
+            "traces": [
+              {
+                "offsetMs": 30,
+                "durationMs": 12567,
+                "firstTokenMs": 12516,
+                "usage": {
+                  "input": 679,
+                  "output": 1674,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 0,
+                    "durationMs": 17,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 17,
+                    "durationMs": 11,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0046287,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 12546
+          },
+          "language": "kotlin",
+          "risk": "medium",
+          "family": "invoice-alias",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-static-import",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787405484,
+            "durationMs": 3307,
+            "firstTokenMs": 3257,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 664,
+            "outputTokens": 669,
+            "cost": 0.00098482,
+            "traces": [
+              {
+                "offsetMs": 24,
+                "durationMs": 3282,
+                "firstTokenMs": 3233,
+                "usage": {
+                  "input": 664,
+                  "output": 669,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 0,
+                    "durationMs": 13,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 13,
+                    "durationMs": 10,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00098482,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 3258
+          },
+          "language": "java",
+          "risk": "medium",
+          "family": "static-import",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "java-delegate",
+          "group": "retrieval",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "completed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787408797,
+            "durationMs": 5660,
+            "firstTokenMs": 4629,
+            "rounds": 1,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 710,
+            "outputTokens": 573,
+            "cost": 0.00174156,
+            "traces": [
+              {
+                "offsetMs": 26,
+                "durationMs": 5633,
+                "firstTokenMs": 4603,
+                "usage": {
+                  "input": 710,
+                  "output": 573,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_symbol",
+                    "offsetMs": 0,
+                    "durationMs": 16,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "find_references",
+                    "offsetMs": 16,
+                    "durationMs": 9,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00174156,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "qa",
+            "risk": "LOW",
+            "firstVisibleMs": 4876
+          },
+          "language": "java",
+          "risk": "high",
+          "family": "delegate",
+          "checks": {
+            "citations": true
+          },
+          "sourceCoverage": 1.0
+        },
+        {
+          "id": "py-reservation",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787436153,
+            "durationMs": 20959,
+            "firstTokenMs": 13035,
+            "rounds": 2,
+            "toolCalls": 1,
+            "duplicates": 0,
+            "inputTokens": 1757,
+            "outputTokens": 4096,
+            "cost": 0.01107275,
+            "traces": [
+              {
+                "offsetMs": 7,
+                "durationMs": 13029,
+                "firstTokenMs": 13028,
+                "usage": {
+                  "input": 853,
+                  "output": 2014,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 13037,
+                    "durationMs": 27,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00854743,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 13065,
+                "durationMs": 7888,
+                "firstTokenMs": 7566,
+                "usage": {
+                  "input": 904,
+                  "output": 2082,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00252532,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 20959
+          },
+          "language": "python",
+          "risk": "high",
+          "family": "reservation",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-backoff",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787457123,
+            "durationMs": 14867,
+            "firstTokenMs": 6332,
+            "rounds": 2,
+            "toolCalls": 2,
+            "duplicates": 0,
+            "inputTokens": 1792,
+            "outputTokens": 7498,
+            "cost": 0.0355,
+            "traces": [
+              {
+                "offsetMs": 43,
+                "durationMs": 6342,
+                "firstTokenMs": 6289,
+                "usage": {
+                  "input": 856,
+                  "output": 2899,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 6385,
+                    "durationMs": 10,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_files",
+                    "offsetMs": 6395,
+                    "durationMs": 1,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.013954,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 6396,
+                "durationMs": 8464,
+                "firstTokenMs": 8128,
+                "usage": {
+                  "input": 936,
+                  "output": 4599,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.021546,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 14867
+          },
+          "language": "kotlin",
+          "risk": "high",
+          "family": "backoff",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-cutoff",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787497780,
+            "durationMs": 9079,
+            "firstTokenMs": 8971,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 838,
+            "outputTokens": 2006,
+            "cost": 0.007817484,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 9072,
+                "firstTokenMs": 8969,
+                "usage": {
+                  "input": 838,
+                  "output": 2006,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.007817484,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 9079
+          },
+          "language": "kotlin",
+          "risk": "low",
+          "family": "cutoff",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-clamp-add",
+          "group": "fix",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787506870,
+            "durationMs": 4455,
+            "firstTokenMs": 2839,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 857,
+            "outputTokens": 794,
+            "cost": 0.00131348,
+            "traces": [
+              {
+                "offsetMs": 5,
+                "durationMs": 3374,
+                "firstTokenMs": 2834,
+                "usage": {
+                  "input": 857,
+                  "output": 794,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00131348,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 4454
+          },
+          "language": "java",
+          "risk": "high",
+          "family": "clamp-add",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-prefix",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787519464,
+            "durationMs": 3447,
+            "firstTokenMs": 3343,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 878,
+            "outputTokens": 784,
+            "cost": 0.0041896,
+            "traces": [
+              {
+                "offsetMs": 1,
+                "durationMs": 3445,
+                "firstTokenMs": 3342,
+                "usage": {
+                  "input": 878,
+                  "output": 784,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0041896,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 3447
+          },
+          "language": "python",
+          "risk": "low",
+          "family": "prefix",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-middle",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787522914,
+            "durationMs": 3052,
+            "firstTokenMs": 3051,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 876,
+            "outputTokens": 981,
+            "cost": 0.0055428,
+            "traces": [
+              {
+                "offsetMs": 3,
+                "durationMs": 3048,
+                "firstTokenMs": 3048,
+                "usage": {
+                  "input": 876,
+                  "output": 981,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0055428,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 3052
+          },
+          "language": "python",
+          "risk": "low",
+          "family": "middle",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-caption",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787534260,
+            "durationMs": 5535,
+            "firstTokenMs": 5437,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 887,
+            "outputTokens": 1026,
+            "cost": 0.0065492,
+            "traces": [
+              {
+                "offsetMs": 1,
+                "durationMs": 5531,
+                "firstTokenMs": 5436,
+                "usage": {
+                  "input": 887,
+                  "output": 1026,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0065492,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 5535
+          },
+          "language": "kotlin",
+          "risk": "low",
+          "family": "caption",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-pad",
+          "group": "style",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787539799,
+            "durationMs": 10811,
+            "firstTokenMs": 2661,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1860,
+            "outputTokens": 2076,
+            "cost": 0.00784702,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 4374,
+                "firstTokenMs": 2659,
+                "usage": {
+                  "input": 918,
+                  "output": 1063,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00266462,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 4377,
+                "durationMs": 6395,
+                "firstTokenMs": 6394,
+                "usage": {
+                  "input": 942,
+                  "output": 1013,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0051824,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "style",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 10811
+          },
+          "language": "java",
+          "risk": "low",
+          "family": "pad",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-parcel",
+          "group": "refactor",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787586564,
+            "durationMs": 17880,
+            "firstTokenMs": 4459,
+            "rounds": 4,
+            "toolCalls": 10,
+            "duplicates": 0,
+            "inputTokens": 3949,
+            "outputTokens": 4790,
+            "cost": 0.01704244,
+            "traces": [
+              {
+                "offsetMs": 2,
+                "durationMs": 4967,
+                "firstTokenMs": 4457,
+                "usage": {
+                  "input": 850,
+                  "output": 778,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "list_files",
+                    "offsetMs": 4970,
+                    "durationMs": 3,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "list_files",
+                    "offsetMs": 4973,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 4974,
+                    "durationMs": 20,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_files",
+                    "offsetMs": 4995,
+                    "durationMs": 0,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00369056,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 4996,
+                "durationMs": 3352,
+                "firstTokenMs": 3348,
+                "usage": {
+                  "input": 969,
+                  "output": 719,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 8349,
+                    "durationMs": 4,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00107062,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 8357,
+                "durationMs": 5696,
+                "firstTokenMs": 5694,
+                "usage": {
+                  "input": 998,
+                  "output": 1403,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "list_files",
+                    "offsetMs": 14055,
+                    "durationMs": 4,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 14089,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 14090,
+                    "durationMs": 0,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 14059,
+                    "durationMs": 31,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 14090,
+                    "durationMs": 19,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00238046,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 14113,
+                "durationMs": 3761,
+                "firstTokenMs": 3759,
+                "usage": {
+                  "input": 1132,
+                  "output": 1890,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0099008,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 17880
+          },
+          "language": "python",
+          "risk": "high",
+          "family": "parcel",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-tariff",
+          "group": "refactor",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787604454,
+            "durationMs": 9654,
+            "firstTokenMs": 3775,
+            "rounds": 2,
+            "toolCalls": 4,
+            "duplicates": 0,
+            "inputTokens": 1866,
+            "outputTokens": 1690,
+            "cost": 0.007746744,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 3772,
+                "firstTokenMs": 3771,
+                "usage": {
+                  "input": 858,
+                  "output": 713,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_files",
+                    "offsetMs": 3777,
+                    "durationMs": 3,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3801,
+                    "durationMs": 4,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "read_file",
+                    "offsetMs": 3805,
+                    "durationMs": 2,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 3780,
+                    "durationMs": 27,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.003005464,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 3815,
+                "durationMs": 5834,
+                "firstTokenMs": 5001,
+                "usage": {
+                  "input": 1008,
+                  "output": 977,
+                  "cachedInput": 384
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00474128,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0002784,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 9653
+          },
+          "language": "kotlin",
+          "risk": "high",
+          "family": "tariff",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-display-id",
+          "group": "refactor",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787647359,
+            "durationMs": 38098,
+            "firstTokenMs": 16715,
+            "rounds": 3,
+            "toolCalls": 3,
+            "duplicates": 0,
+            "inputTokens": 2715,
+            "outputTokens": 6922,
+            "cost": 0.030489434,
+            "traces": [
+              {
+                "offsetMs": 7,
+                "durationMs": 16710,
+                "firstTokenMs": 16708,
+                "usage": {
+                  "input": 865,
+                  "output": 1772,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0090078,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "TOOL_ARGUMENTS",
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 16719,
+                "durationMs": 11407,
+                "firstTokenMs": 11132,
+                "usage": {
+                  "input": 893,
+                  "output": 2663,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "list_files",
+                    "offsetMs": 28128,
+                    "durationMs": 7,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 28135,
+                    "durationMs": 26,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 28161,
+                    "durationMs": 18,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0117236,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 28183,
+                "durationMs": 9902,
+                "firstTokenMs": 8904,
+                "usage": {
+                  "input": 957,
+                  "output": 2487,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.009758034,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 38098
+          },
+          "language": "java",
+          "risk": "high",
+          "family": "display-id",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-rename-trace",
+          "group": "refactor",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787685466,
+            "durationMs": 10722,
+            "firstTokenMs": 2372,
+            "rounds": 3,
+            "toolCalls": 5,
+            "duplicates": 0,
+            "inputTokens": 2956,
+            "outputTokens": 2563,
+            "cost": 0.00908232,
+            "traces": [
+              {
+                "offsetMs": 7,
+                "durationMs": 2371,
+                "firstTokenMs": 2365,
+                "usage": {
+                  "input": 854,
+                  "output": 389,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2379,
+                    "durationMs": 34,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_files",
+                    "offsetMs": 2413,
+                    "durationMs": 1,
+                    "succeeded": true
+                  },
+                  {
+                    "name": "search_code",
+                    "offsetMs": 2414,
+                    "durationMs": 17,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.0025808,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 2433,
+                "durationMs": 3692,
+                "firstTokenMs": 3690,
+                "usage": {
+                  "input": 1028,
+                  "output": 842,
+                  "cachedInput": 512
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "read_file",
+                    "offsetMs": 6127,
+                    "durationMs": 3,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00409984,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0003712,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 6136,
+                "durationMs": 4530,
+                "firstTokenMs": 3985,
+                "usage": {
+                  "input": 1074,
+                  "output": 1332,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [
+                  {
+                    "name": "find_references",
+                    "offsetMs": 10695,
+                    "durationMs": 27,
+                    "succeeded": true
+                  }
+                ],
+                "charge": {
+                  "amount": 0.00240168,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "refactor",
+            "risk": "HIGH",
+            "firstVisibleMs": 10722
+          },
+          "language": "kotlin",
+          "risk": "medium",
+          "family": "rename-trace",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-escaped-dot",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787721309,
+            "durationMs": 5602,
+            "firstTokenMs": 5205,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 852,
+            "outputTokens": 1321,
+            "cost": 0.00288988,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 5593,
+                "firstTokenMs": 5201,
+                "usage": {
+                  "input": 852,
+                  "output": 1321,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00288988,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 5602
+          },
+          "language": "python",
+          "risk": "medium",
+          "family": "escaped-dot",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "py-stock-rollback",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787726929,
+            "durationMs": 7148,
+            "firstTokenMs": 6377,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 888,
+            "outputTokens": 3499,
+            "cost": 0.01605512,
+            "traces": [
+              {
+                "offsetMs": 4,
+                "durationMs": 7132,
+                "firstTokenMs": 6373,
+                "usage": {
+                  "input": 888,
+                  "output": 3499,
+                  "cachedInput": 512
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.01605512,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0003712,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 7147
+          },
+          "language": "python",
+          "risk": "high",
+          "family": "stock-rollback",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "kt-resume-null",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787751865,
+            "durationMs": 17048,
+            "firstTokenMs": 6351,
+            "rounds": 2,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 1752,
+            "outputTokens": 3137,
+            "cost": 0.00671968,
+            "traces": [
+              {
+                "offsetMs": 6,
+                "durationMs": 7468,
+                "firstTokenMs": 6345,
+                "usage": {
+                  "input": 864,
+                  "output": 1503,
+                  "cachedInput": 704
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00326456,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "issue": "EDIT_FORMAT",
+                "cacheSavings": 0.0005104,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              },
+              {
+                "offsetMs": 7475,
+                "durationMs": 9569,
+                "firstTokenMs": 9443,
+                "usage": {
+                  "input": 888,
+                  "output": 1634,
+                  "cachedInput": 832
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.00345512,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0006032,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 17048
+          },
+          "language": "kotlin",
+          "risk": "medium",
+          "family": "resume-null",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        },
+        {
+          "id": "java-retry-budget",
+          "group": "recovery",
+          "trial": 1,
+          "passed": true,
+          "metrics": {
+            "outcome": "proposed",
+            "effort": "DEFAULT",
+            "startedAtMs": 1798787768925,
+            "durationMs": 11010,
+            "firstTokenMs": 10981,
+            "rounds": 1,
+            "toolCalls": 0,
+            "duplicates": 0,
+            "inputTokens": 886,
+            "outputTokens": 1229,
+            "cost": 0.0053184,
+            "traces": [
+              {
+                "offsetMs": 6,
+                "durationMs": 10976,
+                "firstTokenMs": 10975,
+                "usage": {
+                  "input": 886,
+                  "output": 1229,
+                  "cachedInput": 0
+                },
+                "finished": true,
+                "tools": [],
+                "charge": {
+                  "amount": 0.0053184,
+                  "currency": "USD",
+                  "source": "reported"
+                },
+                "cacheSavings": 0.0,
+                "outputLimit": 8192,
+                "model": "z-ai/glm-5.4",
+                "effort": "DEFAULT"
+              }
+            ],
+            "currency": "USD",
+            "costSource": "reported",
+            "routed": false,
+            "kind": "fix",
+            "risk": "MEDIUM",
+            "firstVisibleMs": 11010
+          },
+          "language": "java",
+          "risk": "medium",
+          "family": "retry-budget",
+          "checks": {
+            "behavior": true,
+            "missed": []
+          }
+        }
+      ]
+    }
+  ],
+  "catalog": [
+    {
+      "id": "moonshotai/kimi-k3.2-flash",
+      "rates": {
+        "input": 0.3,
+        "output": 1.2,
+        "cachedInput": 0.006
+      },
+      "context": 1048576,
+      "outputLimit": 943718,
+      "efforts": [
+        "LOW",
+        "MEDIUM",
+        "HIGH",
+        "XHIGH",
+        "MAX"
+      ],
+      "parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "stop",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "inputs": [
+        "image",
+        "text",
+        "video"
+      ]
+    },
+    {
+      "id": "z-ai/glm-5.4",
+      "rates": {
+        "input": 0.89,
+        "output": 2,
+        "cachedInput": 0.165
+      },
+      "context": 1048576,
+      "outputLimit": 943718,
+      "efforts": [
+        "LOW",
+        "HIGH",
+        "MAX"
+      ],
+      "parameters": [
+        "frequency_penalty",
+        "include_reasoning",
+        "logit_bias",
+        "logprobs",
+        "max_tokens",
+        "min_p",
+        "parallel_tool_calls",
+        "presence_penalty",
+        "reasoning",
+        "reasoning_effort",
+        "repetition_penalty",
+        "response_format",
+        "seed",
+        "stop",
+        "strict_tool_schemas",
+        "structured_outputs",
+        "temperature",
+        "tool_choice",
+        "tools",
+        "top_k",
+        "top_logprobs",
+        "top_p"
+      ],
+      "inputs": [
+        "image",
+        "text",
+        "video"
+      ]
+    }
+  ],
+  "base": "https://openrouter.ai/api/v1",
+  "knownSpend": 0.23932006,
+  "split": "pilot",
+  "pricingVersion": "6a7ae2c1d360cc976552845b3b0b598def32bacea7aaa384371c8eb302e20b50",
+  "evidenceVersion": "bundled",
+  "suiteVersion": "891dd3659cb37c0c860c69952336e1a545da781590fe97828e6a75c9adc7df7f",
+  "pluginSha256": "dd01ccbdc4c18d3db7a1c62454ef0042dd2afe838b7fafc098817877548fe962"
+}
