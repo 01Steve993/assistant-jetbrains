@@ -4,7 +4,13 @@ A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside y
 
 [中文说明](README.md) · [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/37790-codetwill) · [Download 0.4.2](https://github.com/01Steve993/assistant-jetbrains/releases/download/v0.4.2/codetwill-0.4.2.zip) · [Privacy policy](docs/privacy.md) · [MIT license](LICENSE)
 
-## 0.6.0 local development build
+## 1.0.0 local release candidate
+
+**Edit** can propose a plan, ask to run a command on a temporary project copy, then show the verified changes for review. For small edits, review first and optionally run checks after acceptance. The default chooses based on risk, file operations and test intent. You can change the order. **Ask** and the MCP tools remain read-only.
+
+Review the executable, arguments, working directory, changed files and possible side effects before granting access. An approved command runs as your local user. Even a test on a copy can access the network or external files. Rejecting a patch cannot undo those effects. No automatic fallback to the working tree. See the [execution guide](docs/verification-1.0.md#english), [privacy policy](docs/privacy.md) and [validation plan and evidence](benchmarks/release-1.0/README.md). Marketplace and GitHub downloads may refer to earlier versions.
+
+## Automatic selection
 
 Select **自动** for local risk assessment and model selection within the current API service. Explicit model choices and inline completion stay independent. The usage panel shows the actual model, reasoning level, cost source and latency for each round.
 

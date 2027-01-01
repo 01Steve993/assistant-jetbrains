@@ -16,6 +16,13 @@ if [[ "${PERF_SMOKE:-}" == 1 ]]; then
     export UI_SMOKE=1
 fi
 sources=("$tests"/*.kt)
+if [[ "$tests" == tests/migration ]]; then
+    case "$(unzip -p "$lib" META-INF/plugin.xml)" in
+        *'<version>0.6.0</version>'*) sources+=(tests/migration/v0/State.kt) ;;
+        *'<version>1.0.0</version>'*) sources+=(tests/migration/v1/State.kt) ;;
+        *) echo "Expected a 0.6.0 or 1.0.0 migration package" >&2; exit 1 ;;
+    esac
+fi
 if [[ "$tests" == tests/perf ]]; then sources+=(tests/smoke/IdeSetup.kt); fi
 "$KOTLINC" -jvm-target 25 -Xfriend-paths="$lib" -classpath "$lib:$CP" "${sources[@]}" -d "$runner/classes"
 jar --create --file "$runner/test.jar" -C "$runner/classes" . -C tests/smoke META-INF

@@ -4,9 +4,15 @@ Effective December 26, 2026 · 2026 年 12 月 26 日生效
 
 Addendum for 0.4.2 · 0.4.2 补充说明 · 2026-12-28
 
-Local development changes through 0.6.0 · 本地开发版变动至 0.6.0
+Local development changes through 1.0.0 · 本地候选版变动至 1.0.0
 
 ## English
+
+**1.0.0 execution and project rules.** Ask and MCP cannot run commands. In Edit, you may approve the resolved program, arguments, directory and scope. For an eligible standard Python test on a copy, you may trust the identical invocation and snapshot during that open project session. Revoke it in the sidebar or close the project. Other commands, changed snapshots and runs in the working tree require individual approval. Saving affected changes in the working tree also requires confirmation. Restoring history does not replay a command.
+
+The temporary copy can include allowed project files, unsaved text and the proposed changes. Files, reports and tool caches can remain locally after interruption. Use the sidebar to locate leftover copies. The process uses a reduced environment and your OS privileges. It may read files outside the copy, write to disk, access a network, run project scripts or incur charges. Project exclusions constrain CodeTwill's own access. They cannot confine an approved process. Only run code you trust.
+
+The local results panel can show a limited, filtered output tail. Error categories, checked relative paths and line numbers can be shared with the configured model to correct failures. This feature does not attach the raw process log. Local history may include a status summary, outcome, test count, timing, exit code and local repair counts. It omits the raw command, full output and session grants from execution records. Anything you paste or the model writes in a reply may still enter conversation history. Project `AGENTS.md` content is opt-in per directory. Matching rules can accompany model requests and confer no permissions. See [execution details](verification-1.0.md#english).
 
 **0.6.0 Auto.** Routing uses local rules and bundled development statistics. It sends no classification request. A verified high-risk correction may reuse validated context with a second model within the same service and credential, at most once, when comparative evidence becomes available. The current build has no such profiles. Local history includes route reasons, model IDs, effort, costs and timing. Personal conversations never train the router.
 
@@ -36,11 +42,17 @@ Local development changes through 0.6.0 · 本地开发版变动至 0.6.0
 
 **Changes in 0.4.2.** Local chat history also contains task timings, tool names, token counts, reasoning level, outcomes and reported or estimated costs where available. Manual rates and preferences stay in IDE settings. Model Studio and OpenRouter catalog requests can include price data. OpenRouter discovery sends the selected key to its authenticated model list endpoint, including in catalog-only evaluations. If the account endpoint returns HTTP 404, 405 or 501, the plugin requests the general catalog from the same OpenRouter host with the same key. OpenRouter may route inference to other providers according to your account and model settings. The optional OTLP JSON copy action places operational measurements on the clipboard without prompts, replies, credentials, source paths or tool arguments. There is no automatic trace upload. Clipboard managers may retain a copy.
 
-Within the six-request limit, the same model may receive one correction and one retry with a larger output allowance. Both can resend authorized context and incur charges. A narrow edit search may include a complete small file within its excerpt budget. Local Java checks analyze fully inspected sources in memory without project dependencies, annotation processing or running generated code. Feedback may include a file ID, line number and diagnostic code. It excludes the rejected reply. Numeric output limits and issue categories are recorded in the trace.
+The six-request limit includes up to two evidence-based corrections and an output-limit retry. These can resend authorized context and incur charges. A narrow edit search may include a complete small file within its excerpt budget. Local Java checks analyze fully inspected sources in memory without project dependencies, annotation processing or running generated code. Feedback may include a file ID, line number and diagnostic code. It excludes the rejected reply. Numeric output limits and issue categories are recorded in the trace.
 
-The [read-only MCP service](mcp.md) is off by default. Starting it explicitly grants clients with a temporary token repeated access to allowed, saved project files and snippets via loopback. Clients may send results to other providers. Only connect trusted clients. Stop the service or close the project to invalidate the token. The separate [evaluation script](evaluation.md) uses a synthetic project, with simulated responses by default. A catalog-only lookup sends no prompts or code. Live inference sends synthetic tasks and project context to your chosen service and may incur charges for each model and repetition. The script uses a separate key entered in the terminal or provided through the process environment. It does not read the IDE credential store or include credentials, prompts or responses in reports. Local reports contain model names, environment identifiers, measurements, costs and grades. Delete them from `build/eval/` when no longer needed.
+The [read-only MCP service](mcp.md) is off by default. Starting it explicitly grants clients with a temporary token repeated access to allowed, saved project files and snippets via loopback. Clients may send results to other providers. Only connect trusted clients. Stop the service or close the project to invalidate the token. The separate [evaluation script](evaluation.md) uses a synthetic project, with simulated responses by default. A catalog-only lookup sends no prompts or code. Live inference sends synthetic tasks and project context to your chosen service and may incur charges for each model and repetition. The script uses a separate key entered in the terminal or provided through the process environment. It does not read the IDE credential store or include credentials, prompts or responses in reports. Executable grading of synthetic projects uses a separate macOS sandbox without network or model credentials. This isolation applies to the grader only. Temporary files can remain after an interrupted evaluation. Local reports contain model names, environment identifiers, measurements, costs and grades. Delete them from `build/eval/` when no longer needed.
 
 ## 中文
+
+**1.0.0 执行与项目规则。** 问答和 MCP 不能运行命令。编辑中可核对并授权实际程序、参数、工作目录和范围。仅临时副本中的特定标准 Python 测试可在本项目打开期间记住同一调用和快照的授权，可通过更多菜单撤销。其他命令、快照变化及当前工程运行均需单独同意。在当前工程保存涉及的文档还需确认。恢复会话不会启动旧进程。
+
+临时副本可包含允许的项目文件、未保存文本和提案。中断后可能遗留本地文件、报告或工具缓存，可通过侧栏定位残留副本。进程仅继承精简的运行环境，但依然拥有本机用户权限，可以读取副本以外的文件、修改磁盘、访问网络或运行项目脚本，可能产生费用。项目排除规则约束插件自身读取，无法限制已授权程序。请仅运行可信代码。
+
+本地结果页可显示经筛选和截断的输出。纠错可能把错误类别、已核对的项目相对路径和行号发送给模型，执行功能不直接附带原始进程日志。历史可记录进度摘要、结果、测试数、耗时、退出码和本地修正次数。验证记录不持久化完整命令、原始输出或会话授权。自行粘贴的内容和模型回复仍可能出现在历史中。项目 `AGENTS.md` 按目录预览并选择启用，匹配的规则可随任务发给模型，不能授予权限。详见[运行与审阅](verification-1.0.md)。
 
 **0.6.0 自动选模。** 本机根据请求、附件范围、模型目录和随包开发集统计做判断，不另发分类请求。有可比复测证据时，高风险任务的一次纠错可将已核验上下文发送给同一服务、同一凭证下的第二个模型。当前包未配置这类组合。历史可包含模型 ID、档位、风险、排除数量、切换原因、分轮费用与延迟。个人会话不会进入路由校准数据。评测只在独立工程运行，评分前会把候选回答和提案临时写入隔离目录。正常结束时清理临时目录，异常退出可能留下临时文件。
 
@@ -70,7 +82,7 @@ CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经�
 
 问答和编辑均可根据需要从项目中查找文件、搜索文本、查找符号声明和引用、读取部分行。工具只在本机运行，反馈给当前模型的结果可能包含项目相对路径、行号、未保存代码、声明和调用片段。手动添加的选区和文件优先提供给模型，附件也可能成为编辑目标。单个提案最多涉及 12 个文件，最多调用模型 6 轮，每轮按模型的上下文预算组织输入和输出。多轮会重复发送上下文并可能分别计费。
 
-问答只读。编辑时自动检索获得的文件标识仅在本轮有效，文本修改依赖已读取的原文范围。创建、重命名、移动和删除需要审阅，删除额外确认。未明确采纳的提案不会写入。每轮请求和实际应用时均复查隐私规则。不运行终端命令。
+问答只读。编辑时自动检索获得的文件标识仅在本轮有效，文本修改依赖已读取的原文范围。创建、重命名、移动和删除需要审阅，删除额外确认。未明确采纳的提案不会写入。每轮请求和实际应用时均复查隐私规则。执行授权与代码采纳分别确认。
 
 模型选择器在用户输入密钥后、或打开已配置的侧栏与设置时请求服务商的模型列表。仅发送该地址所需的认证信息，不附带项目代码。成功列表在本机内存缓存 15 分钟。不会轮询所有模型发起计费生成测试。模型的“未验证”标记表示无法从元数据判断前后缀补全能力。
 
@@ -82,11 +94,11 @@ CodeTwill 由 01Steve993 维护。插件直连你选择的模型服务，不经�
 
 ## 0.4.2 新增的数据处理
 
-- 每项任务最多调用模型 6 轮，其中可包含一次纠错和一次扩大输出上限后的重试。两者都可能向同一模型重发已授权的上下文并产生费用。窄范围检索可在片段预算内提供完整小文件。Java 静态检查在内存中分析已完整读取的源码，不加载项目依赖、运行注解处理器或执行候选代码。纠正指令可能包含文件标识、行号和诊断代码，不包含被拒绝的回复原文。追踪记录增加输出上限和校验类别。
+- 每项任务最多调用模型 6 轮，其中可包含最多两次有依据的纠错和一次扩大输出上限后的重试。相关请求均可能重发已授权的上下文并产生费用。窄范围检索可在片段预算内提供完整小文件。Java 静态检查在内存中分析已完整读取的源码，不加载项目依赖、运行注解处理器或执行候选代码。纠正指令可能包含文件标识、行号和诊断代码，不包含被拒绝的回复原文。追踪记录增加输出上限和校验类别。
 - 本地明文会话记录增加任务时间、思考档位、工具名、调用次数、停止原因、可用的 Token 用量、服务商返回的请求费用或预估费用。手动单价和分模式偏好保存在 IDE 设置中。百炼和 OpenRouter 的模型目录可包含单价。OpenRouter 在 IDE 和评测入口查询目录时均需向官方账号目录接口发送所选密钥。仅在账号目录接口返回 HTTP 404、405 或 501 时，用同一密钥向同一 OpenRouter 主机查询通用目录。使用 OpenRouter 时，请求可能根据所选模型和账户配置转发给其他推理服务。点击「复制 OTLP JSON」会将任务时间和运行指标写入剪贴板，内容不含问题、回复、密钥、文件路径、搜索词或工具参数。插件不会自动上传追踪记录。剪贴板管理器可能保留副本。
 - [只读 MCP 服务](mcp.md)默认关闭。手动开启后，持有临时令牌的本机客户端可多次检索该项目中允许访问且已保存的文件。项目隐私规则继续生效。客户端可能将结果发送到外部服务，请仅连接受信任的客户端。停止服务或关闭项目会使令牌失效。
 - [评测脚本](evaluation.md)使用隔离的 IDE 配置和合成项目，默认本地回放。「只查模型和价格」只请求目录，不发送代码和提示词。选择真实评测时，脚本按模型和重复次数将合成任务与相关代码发送到指定服务，可能产生费用。密钥在终端隐藏输入或由进程环境提供，传入评测子进程，不读取日常 IDE 的凭证库。报告保存在 `build/eval/`，记录模型、环境标识、判分、用量和费用，不保存密钥、提示词或模型原文。可直接删除报告。
-- 仅在命令行选择 `--suite engineering` 时，脚本会在隔离目录暂存合成项目的候选修改，并在禁止联网、无密钥的 macOS 沙箱中编译 Java 和运行隐藏测试。临时文件随评测退出清理。此功能不在日常 IDE 会话或默认 36 题中启动。
+- 工程、上下文和路由评测会在隔离目录暂存合成项目的候选修改。可执行判分使用禁止联网、无模型密钥的 macOS 沙箱，按题目编译或运行隐藏测试。正常退出后清理临时文件。外部判分和 IDE 内手动授权的命令使用不同环境，日常项目不会参与判分。
 
 ## 文件规则
 

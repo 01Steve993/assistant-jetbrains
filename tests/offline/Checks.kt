@@ -628,6 +628,18 @@ private fun transcript() {
     verify(rows.last().cells.last().single().text == "解释")
     verify(parseReply("| 行 | 说明 |\n|---|", streaming = true).isEmpty())
     verify(parseReply("```python\nprint('|---|---|')\n```").single() is ReplyBlock.Code)
+    val joined = "第一行\n.numpy() 有限制条件。\n$table\n本例"
+    for (stream in listOf(false, true)) {
+        val parts = mutableListOf<String>()
+        val parsed = parseReply(joined, stream) { a, b, _ -> parts += joined.substring(a, b) }
+        verify(parts == listOf(table) && parsed.filterIsInstance<ReplyBlock.TableRow>() == rows)
+        verify(parsed.size == 5 && (parsed.last() as ReplyBlock.Prose).spans.single().text == "本例")
+    }
+    val twice = "开头\n$table\n中间\n$table\n结尾"
+    val offsets = mutableListOf<Int>()
+    parseReply(twice) { a, _, _ -> offsets += a }
+    verify(offsets == listOf(twice.indexOf(table), twice.lastIndexOf(table)))
+    verify(parseReply("```text\n$joined\n```").single() == ReplyBlock.Code("text", joined))
     for (i in table.indices) parseReply(table.take(i), streaming = true)
     for (i in markdown.indices) parseReply(markdown.take(i), streaming = true)
 }

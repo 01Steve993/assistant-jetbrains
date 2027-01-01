@@ -4,9 +4,11 @@
 
 面向 JetBrains 系列 IDE 的通用编程助手。原生 Kotlin 插件，提供工程上下文补全、流式聊天和跨文件代码审阅。聊天与补全可以独立选择模型。默认直连 DeepSeek，填一次密钥即可使用。无需额外运行代理或索引服务。
 
-**CodeTwill 0.4.2** 支持百炼（北京）和 OpenRouter、自动计价、问答和编辑单独选模型，以及可选的[只读 MCP 服务](docs/mcp.md)。仓库提供 [36 道基础题与 12 道可执行工程题](docs/evaluation.md)。
+**1.0.0 本地候选版** 可以按需规划、在临时副本中运行测试，或在采纳后验证当前工程。打开「编辑」描述需求，核对计划和命令，再审阅原生 Diff。问答仍只读。详见[运行与审阅说明](docs/verification-1.0.md)和[验收记录](benchmarks/release-1.0/README.md)。本地候选版与商店、GitHub 已发布的版本分开。
 
-支持 IntelliJ Platform 262、263。Android Studio、IntelliJ IDEA 和 PyCharm 已通过 Plugin Verifier 二进制兼容性检查。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[验证记录](docs/verification.md) · [隐私说明](docs/privacy.md)
+支持百炼（北京）和 OpenRouter、自动计价、问答和编辑单独选模型，以及可选的[只读 MCP 服务](docs/mcp.md)。仓库提供 [36 道基础题与 12 道可执行工程题](docs/evaluation.md)。
+
+支持 IntelliJ Platform 262、263。Android Studio、IntelliJ IDEA 和 PyCharm 已通过 Plugin Verifier 二进制兼容性检查。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[1.0.0 本机验证](benchmarks/release-1.0/offline.md) · [0.4.2 签名验证](docs/verification.md) · [隐私说明](docs/privacy.md)
 
 原 Assistant 用户升级后，插件 ID、历史、模型和凭证均沿用。首次升级请到「设置 → 工具 → CodeTwill」确认目标服务，勾选发送授权并应用。未授权时暂停问答、编辑请求及自动补全。改变服务地址需要重新授权。
 
@@ -37,7 +39,7 @@
 
 「默认」省略强度参数，由模型决定。高档位可能增加等待时间和费用。侧栏按任务、推理档位和可用上下文分配输出预算，推理也会占用输出额度。参考 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 和 [OpenAI 推理指南](https://developers.openai.com/api/docs/guides/reasoning)。使用 OpenAI 官方地址时，[GPT-5.2 Pro](https://developers.openai.com/api/docs/models/gpt-5.2-pro)、[GPT-5.4 Pro](https://developers.openai.com/api/docs/models/gpt-5.4-pro)、[GPT-5.5 Pro](https://developers.openai.com/api/docs/models/gpt-5.5-pro) 和 [GPT-5.3 Codex](https://developers.openai.com/api/docs/models/gpt-5.3-codex) 及其日期快照自动走 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses/)，不用修改服务地址或重新配置密钥。其他 OpenAI 型号的聊天、OpenRouter 和自定义兼容服务继续使用 Chat Completions。认证失败、限流或断流时不会自动切换接口或重发请求。
 
-## 自动选模型与能力标注（0.6.0 本地开发版）
+## 自动选模型与能力标注
 
 [第五轮延迟升级实测](benchmarks/routing-v6/README.md)复用 49 份首次失败记录，每份续跑 3 次。原模型纠错、直接升级和延迟升级分别通过 139、126、138 次。主卷三组均通过 415/432 次，延迟组比直接组节省 34.65%。仅有一次真正的延迟换模，尚无证据表明它比原模型自行纠错更好。
 
@@ -70,7 +72,7 @@
 [0.5.0 的 36 题实测对照](benchmarks/deepseek-0.5.0/README.md)给出了升级前后的通过率、输入用量、缓存命中率和每次成功成本。
 
 - 开启智能筛选后，问答中查找函数调用位置时，插件会尝试先查声明和引用，追踪 Python、Kotlin 的导入别名。Kotlin 检索可识别普通和三引号字符串模板中的真实函数调用。引用校验保留源文件行号，跳过注释和字符串里的示例文本。只给出入口时，插件可以从唯一匹配的文件或函数片段继续查找。结果有截断或范围不明确时，不强求完整清单。
-- 引用遗漏或重复、检索请求、提案格式或原文匹配有误时，插件可请求一次纠正。Java 静态检查发现新错误或 Python 提案漏掉同包示例所需的导入时也可触发纠正。工具列表修好后才发现参数有误，或参数修好并执行新工具后再次遇到参数错误时，插件可再纠正一次参数。每个任务仍最多请求模型六次。未知工具和越界操作直接拒绝。[查看失败题复测](benchmarks/agent-64-v4/recheck/README.md)。
+- 引用遗漏或重复、检索请求、提案格式或原文匹配有误时，插件先在本地处理符合约定的无歧义字段，再根据具体错误请求纠正。Java 静态检查发现新错误或 Python 提案漏掉同包示例所需的导入时也可触发纠正。每项任务最多两次有依据的模型纠正，包含根据实际编译或测试失败生成的修改。每个任务仍最多请求模型六次。未知工具和越界操作直接拒绝。[查看失败题复测](benchmarks/agent-64-v4/recheck/README.md)。
 - 回答下方点「用量」查看每轮请求、工具耗时、首段延迟、Token 和停止原因。命中率按命中输入占总输入的比例计算。预计节省只计算缓存读取的价差，缺少数据时显示未知。可手动复制 OTLP JSON 追踪记录，不会自动上传。
 - 用量面板会标出本轮实际选择的模型、选择方式、费用来源和缓存命中情况。
 - 费用优先采用 OpenRouter 返回的请求金额，其次按服务目录或内置参考价估算。百炼显示人民币，其他云服务显示美元。缺少必要信息时显示未知。可用「更多 → 自定义模型单价…」覆盖估算单价，全部清空恢复自动计价。
@@ -119,7 +121,7 @@
 
 侧栏显示「上下文已压缩」时，部分细节可能省略。原文保留在本地历史中，摘要只在内存中复用。调大窗口后，原文能放下就直接使用原文。摘要请求会计入用量和轮次，每个任务至多一次，可能产生费用。若单条问题本身过长，插件会提示缩短问题。
 
-每次任务最多 6 轮模型请求，单个提案最多 12 个文件。检索受 IDE 索引和预算限制，引用追踪是候选匹配。助手不会自动运行终端或工程测试。
+每次任务最多 6 轮模型请求，单个提案最多 12 个文件。检索受 IDE 索引和预算限制，引用追踪是候选匹配。问答不执行命令。编辑时可单独授权编译、测试或运行程序，选用临时副本或当前工程。项目设置中的「编辑验证顺序」默认智能选择。
 
 ## GitHub 更新源
 
@@ -170,7 +172,7 @@ https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updat
 ## 隐私与存储
 
 - 应用模型配置并启用补全后，符合条件的项目片段可能自动发往所选服务。聊天发送输入、允许的引用、必要历史，编辑时还会发送目标片段。具体范围和私密文件处理见 [隐私说明](docs/privacy.md)。
-- API Key 交由 IDE PasswordSafe 管理，配置文件仅保存服务、模型和选项。没有独立遥测、代理、终端执行或后台全库上传。
+- API Key 交由 IDE PasswordSafe 管理，配置文件仅保存服务、模型和选项。插件不向开发者上传项目或用量。执行外部命令需要单独授权。临时副本不能限制进程访问网络和其他文件。
 - 会话历史以本地明文 JSON 保存在 IDE system 目录的 `assistant/` 下。即使原始引用未独立保存，回答和提问也可能含代码。可在侧栏删除会话。
 
 ## 构建与验证
@@ -185,7 +187,7 @@ https://github.com/01Steve993/assistant-jetbrains/releases/latest/download/updat
 ./scripts/smoke.sh
 ```
 
-第二条命令重新打包并执行离线测试。第三条需要 python3，默认只用隔离配置启动 PyCharm，用本机回环服务测试同一 ZIP。运行 `UI_SMOKE=1 ./scripts/smoke.sh` 可在隔离图形环境验证原生差异、主题、键盘和结构操作撤销。测试插件仅存在于沙箱，用户安装包中不含测试入口。
+第二条命令重新打包并执行离线测试。第三条需要 python3，默认只用隔离配置启动 PyCharm，用本机回环服务测试同一 ZIP。可用 `CODETWILL_TEST_ZIP` 显式固定用于冒烟和评测的 SDK 单 JAR 安装包。运行 `UI_SMOKE=1 ./scripts/smoke.sh` 可在隔离图形环境验证原生差异、主题、键盘和结构操作撤销。测试插件仅存在于沙箱，用户安装包中不含测试入口。
 
 ### 发布更新
 

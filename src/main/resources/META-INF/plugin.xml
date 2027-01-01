@@ -1,20 +1,22 @@
 <idea-plugin url="https://github.com/01Steve993/assistant-jetbrains">
   <id>dev.luke.assistant</id>
   <name>CodeTwill</name>
-  <version>0.6.0</version>
+  <version>1.0.0</version>
   <vendor email="manmail9930@gmail.com" url="https://github.com/01Steve993/assistant-jetbrains">01Steve993</vendor>
   <idea-version since-build="262" until-build="263.*"/>
   <description><![CDATA[
     <p>CodeTwill is an open-source coding assistant for Java, Kotlin and Python. Its interface is in Simplified Chinese. Choose a model for chat and a separate model for inline completion.</p>
     <ul>
       <li>Ask questions about a project and follow file and line references.</li>
+      <li>Adjust a plan and approve local checks on a temporary copy or after accepting edits. Commands can run project code and affect external resources.</li>
       <li>Review proposed changes across files in a native diff before applying individual hunks or whole files.</li>
       <li>Get inline suggestions with context from nearby code and related declarations.</li>
     </ul>
     <p>Connect to DeepSeek, OpenAI, Alibaba Cloud Model Studio, OpenRouter, a compatible endpoint or Ollama. Bring your own API key or local model. External providers may charge for usage. With your permission, prompts, recent messages, relative paths and relevant project code are sent to the service you select. Automatic completions can send code while you type.</p>
-    <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全和跨文件编辑。自备密钥或使用本地模型，第三方服务可能收费。可按项目禁用或排除文件。</p>
+    <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全和跨文件编辑。编辑时可先在临时副本验证，也可采纳后在当前工程验证。运行命令需授权，项目代码可能访问外部资源。自备密钥或使用本地模型，第三方服务可能收费。可按项目禁用或排除文件。</p>
   ]]></description>
   <change-notes><![CDATA[
+    <p>1.0.0 adds editable plans, explicit command approvals, tests on temporary copies, evidence-based correction and review after verification. Ask and MCP stay read-only. New task details show checks, costs and timing. Inline completion shares equivalent requests and discards stale suggestions.</p>
     <p>0.6.0 adds risk-aware Auto selection within the current service, per-round model and cost details, and evidence-gated recovery.</p>
     <p>0.5.3 supports streaming on the OpenAI Responses API for GPT-5.2/5.4/5.5 Pro and GPT-5.3 Codex, including dated snapshots. Auto skips known specialized endpoints.</p>
     <p>0.5.2 uses the current OpenRouter account catalog, falls back to the full chat catalog if unsupported and displays compact capability icons.</p>

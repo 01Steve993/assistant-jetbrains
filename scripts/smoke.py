@@ -629,7 +629,7 @@ def run(home):
         previous = Path(migration).resolve(strict=True)
         if previous.parent != root.parent or not (previous / "result.txt").read_text().endswith("OK\n"):
             raise ValueError("Use a successful isolated migration profile")
-        for item in ("settings.xml", "history.json", "credential-ids.txt"):
+        for item in ("settings.xml", "history.json", "credential-ids.txt", "policy.xml"):
             shutil.copy(previous / item, root)
     props = [] if migration or os.environ.get("BASIC_ONLY") == "1" else fixture(root, code)
     if not migration and code == "AI" and os.getenv("GRADLE_SMOKE") == "1":
@@ -649,9 +649,11 @@ def run(home):
             rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, cwd=root).returncode
     except subprocess.TimeoutExpired:
         rc = -1
-    if report.exists():
-        print(report.read_text()[:3800], flush=True)
-    if rc or not report.exists() or not report.read_text().endswith("OK\n"):
+    result = report.read_text() if report.exists() else ""
+    failed = rc or not result.endswith("OK\n")
+    if result:
+        print(result[-3800:] if failed else result[:3800], flush=True)
+    if failed:
         print((root / "startup.log").read_text(errors="replace")[-1250:], flush=True)
         return False
     shutil.rmtree(root / "system", ignore_errors=True)

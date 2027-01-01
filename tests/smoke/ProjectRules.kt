@@ -43,8 +43,15 @@ suspend fun ruleAndVersionChecks(files: ProjectFiles, report: File) {
 
     val rules = project.service<ProjectRules>()
     val current = checkNotNull(search.resolve("app/profile.py"))
-    suspend fun ask(prompt: String) = AssistantTask(project, settings().target(true), false)
-        .run(prompt, emptyList(), emptyList(), current, {}, {})
+    // Android Studio and IDEA still have the native fixture open. Keep this document alive as an editor would.
+    report.appendText("Rules fixture initially cached: ${files.canAttach(current)}\n")
+    val openDocument = readAction { checkNotNull(manager.getDocument(current)) }
+    suspend fun ask(prompt: String): TaskResult {
+        check(files.canAttach(current) && readAction { manager.getCachedDocument(current) === openDocument })
+        return AssistantTask(project, settings().target(true), false)
+            .run(prompt, emptyList(), emptyList(), current, {}, {})
+            .also { check("app/profile.py" in it.files) }
+    }
     check(search.resolve("app/AGENTS.md") == null)
     check("AGENTS.md" !in search.execute(ToolCall("search_files", "AGENTS.md")))
     check(ask("Rules disabled").text == "No rules")

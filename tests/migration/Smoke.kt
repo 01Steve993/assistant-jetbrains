@@ -21,6 +21,7 @@ class Smoke : ApplicationStarter {
         val report = Path.of(System.getProperty("sandbox.report"))
         val root = report.parent
         val xml = root.resolve("settings.xml")
+        val policy = root.resolve("policy.xml")
         val journal = root.resolve("history.json")
         val keys = root.resolve("credential-ids.txt")
         try {
@@ -32,12 +33,20 @@ class Smoke : ApplicationStarter {
                 fillTokenLimit = 203, pasteWithStyle = false).withEffort(Effort.MAX)
             val config = service<Settings>()
             check(!config.state.canSendCode())
+            val projectSettings = project.service<ProjectSettings>()
+            val saved = Policy(enabled = false, smart = false, exclusions = "private/**")
             val entries = listOf(false, true).map { edit ->
                 val e = expected.forMode(edit)
                 Conversation("case-$edit", mutableListOf(Exchange("fixture", "answer", e.base, e.model,
-                    listOf("Example.kt"), edit, true, compressed = true)), edit, "fixture")
+                    listOf("Example.kt"), edit, true, compressed = true, metrics = TaskMetrics("ok", Effort.MAX,
+                    1, 100, 20, 0, 0, 0, null, null, null, emptyList()))), edit, "fixture")
             }
+            check(runBlocking { store.load() }.isEmpty())
+            check(projectSettings.state == Policy())
             if (Files.exists(xml)) {
+                projectSettings.loadState(XmlSerializer.deserialize(JDOMUtil.load(policy), Policy::class.java))
+                check(projectSettings.state == saved)
+                checkInput(Files.readString(journal))
                 config.loadState(XmlSerializer.deserialize(JDOMUtil.load(xml), Config::class.java))
                 check(config.state == expected)
                 check(Files.readAllLines(keys) == listOf(config.state.target(true).keyId, config.state.target(false).keyId))
@@ -45,14 +54,21 @@ class Smoke : ApplicationStarter {
                 Files.copy(journal, history)
                 check(runBlocking { store.load() } == entries)
             } else {
+                projectSettings.loadState(saved)
                 config.loadState(expected)
                 Files.write(keys, listOf(expected.target(true).keyId, expected.target(false).keyId))
             }
+            prepare(projectSettings.state, entries, expected)
+            JDOMUtil.write(XmlSerializer.serialize(projectSettings.state), policy)
+            check(XmlSerializer.deserialize(JDOMUtil.load(policy), Policy::class.java) == projectSettings.state)
             JDOMUtil.write(XmlSerializer.serialize(config.state), xml)
             runBlocking { store.save(entries) }
-            check(runBlocking { store.load() } == entries)
+            val restored = runBlocking { store.load() }
+            check(restored == entries && restored.all { it.items.single().summary == null })
+            checkOutput(restored, Files.readString(history))
+            check(listOf(xml, policy, history).none { "private-probe" in Files.readString(it) })
             Files.copy(history, journal, java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-            Files.writeString(report, "PASS isolated XML, credential IDs, mode histories and compression flags\nOK\n")
+            Files.writeString(report, "PASS isolated config + project policy, key IDs, history, metrics and transient summaries, version-specific fields\nOK\n")
             exitProcess(0)
         } catch (failure: Throwable) {
             Files.writeString(report, failure.stackTraceToString())

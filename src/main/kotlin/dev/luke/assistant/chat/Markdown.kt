@@ -19,9 +19,13 @@ sealed interface ReplyBlock {
     data object Divider : ReplyBlock
 }
 
+// SDK 262 can fold a table into the preceding paragraph if the clipboard had no blank line.
+private val adjacentTable = Regex("""\n(?=\|[^\n]+\|[ \t]*\n\|(?=[ \t:]*-)[ \t:|-]+\|[ \t]*(?:\n|$))""")
+
 fun parseReply(body: String, streaming: Boolean = false,
                onTable: ((Int, Int, List<ReplyBlock.TableRow>) -> Unit)? = null): List<ReplyBlock> {
     val source: CharSequence = body.replace("\r\n", "\n")
+    val hasPipeRows = "\n|" in source
     val parser = MarkdownParser(GFMFlavourDescriptor(), cancellationToken = CancellationToken.NonCancellable)
     val tree = parser.buildMarkdownTreeFromString(source)
     val blocks = mutableListOf<ReplyBlock>()
@@ -111,7 +115,18 @@ fun parseReply(body: String, streaming: Boolean = false,
             }
             Block.CODE_BLOCK -> blocks += ReplyBlock.Code("", n.raw().trimIndent())
             Token.HORIZONTAL_RULE -> blocks += ReplyBlock.Divider
-            Block.PARAGRAPH -> prose(n, 0, quote, marker, depth)
+            Block.PARAGRAPH -> {
+                var from = n.startOffset
+                if (hasPipeRows && n.parent === tree) {
+                    for (separator in adjacentTable.findAll(n.raw())) {
+                        val end = n.startOffset + separator.range.first
+                        visit(parser.buildMarkdownTreeFromString(source.subSequence(from, end), from))
+                        from = end + 1
+                    }
+                }
+                if (from == n.startOffset) prose(n, 0, quote, marker, depth)
+                else visit(parser.buildMarkdownTreeFromString(source.subSequence(from, n.endOffset), from))
+            }
             Block.ATX_1, Block.ATX_2, Block.ATX_3, Block.ATX_4, Block.ATX_5, Block.ATX_6,
             Block.SETEXT_1, Block.SETEXT_2 -> {
                 val content = n.children.find { it.type == Token.ATX_CONTENT || it.type == Token.SETEXT_CONTENT } ?: return
