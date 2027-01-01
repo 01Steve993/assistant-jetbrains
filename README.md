@@ -6,6 +6,8 @@
 
 **1.0.0 本地候选版** 可以按需规划、在临时副本中运行测试，或在采纳后验证当前工程。打开「编辑」描述需求，核对计划和命令，再审阅原生 Diff。问答仍只读。详见[运行与审阅说明](docs/verification-1.0.md)和[验收记录](benchmarks/release-1.0/README.md)。本地候选版与商店、GitHub 已发布的版本分开。
 
+[OpenRouter 实测](benchmarks/release-1.0/results.md)中，新版两个模式均通过 64 项回归。72 项独立任务各做三次，固定 Kimi 稳定通过 60 项，自动模式稳定通过 39 项。整版未达到预设放行要求。需要精确推演代码或定位引用时，建议优先手选固定模型。
+
 支持百炼（北京）和 OpenRouter、自动计价、问答和编辑单独选模型，以及可选的[只读 MCP 服务](docs/mcp.md)。[回归集](docs/evaluation.md)覆盖 36 道基础题、12 道可执行工程题和 16 道上下文题，另有 [72 项独立任务](benchmarks/release-1.0/cases.md)用于对照验收。
 
 支持 IntelliJ Platform 262、263。Android Studio、IntelliJ IDEA 和 PyCharm 已通过 Plugin Verifier 二进制兼容性检查。项目独立开发，未获 JetBrains 或任何模型厂商官方背书。[1.0.0 本机验证](benchmarks/release-1.0/offline.md) · [0.4.2 签名验证](docs/verification.md) · [隐私说明](docs/privacy.md)

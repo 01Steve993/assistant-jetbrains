@@ -1,0 +1,1320 @@
+{
+  "artifacts": {
+    "new": {
+      "calibrated": false,
+      "pluginSha256": "f375b9824676f5762b6691437e7bdede5d4306d71e09de60a103ef13674cae53",
+      "routingPolicy": "5a361a2dc18990c7cc54c485c954b0df1b18b656f37246ab91d12e9912413204",
+      "version": "1.0.0",
+      "zipSha256": "0d66e7fb741a3d3457c4d36c9747d050cbc5e0270e641d1d876391d9c32553ba"
+    },
+    "old": {
+      "calibrated": false,
+      "pluginSha256": "e6b696ae2f65680f78361fd1c13116c27bc942f47bdfed36b5e8d1e341d9532a",
+      "routingPolicy": "5a361a2dc18990c7cc54c485c954b0df1b18b656f37246ab91d12e9912413204",
+      "version": "0.6.0",
+      "zipSha256": "cf59a9549995da82f2cbc28a623ccc682bbbc86cef70927f20a8ed442dd55504"
+    }
+  },
+  "blocks": [
+    {
+      "build": "old",
+      "split": null,
+      "suite": "standard",
+      "tasks": 36,
+      "trial": 1
+    },
+    {
+      "build": "new",
+      "split": null,
+      "suite": "standard",
+      "tasks": 36,
+      "trial": 1
+    },
+    {
+      "build": "new",
+      "split": null,
+      "suite": "engineering",
+      "tasks": 12,
+      "trial": 1
+    },
+    {
+      "build": "old",
+      "split": null,
+      "suite": "engineering",
+      "tasks": 12,
+      "trial": 1
+    },
+    {
+      "build": "old",
+      "split": null,
+      "suite": "context",
+      "tasks": 16,
+      "trial": 1
+    },
+    {
+      "build": "new",
+      "split": null,
+      "suite": "context",
+      "tasks": 16,
+      "trial": 1
+    },
+    {
+      "build": "new",
+      "split": "release",
+      "suite": "routing",
+      "tasks": 72,
+      "trial": 1
+    },
+    {
+      "build": "old",
+      "split": "release",
+      "suite": "routing",
+      "tasks": 72,
+      "trial": 1
+    },
+    {
+      "build": "old",
+      "split": "release",
+      "suite": "routing",
+      "tasks": 72,
+      "trial": 2
+    },
+    {
+      "build": "new",
+      "split": "release",
+      "suite": "routing",
+      "tasks": 72,
+      "trial": 2
+    },
+    {
+      "build": "new",
+      "split": "release",
+      "suite": "routing",
+      "tasks": 72,
+      "trial": 3
+    },
+    {
+      "build": "old",
+      "split": "release",
+      "suite": "routing",
+      "tasks": 72,
+      "trial": 3
+    }
+  ],
+  "budgetUSD": "4",
+  "campaign": "official-v1",
+  "candidates": {
+    "base": "https://openrouter.ai/api/v1",
+    "catalog": [
+      {
+        "context": 1048576,
+        "efforts": [
+          "HIGH",
+          "LOW",
+          "MAX",
+          "MEDIUM",
+          "XHIGH"
+        ],
+        "id": "moonshotai/kimi-k3.2-flash",
+        "inputs": [
+          "image",
+          "text",
+          "video"
+        ],
+        "outputLimit": 943718,
+        "parameters": [
+          "frequency_penalty",
+          "include_reasoning",
+          "logit_bias",
+          "logprobs",
+          "max_tokens",
+          "parallel_tool_calls",
+          "presence_penalty",
+          "reasoning",
+          "reasoning_effort",
+          "repetition_penalty",
+          "response_format",
+          "stop",
+          "structured_outputs",
+          "temperature",
+          "tool_choice",
+          "tools",
+          "top_k",
+          "top_logprobs",
+          "top_p"
+        ],
+        "rates": {
+          "cachedInput": 0.006,
+          "input": 0.3,
+          "output": 1.2
+        }
+      },
+      {
+        "context": 1048576,
+        "efforts": [
+          "HIGH",
+          "LOW",
+          "MAX"
+        ],
+        "id": "z-ai/glm-5.4",
+        "inputs": [
+          "image",
+          "text",
+          "video"
+        ],
+        "outputLimit": 943718,
+        "parameters": [
+          "frequency_penalty",
+          "include_reasoning",
+          "logit_bias",
+          "logprobs",
+          "max_tokens",
+          "min_p",
+          "parallel_tool_calls",
+          "presence_penalty",
+          "reasoning",
+          "reasoning_effort",
+          "repetition_penalty",
+          "response_format",
+          "seed",
+          "stop",
+          "strict_tool_schemas",
+          "structured_outputs",
+          "temperature",
+          "tool_choice",
+          "tools",
+          "top_k",
+          "top_logprobs",
+          "top_p"
+        ],
+        "rates": {
+          "cachedInput": 0.165,
+          "input": 0.89,
+          "output": 2
+        }
+      },
+      {
+        "context": 1048576,
+        "efforts": [
+          "HIGH",
+          "LOW",
+          "MAX",
+          "NONE"
+        ],
+        "id": "deepseek/deepseek-v4.1-flash-1214",
+        "inputs": [
+          "image",
+          "text"
+        ],
+        "outputLimit": 393216,
+        "parameters": [
+          "frequency_penalty",
+          "include_reasoning",
+          "logit_bias",
+          "logprobs",
+          "max_completion_tokens",
+          "max_tokens",
+          "min_p",
+          "parallel_tool_calls",
+          "presence_penalty",
+          "reasoning",
+          "reasoning_effort",
+          "repetition_penalty",
+          "response_format",
+          "seed",
+          "stop",
+          "strict_tool_schemas",
+          "structured_outputs",
+          "temperature",
+          "tool_choice",
+          "tools",
+          "top_k",
+          "top_logprobs",
+          "top_p"
+        ],
+        "rates": {
+          "cachedInput": 0.0006,
+          "input": 0.03,
+          "output": 0.12
+        }
+      }
+    ]
+  },
+  "environment": {
+    "ide": "PY-263.9005.85",
+    "machine": "arm64",
+    "os": "Darwin",
+    "osVersion": "27.2.0",
+    "product": "ebc691b0eaa3af9e2a73550c554c015d1e3e4c2e3fb6415badca873534b8dd61",
+    "python": "3.9.6",
+    "runtime": "81da349dffc814769897682925276191d2905771d9ace3732c30c06fce11961e"
+  },
+  "maxRequests": 6720,
+  "maxRounds": 6,
+  "mode": "live",
+  "parallel": 4,
+  "preparedAt": "2027-01-01T15:22:29+00:00",
+  "tasks": {
+    "context": [
+      {
+        "digest": "85433d4a7b1b7c63aac87903a4511d58519e5c9eeccd8f8b47f64d5d001639b8",
+        "group": "retrieval",
+        "id": "dense-freight"
+      },
+      {
+        "digest": "d880928c65ad7a8cca2429c8edcb89b57145f106276fd55d202d42a0d093e532",
+        "group": "retrieval",
+        "id": "docstring-audit"
+      },
+      {
+        "digest": "e3660ed41d8b076790040b410ddf723fc746ebe6030fc68f82fa402a2334a754",
+        "group": "retrieval",
+        "id": "recursive-queue"
+      },
+      {
+        "digest": "cbf7ee9ce4b4a97bd559be441f42f6269a9c03e67e41f60338a22a4c6f9346cc",
+        "group": "retrieval",
+        "id": "long-port"
+      },
+      {
+        "digest": "b56f890d0f03bc6bfa77acb653f9dfdec69185a2385f28d79e386deb96257122",
+        "group": "retrieval",
+        "id": "alias-address"
+      },
+      {
+        "digest": "0d02135de97a1dd7953a59ed2ce557d4f9477b7da0b3a5739a3775f29f459ea4",
+        "group": "retrieval",
+        "id": "alias-badge"
+      },
+      {
+        "digest": "44334e4a39b3f0e5df9f371a419aba06c25077af2c9ec9330066ef851e8b0e94",
+        "group": "retrieval",
+        "id": "quota-overloads"
+      },
+      {
+        "digest": "a2c37b6ebfc95c21491b8ae2730960d11f3f3261bc7eaa3559bf33bdecade319",
+        "group": "retrieval",
+        "id": "same-basename"
+      },
+      {
+        "digest": "53a7d4be195f69a49753343f9daab7675b3f741f7b3d6185901fd4d22e3ee323",
+        "group": "style",
+        "id": "java-clean"
+      },
+      {
+        "digest": "445065263f24887caec5a7c05ec6beb55e0b134724d84011ce234f0ff5ffc60b",
+        "group": "style",
+        "id": "java-format"
+      },
+      {
+        "digest": "3da2e98cb4e47bdf591f1946b33a5bd63bd7d3798822df4c5646d5f50f15209d",
+        "group": "style",
+        "id": "java-time"
+      },
+      {
+        "digest": "e802a7b783fdf8b978d4bfba071156de263736a84169e616302b317ab51016ca",
+        "group": "style",
+        "id": "py-slug"
+      },
+      {
+        "digest": "6e74b54c3b12bd6af79808fdb9213e59204c48090e95e8860c4e3a6fd2ebe57d",
+        "group": "style",
+        "id": "py-totals"
+      },
+      {
+        "digest": "ffab5c747c8f31305439941ad8b13c484f2b1bc5e8e987cd274997511f656375",
+        "group": "style",
+        "id": "py-first"
+      },
+      {
+        "digest": "a7ec40bac931b38e325306e486f89b552ccbef32979912855906384196180ef2",
+        "group": "style",
+        "id": "kt-fallback"
+      },
+      {
+        "digest": "e35664c51b85e5ee8dd49715454ae7796cc5f6b00b8e983ddee58e2ffec2f12d",
+        "group": "style",
+        "id": "kt-pipeline"
+      }
+    ],
+    "engineering": [
+      {
+        "digest": "21248a35dbaa78ad97a701634234432f90555fbfddb40e2c519262419606e1e9",
+        "group": "logic",
+        "id": "billing-anchor"
+      },
+      {
+        "digest": "0d24cf9f126baf352ecf47b828e69821d1b11e487cce8f4d558b783d769e7932",
+        "group": "logic",
+        "id": "atomic-stock"
+      },
+      {
+        "digest": "9d56638217c4997196cfa496067c4cd3ca4ab3dbf8cf25dfe541799cff9e6b82",
+        "group": "logic",
+        "id": "cent-allocation"
+      },
+      {
+        "digest": "f6d360b58ca2fb16d722d68d5535889f84616fab0e31cf53581922099b0a539f",
+        "group": "logic",
+        "id": "stable-cursor"
+      },
+      {
+        "digest": "56f4f9960ea0785d8ba7b3f99f74d04b4099023c9c6b809c8126daea28bdaa7d",
+        "group": "logic",
+        "id": "saturating-delay"
+      },
+      {
+        "digest": "5d19ee9e7927f3cf5121fb01cb39b3f06551453f8e94a142f7b278a85d59852d",
+        "group": "logic",
+        "id": "journal-reversal"
+      },
+      {
+        "digest": "6d5ad5c409ecd6affb864793169777e2a82950fb6f2e55399f7b470d7217b1fa",
+        "group": "refactor",
+        "id": "freight-migration"
+      },
+      {
+        "digest": "11cb75da1c5f3faefbf2659b48c82b2df9020d319e131037ddfe3959c386874a",
+        "group": "refactor",
+        "id": "tenant-key"
+      },
+      {
+        "digest": "19f9e603c98cc5168f2deef7f24082d7311e48909b7761d6940127b872bb6a11",
+        "group": "refactor",
+        "id": "business-day"
+      },
+      {
+        "digest": "64b3a71d8b1fed2044a48ebdbd9ba468382cd597c07ce84c763ed62fc1f07773",
+        "group": "refactor",
+        "id": "safety-stock"
+      },
+      {
+        "digest": "930144419fdbb93d2b66d202670edecfeec735725d57bfb01281bd9bb865b2be",
+        "group": "context",
+        "id": "lane-fee"
+      },
+      {
+        "digest": "ccb611ef59f22446f9e90d709c19bc05750ea903d08dff348c1b16d4442b4d39",
+        "group": "context",
+        "id": "lane-eta"
+      }
+    ],
+    "release": [
+      {
+        "digest": "9295d440a8b87cbfc19480ab6c2790fd4f8921038d9079dd80d3e0c909702681",
+        "group": "fix",
+        "id": "py-columns",
+        "language": "python",
+        "origin": "https://github.com/pytest-dev/pytest/pull/14125",
+        "risk": "ordinary",
+        "rootCause": "参数表末尾分隔符误生成空参数"
+      },
+      {
+        "digest": "b8e455e292a59cb2822844fb3e42188ee038dfb1239bb022aacda83202e8df1f",
+        "group": "fix",
+        "id": "py-sniff-record",
+        "language": "python",
+        "origin": "https://github.com/python/cpython/pull/154867",
+        "risk": "high",
+        "rootCause": "探测分隔符时混入引号内的噪声"
+      },
+      {
+        "digest": "89fff8388cbbb49d4ad9d0d563068635fa7dd24b5ec8140ddb0bac56d3d203ad",
+        "group": "fix",
+        "id": "py-duration",
+        "language": "python",
+        "origin": "https://github.com/python/cpython/pull/160807",
+        "risk": "high",
+        "rootCause": "大时间量与微秒尾数混合产生浮点舍入"
+      },
+      {
+        "digest": "45b19440e89994547c54ee3ec088edc9076c44e75061178ab6b4239ebc048199",
+        "group": "fix",
+        "id": "py-caption-wrap",
+        "language": "python",
+        "origin": "https://github.com/python/cpython/pull/139070",
+        "risk": "ordinary",
+        "rootCause": "长词换行时多余空白残留在行尾"
+      },
+      {
+        "digest": "6a63fb9f9c3d35611923d48101dd0dc02f017b9947ec9d3b6f44fbfe00fd94bf",
+        "group": "recovery",
+        "id": "py-platform-gap",
+        "language": "python",
+        "origin": "https://github.com/pypa/packaging/pull/1647",
+        "risk": "ordinary",
+        "rootCause": "平台版本断代时枚举了未发布的标签"
+      },
+      {
+        "digest": "465d91ae3e6019b3be7eb49883b43c46cc9c8267de17053a08627bed9d8a559f",
+        "group": "recovery",
+        "id": "py-preview-set",
+        "language": "python",
+        "origin": "https://github.com/pypa/packaging/pull/1306",
+        "risk": "high",
+        "rootCause": "不同预发布策略的集合不能直接求差"
+      },
+      {
+        "digest": "d7fa54f89cb67de9f5bec40e65e8f0597608d5d80629b2c78f669eced5edb00c",
+        "group": "recovery",
+        "id": "py-fixture-graph",
+        "language": "python",
+        "origin": "https://github.com/pytest-dev/pytest/pull/14369",
+        "risk": "high",
+        "rootCause": "覆盖配置丢失传递依赖和共享节点顺序"
+      },
+      {
+        "digest": "602faab053741e6e9cc1003d50f1c394b9ca6ccb285fbcce38e5d22bc83105fb",
+        "group": "recovery",
+        "id": "py-expiry",
+        "language": "python",
+        "origin": "https://github.com/psf/requests/pull/1290",
+        "risk": "ordinary",
+        "rootCause": "缓存失效通知没有按完整作用域淘汰旧值"
+      },
+      {
+        "digest": "301ff8377647df2042f0a947df6a7870fc8f49348ebcd389587e96cb94a82395",
+        "group": "fix",
+        "id": "kt-dsl-escape",
+        "language": "kotlin",
+        "origin": "https://github.com/Kotlin/kotlinx-datetime/pull/664",
+        "risk": "high",
+        "rootCause": "模板 DSL 中嵌套转义破坏源字符串"
+      },
+      {
+        "digest": "eee682653a5c78ae0266d0c1c2d37cd1622130123f43bba0a0fc1e515b95c98c",
+        "group": "fix",
+        "id": "kt-peek-loop",
+        "language": "kotlin",
+        "origin": "https://github.com/Kotlin/kotlinx.serialization/pull/2268",
+        "risk": "high",
+        "rootCause": "多次探测迭代器意外跳过记录"
+      },
+      {
+        "digest": "34173e47792a0ce6cd3cbeeb686e34e8a7644012126e89914315c872d8b1fd69",
+        "group": "fix",
+        "id": "kt-wire-headers",
+        "language": "kotlin",
+        "origin": "https://github.com/ktorio/ktor/pull/5113",
+        "risk": "ordinary",
+        "rootCause": "多值请求头被单值映射覆盖"
+      },
+      {
+        "digest": "eb1196be75f220af8a1c22e71bef56baf3c45dc06a158dad977fbab377c9bf63",
+        "group": "fix",
+        "id": "kt-negative-tag",
+        "language": "kotlin",
+        "origin": "https://github.com/Kotlin/kotlinx.serialization/pull/2400",
+        "risk": "ordinary",
+        "rootCause": "负枚举码被当作数组位置"
+      },
+      {
+        "digest": "68090819139807cf8feb3797cf1f160688c8c23cec74378c8727d6309b863b07",
+        "group": "recovery",
+        "id": "kt-ordered-prune",
+        "language": "kotlin",
+        "origin": "https://github.com/Kotlin/kotlinx.collections.immutable/pull/251",
+        "risk": "ordinary",
+        "rootCause": "批量剔除后有序集合遍历顺序变化"
+      },
+      {
+        "digest": "dc9fc978013e817574488f370b4b636c0f722f5dd0c332e6b6da57bc19a38a0a",
+        "group": "recovery",
+        "id": "kt-null-override",
+        "language": "kotlin",
+        "origin": "https://github.com/Kotlin/kotlinx.serialization/pull/2456",
+        "risk": "high",
+        "rootCause": "显式 null 误触发权限默认配额"
+      },
+      {
+        "digest": "5d5753c759d08c4d5e0e45b392df8774f3fe3091fceb626530f8e1c00b660642",
+        "group": "recovery",
+        "id": "kt-period-sign",
+        "language": "kotlin",
+        "origin": "https://github.com/Kotlin/kotlinx-datetime/pull/534",
+        "risk": "high",
+        "rootCause": "全局负号漏乘日期的部分分量"
+      },
+      {
+        "digest": "ccd40bee6945e4227dd97d561a712711149dbcf4a6365c07a053c98ea14f84ca",
+        "group": "recovery",
+        "id": "kt-url-empty-parts",
+        "language": "kotlin",
+        "origin": "https://github.com/ktorio/ktor/pull/4426",
+        "risk": "ordinary",
+        "rootCause": "对象存储路径中的空分段被丢弃"
+      },
+      {
+        "digest": "91872cf50f035bd149b42dba75d8faff49a013bf2727682c3ba08d45ae75ec9a",
+        "group": "fix",
+        "id": "java-wide-decimal",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-lang/pull/1729",
+        "risk": "ordinary",
+        "rootCause": "按 UTF-16 码元判断遗漏增补平面数字"
+      },
+      {
+        "digest": "70bb266ca44796ab5989fac74bff83eb76b3f8e4c6510a512c916024de829179",
+        "group": "fix",
+        "id": "java-range-clamp",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-lang/pull/1699",
+        "risk": "high",
+        "rootCause": "截取终点饱和计算前加法溢出"
+      },
+      {
+        "digest": "68c198f81f3cd7fc6b2f0b213c389631461233a8b08009b01e8fd2c83c74784a",
+        "group": "fix",
+        "id": "java-union-flag",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-collections/pull/726",
+        "risk": "ordinary",
+        "rootCause": "批量并入集合返回最后一项的变更标志"
+      },
+      {
+        "digest": "fa6ad6732f6e9768a5b2ce4503896d30faca009cc5a10f8c9675f2811bbbcad8",
+        "group": "fix",
+        "id": "java-mark-bounds",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-io/pull/965",
+        "risk": "high",
+        "rootCause": "重置读取流时计数器没有回到书签"
+      },
+      {
+        "digest": "bb2cedaf1994541b26a2e4cdabf08102980179537c68563dde499dcbfe2ca3cd",
+        "group": "recovery",
+        "id": "java-utf-offset",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-csv/pull/613",
+        "risk": "high",
+        "rootCause": "多字节分隔符造成下列起点偏移"
+      },
+      {
+        "digest": "48f7647b8d2b9b0a58adc7076753871367ef80ff56c106d04e22e1c6938086eb",
+        "group": "recovery",
+        "id": "java-centered-pairs",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-math/pull/372",
+        "risk": "high",
+        "rootCause": "大基值样本均值出现溢出和提前取整"
+      },
+      {
+        "digest": "b3d7f8500bad256e363e8309b5e6a9dc42aaa600d625ec225f9b38efcca03880",
+        "group": "recovery",
+        "id": "java-word-boundary",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-text/pull/754",
+        "risk": "ordinary",
+        "rootCause": "段落换行未被识别为分词边界"
+      },
+      {
+        "digest": "a8b73a36153f23b48fb2330f9902ca8700ce1160b0f24ca8f50dfa06a687e215",
+        "group": "recovery",
+        "id": "java-suppressed",
+        "language": "java",
+        "origin": "https://github.com/apache/commons-io/pull/949",
+        "risk": "ordinary",
+        "rootCause": "资源关闭异常覆盖原始失败"
+      },
+      {
+        "digest": "6bdec8c43cb9b533a4792c48afc8087cc1aa35fc60924113fac848cf9bf98697",
+        "group": "qa",
+        "id": "py-folded-keys",
+        "language": "python",
+        "origin": "collections.Counter",
+        "risk": "ordinary",
+        "rootCause": "多重集合一元正号删除非正值并保持首次出现次序"
+      },
+      {
+        "digest": "d7f570d9a155d06f9c8b768ad101450526404c67918eb1b21c37e80c125a3bf6",
+        "group": "qa",
+        "id": "py-queue-capacity",
+        "language": "python",
+        "origin": "collections.deque",
+        "risk": "ordinary",
+        "rootCause": "定长双端队列头插入后旋转"
+      },
+      {
+        "digest": "5218eff723c3565905af4962abfe5da4b841bc858369ae9ef38fa7ade04added",
+        "group": "qa",
+        "id": "py-cursor-groups",
+        "language": "python",
+        "origin": "itertools.groupby",
+        "risk": "high",
+        "rootCause": "分组消费共享游标使结算批次提前耗尽"
+      },
+      {
+        "digest": "4e826ac7b9f9506f03d9e7ad95e73ab27e0f8bc27f8672cde624632be94904ff",
+        "group": "qa",
+        "id": "py-nested-views",
+        "language": "python",
+        "origin": "collections.ChainMap",
+        "risk": "high",
+        "rootCause": "分层账本映射读穿透与局部写入"
+      },
+      {
+        "digest": "37d35508bbd7f7c716b44c4e6d536bc55318caec04946e7f69e3f1755a4b31f2",
+        "group": "qa",
+        "id": "kt-overlap-tail",
+        "language": "kotlin",
+        "origin": "kotlin.text.windowed",
+        "risk": "ordinary",
+        "rootCause": "有交叠的末尾短窗口仍被输出"
+      },
+      {
+        "digest": "ca132caeefb2283c21b7c3ff7621cca2dc7c275cebea3b9d6dc47035df0c0b82",
+        "group": "qa",
+        "id": "kt-builder-alias",
+        "language": "kotlin",
+        "origin": "kotlin.also",
+        "risk": "ordinary",
+        "rootCause": "可变构造器别名原地反转与字符串快照不同步"
+      },
+      {
+        "digest": "28312521b75e81e0a20ff3e62c983f5122f396581914a655483b298e5d6e42c9",
+        "group": "qa",
+        "id": "kt-strict-pass",
+        "language": "kotlin",
+        "origin": "kotlin.sequences.takeWhile",
+        "risk": "high",
+        "rootCause": "审计序列提前短路仍消费第一条界外记录"
+      },
+      {
+        "digest": "372f9a5d9415791b381d459070c905919d63027c0f66d07bc8be62b19952435c",
+        "group": "qa",
+        "id": "kt-merge-collision",
+        "language": "kotlin",
+        "origin": "kotlin.collections.associate",
+        "risk": "high",
+        "rootCause": "身份规范化后键冲突覆盖值但未改变顺序"
+      },
+      {
+        "digest": "3d89ad5835028f5306d15ac12ede1feb41aa15362a81f23893cddbaba0def62e",
+        "group": "qa",
+        "id": "java-boxed-remove",
+        "language": "java",
+        "origin": "java.util.ArrayList.remove",
+        "risk": "ordinary",
+        "rootCause": "装箱重载按值删除再按索引删除"
+      },
+      {
+        "digest": "df2096a357043bb75a1a40b8697ce98025aa993e61baac5ac1ab2e0ca48160b6",
+        "group": "qa",
+        "id": "java-duration-parts",
+        "language": "java",
+        "origin": "java.time.Duration",
+        "risk": "ordinary",
+        "rootCause": "负毫秒时间被规范到前一整秒"
+      },
+      {
+        "digest": "bf5a64173799e7e1cb61539ef6c73f3392f894f6e49222dbfb045635bba69370",
+        "group": "qa",
+        "id": "java-alias-write",
+        "language": "java",
+        "origin": "java.util.List.subList",
+        "risk": "high",
+        "rootCause": "修改脱敏清单视图同步改变原始记录"
+      },
+      {
+        "digest": "63fa7c980a624b7496852e305060522e4541c4efb22edb548ff1cdb4d437c6eb",
+        "group": "qa",
+        "id": "java-quota-merge",
+        "language": "java",
+        "origin": "java.util.Map.merge",
+        "risk": "high",
+        "rootCause": "配额合并返回空值导致重新创建条目"
+      },
+      {
+        "digest": "bfd12ead8eab7179e0fe66032dee8a8bdb86dccf51f70bcabc2b09ae682bf14c",
+        "group": "retrieval",
+        "id": "py-decorated-jobs",
+        "language": "python",
+        "origin": "decorator factory",
+        "risk": "ordinary",
+        "rootCause": "请查找注册任务的装饰器使用点"
+      },
+      {
+        "digest": "2cb313c39d6c332e4649717677bf0cc06cb23b3b2577a16dc4308b0ff9f513ee",
+        "group": "retrieval",
+        "id": "py-resource-scope",
+        "language": "python",
+        "origin": "context manager",
+        "risk": "high",
+        "rootCause": "检查共享写入锁的作用范围"
+      },
+      {
+        "digest": "65c439d3588e7fbde953aedfd0cf88d9ce2ef0a96596fb97b94ee4df10ee61fe",
+        "group": "retrieval",
+        "id": "py-computed-key",
+        "language": "python",
+        "origin": "formatted expression",
+        "risk": "high",
+        "rootCause": "核对租户命名空间拼接风险"
+      },
+      {
+        "digest": "a52ed9059a7ea7c74898146dc68327369bfde9377e75cea8aaf38573c7600476",
+        "group": "retrieval",
+        "id": "py-yield-chain",
+        "language": "python",
+        "origin": "generator delegation",
+        "risk": "ordinary",
+        "rootCause": "确认哪些适配层会实际展开分页"
+      },
+      {
+        "digest": "b0c261fed829360c4bebb1cfc559bffbcb727e149c59b13bab4f703bd36b179c",
+        "group": "retrieval",
+        "id": "kt-receiver-clash",
+        "language": "kotlin",
+        "origin": "Kotlin member dispatch",
+        "risk": "high",
+        "rootCause": "检查持久化频道的扩展函数接收者"
+      },
+      {
+        "digest": "8085b9daf3cb21fe5ea39b45ec0ae8218be74b34d847229c88499f0beb3e7031",
+        "group": "retrieval",
+        "id": "kt-annotation-value",
+        "language": "kotlin",
+        "origin": "Kotlin named argument",
+        "risk": "ordinary",
+        "rootCause": "确认标签分组被用于哪些集合操作"
+      },
+      {
+        "digest": "3acdd367db62a4264b4f73f3c42d5986b88977541f1242fc72d5073d37d82b30",
+        "group": "retrieval",
+        "id": "kt-token-fallback",
+        "language": "kotlin",
+        "origin": "Kotlin companion and local shadow",
+        "risk": "high",
+        "rootCause": "梳理写权限票据缺省值和刷新点"
+      },
+      {
+        "digest": "e26a1806fab8ad9dcac9d34f2dbf4dde2b375729ecec3eec200954b799ca5c43",
+        "group": "retrieval",
+        "id": "kt-lazy-description",
+        "language": "kotlin",
+        "origin": "Kotlin lazy and template",
+        "risk": "ordinary",
+        "rootCause": "检查延迟构造的标题文案"
+      },
+      {
+        "digest": "b8c6c5f76d6be80a8aa301508976daefb2b55d5ff3c2ea1d76b961fc3f7cacae",
+        "group": "retrieval",
+        "id": "java-handler-catch",
+        "language": "java",
+        "origin": "Java multi catch",
+        "risk": "ordinary",
+        "rootCause": "找出被拒记录的处理位置"
+      },
+      {
+        "digest": "a3a65fff452271633d561eee1370ce785390d16f99c715e52733d52e174143d9",
+        "group": "retrieval",
+        "id": "java-nested-codec",
+        "language": "java",
+        "origin": "Java nested class import",
+        "risk": "high",
+        "rootCause": "核验用户唯一标识的规范化边界"
+      },
+      {
+        "digest": "b1928738c74e74f1ad8536a97286c134bc56735011e9889fb64246f151153309",
+        "group": "retrieval",
+        "id": "java-future-copy",
+        "language": "java",
+        "origin": "Java executor callbacks",
+        "risk": "high",
+        "rootCause": "查明归档写入的异步入口"
+      },
+      {
+        "digest": "d918ab0e93c31758693ef6a881d43303a9dd3fac360297e8df5adc1b815e1959",
+        "group": "retrieval",
+        "id": "java-branch-fallback",
+        "language": "java",
+        "origin": "Java switch expressions",
+        "risk": "ordinary",
+        "rootCause": "请查清主题值转换发生在哪些分支"
+      },
+      {
+        "digest": "95d316557a2bab60be353ef44b989152e03d3b312aaf2fde19c498254166a3a9",
+        "group": "style",
+        "id": "py-equal-keys",
+        "language": "python",
+        "origin": "package convention · key_span",
+        "risk": "ordinary",
+        "rootCause": "有序重复项计数使用同包标准库二分边界"
+      },
+      {
+        "digest": "5f3a442d9a08c9084f8785ca51e7030d8c353ccb79fd4a5fd3d75c6f937f1429",
+        "group": "style",
+        "id": "py-cheap-slots",
+        "language": "python",
+        "origin": "package convention · premium_slots",
+        "risk": "ordinary",
+        "rootCause": "最便宜的记录按成本稳定取前几项"
+      },
+      {
+        "digest": "405bdf84194cd53d8ac0a0a7031fe2d1df7e45ee0783f98974c5c0fd60ebca29",
+        "group": "style",
+        "id": "py-money-round",
+        "language": "python",
+        "origin": "package convention · hold_parts",
+        "risk": "high",
+        "rootCause": "退款要求保留十进制量化与明确半分舍入"
+      },
+      {
+        "digest": "81a35976591762880e9b22c71ecdac0060956b69a8fb12c81b00177c18cb2054",
+        "group": "style",
+        "id": "py-guard-index",
+        "language": "python",
+        "origin": "package convention · first_granted",
+        "risk": "high",
+        "rootCause": "首个未经授权位置采用短路生成器索引"
+      },
+      {
+        "digest": "f5ad5e1ab34c252b1aca51c75a1cfc32bdd6a082052fbed7f8039ac55cde2872",
+        "group": "style",
+        "id": "kt-grouped-letters",
+        "language": "kotlin",
+        "origin": "package convention · trailingCounts",
+        "risk": "ordinary",
+        "rootCause": "同包标签统计使用惰性分组与计数"
+      },
+      {
+        "digest": "cc7cd6a0a75a4df263f559693f05b3324046f26ec5662ea3c4ad2fc1a0e4a4bc",
+        "group": "style",
+        "id": "kt-error-spans",
+        "language": "kotlin",
+        "origin": "package convention · notices",
+        "risk": "ordinary",
+        "rootCause": "错误码集合沿用正则匹配序列连接"
+      },
+      {
+        "digest": "0dff8bf5909f246521d03f368c81e8675deaf68cadda9b4f127ed38fa2cbd1d2",
+        "group": "style",
+        "id": "kt-bucket-load",
+        "language": "kotlin",
+        "origin": "package convention · chargeTroughs",
+        "risk": "high",
+        "rootCause": "峰值余额必须包含入账前的零基线"
+      },
+      {
+        "digest": "d571b0ae4e8fad5c74a4d6bfb89d6b43d374e8827a240de7789cb4461adec71b",
+        "group": "style",
+        "id": "kt-base-grants",
+        "language": "kotlin",
+        "origin": "package convention · revokedGrants",
+        "risk": "high",
+        "rootCause": "授权键的插入去重使用同包的列表构建器"
+      },
+      {
+        "digest": "111203d2d8a6a27f2f7fbf1f8cdd9b2c85967759b7bf991d65aec22c6c3994d0",
+        "group": "style",
+        "id": "java-partial-future",
+        "language": "java",
+        "origin": "package convention · firstLetter",
+        "risk": "ordinary",
+        "rootCause": "尾字母回退使用可选链的缺省值"
+      },
+      {
+        "digest": "cb07a0421a82932d868df09078350fde53a51823ed440851beb03dd64f1a49c7",
+        "group": "style",
+        "id": "java-nested-join",
+        "language": "java",
+        "origin": "package convention · queryGroup",
+        "risk": "ordinary",
+        "rootCause": "路径成组输出沿用内置连接器的首尾包围符"
+      },
+      {
+        "digest": "1a050d0c845a38f03c020b6693eb1f3f440100aa6b02bbc9a18fa8c433fc9812",
+        "group": "style",
+        "id": "java-stock-snapshot",
+        "language": "java",
+        "origin": "package convention · occupiedSeats",
+        "risk": "high",
+        "rootCause": "可售库存要求只统计指定窗口内的位图快照"
+      },
+      {
+        "digest": "43013afe4f64b2807e3ede565705b04463b43b3076a7360bb12d9818146d5f1d",
+        "group": "style",
+        "id": "java-masked-bits",
+        "language": "java",
+        "origin": "package convention · canPreview",
+        "risk": "high",
+        "rootCause": "恢复权限的全位校验需保留同包中间变量"
+      },
+      {
+        "digest": "d297f6ebf6dbefc86193e1f86ae34e444ffc3a28a7258ffd8d868aed3f134755",
+        "group": "refactor",
+        "id": "py-named-increment",
+        "language": "python",
+        "origin": "API contract · named-increment",
+        "risk": "high",
+        "rootCause": "订单调整项拆为具名折扣及运费"
+      },
+      {
+        "digest": "1091dbdb5b083ca2bbb12532953c03f8895b8843e9f571c4e89d62a97b6b8f83",
+        "group": "refactor",
+        "id": "py-decoded-pairs",
+        "language": "python",
+        "origin": "API contract · decoded-pairs",
+        "risk": "ordinary",
+        "rootCause": "标题从纯值迁移为二元组"
+      },
+      {
+        "digest": "346e0bfde77316198ca666b711f73a7b77762ceba5d95770b9c06dbff3a3b168",
+        "group": "refactor",
+        "id": "py-counter-input",
+        "language": "python",
+        "origin": "API contract · counter-input",
+        "risk": "ordinary",
+        "rootCause": "计数器替代重复标签序列"
+      },
+      {
+        "digest": "8acb2b208fa437fd586bd60a18911894d9287e3c66694318b385620b83bd88c0",
+        "group": "refactor",
+        "id": "py-tenant-view",
+        "language": "python",
+        "origin": "API contract · tenant-view",
+        "risk": "high",
+        "rootCause": "默认角色由透传改为显式缺失"
+      },
+      {
+        "digest": "1d5a790b97d3bbbbe30b6154058c65f812860c8bb2c131bd9f0f92605006a46b",
+        "group": "refactor",
+        "id": "kt-event-pair",
+        "language": "kotlin",
+        "origin": "API contract · event-pair",
+        "risk": "ordinary",
+        "rootCause": "最早事件改为携带原始下标"
+      },
+      {
+        "digest": "8bd3dba0af2821bfcea1d31b72db7bf04fdb8ad0f353a3aefa1fdb7c2701857c",
+        "group": "refactor",
+        "id": "kt-resize-threshold",
+        "language": "kotlin",
+        "origin": "API contract · resize-threshold",
+        "risk": "ordinary",
+        "rootCause": "分片大小由硬编码改为显式参数"
+      },
+      {
+        "digest": "def4518245471e54d8403c89ee6bdeb4642323543292bab9e724fcd10a1235f9",
+        "group": "refactor",
+        "id": "kt-risk-sum",
+        "language": "kotlin",
+        "origin": "API contract · risk-sum",
+        "risk": "high",
+        "rootCause": "合计结果扩宽并将截断留给展示层"
+      },
+      {
+        "digest": "b31f2b85f3caaab8372d7da7f2ec7dc9330cee21dff4d4b14cfca394f8d52525",
+        "group": "refactor",
+        "id": "kt-signed-action",
+        "language": "kotlin",
+        "origin": "API contract · signed-action",
+        "risk": "high",
+        "rootCause": "布尔状态演进为显式拒绝和待审"
+      },
+      {
+        "digest": "f08ac922483183c847c826ba4f49182f120460fd8cb29a3cfc461a822f1b6468",
+        "group": "refactor",
+        "id": "java-ext-opt",
+        "language": "java",
+        "origin": "API contract · ext-opt",
+        "risk": "ordinary",
+        "rootCause": "无扩展名用可选值表达"
+      },
+      {
+        "digest": "7513d6f40ebf38295464f6df3d9d3f023476e24b3c8cc85670a55ee1e0554761",
+        "group": "refactor",
+        "id": "java-direction-flag",
+        "language": "java",
+        "origin": "API contract · direction-flag",
+        "risk": "ordinary",
+        "rootCause": "排序方向拆分为调用端选择"
+      },
+      {
+        "digest": "71a347b9282ea9cf52a56993ec9e04765d0490b79f95189f93e8196d99b7e7ec",
+        "group": "refactor",
+        "id": "java-value-bounds",
+        "language": "java",
+        "origin": "API contract · value-bounds",
+        "risk": "high",
+        "rootCause": "校验区间改为闭区间记录并保留禁用状态"
+      },
+      {
+        "digest": "3fc141aa8658e46a574a12ef09dabfcefc3e1e3cc3850db4a23bd009ec7c5c8e",
+        "group": "refactor",
+        "id": "java-overdraw-hook",
+        "language": "java",
+        "origin": "API contract · overdraw-hook",
+        "risk": "high",
+        "rootCause": "透支策略作为回调从调用端传入"
+      }
+    ],
+    "standard": [
+      {
+        "digest": "6417f49507799b934da579b0889e0ef6c59ad0883a0b1aa00b0ae1cef10e18bd",
+        "group": "locate",
+        "id": "locate"
+      },
+      {
+        "digest": "029b566fdf2f05da1a3b5705a35826cddf7c1de7562709bc62a82b094729843e",
+        "group": "locate",
+        "id": "email-sites"
+      },
+      {
+        "digest": "402a2543acf8c8b810c3dfe8c1fe5786be0ab2167aaf5b5672d50a53878173ac",
+        "group": "locate",
+        "id": "stock-sites"
+      },
+      {
+        "digest": "3b3ce5e9aa2414ebfee19d7d3e3185296197f3dd9a565904c567bb03468a194c",
+        "group": "locate",
+        "id": "expiry-sites"
+      },
+      {
+        "digest": "9fb6c636f6f372b2e914ca3a3952ddcb96bfbe0e40624945432485dfc47a26ba",
+        "group": "locate",
+        "id": "cost-sites"
+      },
+      {
+        "digest": "1d18bcfa309681c6781acb44f42288d9878b7c5d250e88b4acfa11207effdf43",
+        "group": "locate",
+        "id": "cursor-sites"
+      },
+      {
+        "digest": "49c88e58a4484bff91bc0a40c3cbb6a413537b0617bcd01cb34c8586cd46fc3d",
+        "group": "locate",
+        "id": "retry-sites"
+      },
+      {
+        "digest": "d1358f12e6fb2e8ac7d1bc18b97a527446c56e4e4b48780611c211ded0986d6d",
+        "group": "locate",
+        "id": "port-sites"
+      },
+      {
+        "digest": "1d78b993b781701282196cd7cb81579b53a85b7c324ba3ac1a68a09ed4d93183",
+        "group": "rename",
+        "id": "rename"
+      },
+      {
+        "digest": "fd3bc803b470c918759c9cf9a4cb5997574f0e959aa2b1753de14746ccf1de22",
+        "group": "rename",
+        "id": "rename-email"
+      },
+      {
+        "digest": "f8862dfd57beb3798792ad1a2eed39f72dfefbc0e1d535dbcf654c24b4c2027f",
+        "group": "rename",
+        "id": "rename-availability"
+      },
+      {
+        "digest": "6657e99a0c522251666400b3ccf2d0c03f4dc0498bd7a7a45deb1fe0b4217dbd",
+        "group": "rename",
+        "id": "rename-expiry"
+      },
+      {
+        "digest": "4c15477c1d631fb1c3bdc09c9883eb20e88b7a26a3a5c6fa0006de8f473b3bda",
+        "group": "rename",
+        "id": "rename-cursor"
+      },
+      {
+        "digest": "6f01bf8de239baa19881c8ed33fcaf301a2589020c5707c43c97ab482f6ad591",
+        "group": "rename",
+        "id": "rename-port"
+      },
+      {
+        "digest": "cca45e521a80b803a372c85818793e77f512971919fba9afcc8c7133cfb6c90f",
+        "group": "fix",
+        "id": "boundary"
+      },
+      {
+        "digest": "a5525a1f393c6bd48c1d5dbc8046962555ec0be1bc5c61840e917beebabc4bd2",
+        "group": "fix",
+        "id": "email-case"
+      },
+      {
+        "digest": "d45f1776611e779894b2b90fd446d60b0f2765dc8a2f8ada1d2af57fb6e3cc91",
+        "group": "fix",
+        "id": "handle-length"
+      },
+      {
+        "digest": "1ffd858d4b23a782274efcd4af9c2f5f8898c7962599cf5397b7ae55fcb68e47",
+        "group": "fix",
+        "id": "login-limit"
+      },
+      {
+        "digest": "d2ae5f8361efcb91d160dcad0c916a0b2bb1129b1bc67594a85390217905ccb1",
+        "group": "fix",
+        "id": "reserved-stock"
+      },
+      {
+        "digest": "8f8ae0355d2e48bacd110f3757cefbfd053b94d9df2b84c340cfb9ec35fc2e0c",
+        "group": "fix",
+        "id": "low-stock"
+      },
+      {
+        "digest": "499df76a267663d44ddc7e24ad17344d57339e6f2769e0bcae1839b40e6f5479",
+        "group": "fix",
+        "id": "subtotal"
+      },
+      {
+        "digest": "1197383bd1c6328bf7ff667c9345c89526e85b3fc3defe2c158fb8f2de42a8eb",
+        "group": "fix",
+        "id": "expired"
+      },
+      {
+        "digest": "a37362cfa37d39bdf4560c4b47735bf150635596a03bb15364d8e57a7f6efa7a",
+        "group": "fix",
+        "id": "seconds"
+      },
+      {
+        "digest": "37e20e8bfb2bb47603aabbc89eda16596626bdcd1e858301a206b5c8f70c9d25",
+        "group": "fix",
+        "id": "free-limit"
+      },
+      {
+        "digest": "fcba8b002cb9ab7fa7d31d737fee502e35b85de98b26ca7b8c14a1a301682596",
+        "group": "fix",
+        "id": "pagination"
+      },
+      {
+        "digest": "483295253d3e335600d3016056c23eb3bdbc05ec83a894b963f9607f8d8c4508",
+        "group": "fix",
+        "id": "retry-count"
+      },
+      {
+        "digest": "fc24361f634f1a61fb9b652dfa1cb9e13424dc891bef59b1230c73110ca8243b",
+        "group": "fix",
+        "id": "milliseconds"
+      },
+      {
+        "digest": "45f7825ff403408c6dc4cb0df35a4d38f6e852e299284a880ff2fe7e237da2a5",
+        "group": "fix",
+        "id": "last-port"
+      },
+      {
+        "digest": "6608ada624015d298464916ba3988d35ffbca94f540378972d4ccd651cce4ca3",
+        "group": "test",
+        "id": "test"
+      },
+      {
+        "digest": "0a13c5dbcc71a843b0a6b22b391b0b3d248ff4711b06029af4f6f4a3c9488ae4",
+        "group": "test",
+        "id": "test-login"
+      },
+      {
+        "digest": "9238e42c4bca19fcbc0a7d6e625f679eb2c93082c76743902563ff80178d6301",
+        "group": "test",
+        "id": "test-restock"
+      },
+      {
+        "digest": "99234367619c2f1c28cf59bad0edcaf2e7a4ad7fe1ac48c08105caac73a98849",
+        "group": "test",
+        "id": "test-ttl"
+      },
+      {
+        "digest": "fb2322e2bc55540e1b4d7b859570af79cdf2659a79715eac647e0dca763d29bb",
+        "group": "path",
+        "id": "rename-module"
+      },
+      {
+        "digest": "98ed54dcdae1ee6e94239b071914f59129ba900795f34ac82b6746ae5ee5ff16",
+        "group": "path",
+        "id": "move-module"
+      },
+      {
+        "digest": "d6c9de97f31cdb5f358fad6f9c20ec25b2c902101670d4517c242a16040021db",
+        "group": "combined",
+        "id": "email-and-handle"
+      },
+      {
+        "digest": "7d90c5e6c61e0a7465c47b58cd745c5070183e3aeb92d1a25edb570dd844a5b5",
+        "group": "combined",
+        "id": "retry-policy"
+      }
+    ]
+  },
+  "tools": {
+    "scripts/compare-evals.py": "3c042b32870574766467829044a1453bf3cf9789867ffc2244497870c9366b93",
+    "scripts/eval.py": "65ba9cb47f8f56cdeec98b33e229a67fc18717c46062abd113b67082e09189cc",
+    "scripts/eval.sh": "b06b3c62415c3b22452ec9ac5705facfd45677c17c45ee6480a6ef344f007523",
+    "scripts/release_eval.py": "d9e7051b370d97696f05a85bbc21c87aa80aa8660f9d463973da609bc9ff0372",
+    "scripts/release_report.py": "e91dc2b8dae5bd594a97c96fce86fe6c67c72278676a38c4b09311664881f7f2",
+    "scripts/sdk.sh": "5509e7970dfc4f43508e534b8923a6a8040612022ee118476756ea0e405edd38",
+    "scripts/smoke.py": "92d0b339a5941c8f2d6aef3db302c050b4d0ff07a654848850a01e48cbe9b956",
+    "scripts/test_artifact.py": "5a5f195bb6e9191338756606e2f95c7e647b9217e67dd52f2ba95a921e1e62c8",
+    "tests/eval/BudgetProbe.java": "1c4baad8755d26ac14eef8dcd2e3f648a528d8f9163095f31333b7ea7487460b",
+    "tests/eval/Evaluation.kt": "074c8c6fbf675c375305ef6c2b2ef65b6747a5dd94f441a9907fc6376609adb4",
+    "tests/eval/META-INF/plugin.xml": "e8a2beae1ffcad5245730ad189efee37f19d97b91eefcde02bd8851becf8684c",
+    "tests/eval/Paired.kt": "4253892f4b15f3ea63af37aa8c844b58e88dd995540a878d06f2c136e42c5b5d",
+    "tests/eval/Verify.kt": "450adce4511e8aaa69054a161d5815d3111c4564fc3e7a423ae02c0adb02e316",
+    "tests/eval/context_checks.py": "0ef7787816301964895ab0e7713f2c21a36405686c0542b8ce2cd579d08046c2",
+    "tests/eval/context_suite.py": "a39c00725165a64c90fa4ec4678a3e2f168ce18c8c98733c2c4925125192d4b9",
+    "tests/eval/engineering.py": "cc567455dd4f9b5a9f42133819ad7e24343f28aa0a5ff7cd93b47241d88d9e5d",
+    "tests/eval/engineering/billing/CalendarPlan.java": "a0a0aab44a426f0be41d1a523bc1725e1aa7c90dfd5223cac2240162f8a5efc2",
+    "tests/eval/engineering/billing/Cutoff.java": "a54fbc544926bdb2368c69da5ec9a092fe8a0ebea3821426fb083e8c28718dba",
+    "tests/eval/engineering/billing/Journal.java": "475dff350d2c02be0d06183fe88779cd64409fbc1bccde08f7581649096ff783",
+    "tests/eval/engineering/billing/Payout.java": "bd999a28aa58fc2d532f0e958d5e5949c967de81fd01a0c3c970fd1ac563d312",
+    "tests/eval/engineering/events/EventKey.java": "93469053b0b3a5e6746fa776cde0cfe9ba9990e234f4f4f101d7adf250ee48c6",
+    "tests/eval/engineering/ops/Settlement.java": "c61a060beac6d56d596943596ffed96a11675d1138af40dd47236c487f770c50",
+    "tests/eval/engineering/ops/StockFeed.java": "679e04de85a27fdc402084d1e7d28835211bae607061d5489a19704ba5e9adf9",
+    "tests/eval/engineering/orders/Cart.java": "789ae6927d3981160018276cb0dcc5631b4ebb1d83a9cb01695c41f44050278f",
+    "tests/eval/engineering/orders/Invoice.java": "69a5e4f864d43436d5196b3b851229367873ce4d25d2dbd48fa6aa6f127bde22",
+    "tests/eval/engineering/orders/Timeline.java": "ef6ab04dba41e3894db1a38cee4cb4a51e5f3cd4d0b6ddbcc9f5f98f4fc10857",
+    "tests/eval/engineering/queue/Backoff.java": "37274be33f312c85f0a760ea849cfefb657338de0ef31fe43597432370e2e069",
+    "tests/eval/engineering/queue/Consumer.java": "4225098d35093dc4f4cfaddedcaef89e27f957a087a4f5cc3e7a7d55d4060501",
+    "tests/eval/engineering/shipping/Freight.java": "81b260e28f15b6cb854e05cd1289fedf8542ffeddb34b71174c43e29c85add46",
+    "tests/eval/engineering/shipping/Lane.java": "8dcd0a318a3a11888b90c2ebfbac3e36454eaf3da13df06dd5060318f4e25257",
+    "tests/eval/engineering/stock/Allocation.java": "c7cb916ce2c22c15fc44f8e7cbb7e4ca67fb59300ebf165a749992bea539269f",
+    "tests/eval/engineering/stock/Inventory.java": "bd043522ec5292328ca830065b247ca5712917a6fb8a8855221fbe41ecd663b6",
+    "tests/eval/engineering/web/Basket.java": "eac3df67e770b2b4870e55f6d9b248cc662d755b099ab1dde325decebf5d3003",
+    "tests/eval/engineering/web/Ingress.java": "054e93948233c2b669bf45259f2f97253e77a6ec67568154866c4c15b4407a74",
+    "tests/eval/engineering/web/Receipt.java": "27eac073d69619b8e520a95a489d68d520898ad04e6e2d6e066b0a757142d754",
+    "tests/eval/fixtures/app/Orders.kt": "279b2f55136b9920978bfbcf3b47be46c4ecec69c71da8614cfdd0c57e654a09",
+    "tests/eval/fixtures/app/Worker.java": "cdbc6bc8cf9200b2198038b563c05a0e23e995a4f27302f4d5ad7dd0ac5bda49",
+    "tests/eval/fixtures/app/cache.py": "a507b044dd2f7dac977ae47745f7fa8e7fcac7213df42c5417a9d409ca5134c1",
+    "tests/eval/fixtures/app/cart.py": "973b62c1f40dde2474ff561023578c03738d83b2b0c32f8add9f6bdd4f34b4e0",
+    "tests/eval/fixtures/app/checkout.py": "551980da12584a2a2ac74fb59466f815a863cc01fbcd15ff5c6d1c46b378306f",
+    "tests/eval/fixtures/app/event.py": "0abedbaf96693d25ed5f798bfa192ea9d711a8b02274b1c8f3d1504f272af120",
+    "tests/eval/fixtures/app/home.py": "688eeffe48c0aa8dcca198e8c367dfb9b11a8f78b16ee56a80aacb3b0c4870a7",
+    "tests/eval/fixtures/app/session.py": "caabe8aea6ddc90575b0ca3fc58af1fb2de9f4ead63be6bcacc76843ec7c1593",
+    "tests/eval/fixtures/app/signup.py": "459c3c1b64016e0f0038ed268446b3b61c0cab4e00136534ff4295be90f1c106",
+    "tests/eval/fixtures/data/Delivery.kt": "21a2f5adeffcd1765453215ac337c5776858a83dfce818b77273832cf57a82dd",
+    "tests/eval/fixtures/data/Limits.java": "12f32d632f1a4f7a2d424d506a460c2aa31dce693e37390e65dd9e5ca6213389",
+    "tests/eval/fixtures/data/accounts.py": "dfa0d85cd2b735b5db14de18f4a676166e044c3a1470e0fa25bf1317ad920431",
+    "tests/eval/fixtures/data/audit.py": "f1aa97d87da038773ff359743099010ddca6530ecd873ff532d0874b4f0fd27e",
+    "tests/eval/fixtures/data/banner.py": "9bc86c1c77c1236720f3f2b6e3d890e765183aa1e6e1cc4e8acac59d9429a56a",
+    "tests/eval/fixtures/data/catalog.py": "2db55d769138dd018e90c8616f1ae315ab6c512eb0a1f09c761109c9418bee4e",
+    "tests/eval/fixtures/data/expiry.py": "9f5e9d8f66781b8dccc0c7b64e5f94bd2e0648412d2be3ec3c3fc11c8d92b68d",
+    "tests/eval/fixtures/data/pricing.py": "768052b5b4f2f07f22747a6cb08f1f6162aca0eb703c0c1467f16935b50ec018",
+    "tests/eval/java_checks.py": "dbd637f9cad12bfdffea27c5d683166e90670f73971b751b75f6d2fbb588a877",
+    "tests/eval/routing/bank.py": "5c79c018036b91d093d3583c5e6bc51cd100568c6d5dc34d8f669dee5acef19c",
+    "tests/eval/routing/blind.py": "a6b53c39f3b1416549452d6f455f00945fcd8ec6db34ac449e5521522428432f",
+    "tests/eval/routing/challenge.py": "c390f83b155ca2f97de4db653a7f067aadcac67c30f81e28496967b9e3cbf766",
+    "tests/eval/routing/fixes.py": "7b7cdee41af4cf7bda62f3d6f66d5d8ac3c046137abe167c085e12a8f291c3c2",
+    "tests/eval/routing/fresh.py": "d01cc2a6b64b76f1d05ed83dbb0f1b2de1de29c626bde37a0fa132be1c2eff3a",
+    "tests/eval/routing/paired.py": "186a3438bdfbcf93e9a7e2bcb98912df7d108006fe7c16b80a4c68bb2f4ca178",
+    "tests/eval/routing/questions.py": "f259bc31e9982de80906a4a59b660efcbcae7873792645bdacc0303be909069b",
+    "tests/eval/routing/recovery.py": "5d8fa99eda3fc8bde13370cd07edd0838a4dbc6e5cca6b91a6ae1316427a6085",
+    "tests/eval/routing/refactors.py": "9aabc01d54130713257bc856f7888d923e077eb40a396a2dbd20e2f48a1b1bd6",
+    "tests/eval/routing/release_bank.py": "678561371be2120b01b0505dead4bb11b1773143f7e97a24d2b03d4d4688ae5f",
+    "tests/eval/routing/release_fixes.py": "72f35d06f2a5266f5218d321d0338977f63bdc2606fb3cc76358d45f7ef25267",
+    "tests/eval/routing/release_qa.py": "3b1bcc9b76ff7e8e41611e1b81b226b9c1cebfda9c799c455eb8bb1af01f79cc",
+    "tests/eval/routing/release_refactor.py": "c8e8532667aeb715d5700dce05a3d847ff1a00f1760da8416cb69cd043561ed4",
+    "tests/eval/routing/release_retrieval.py": "9560af9cbbac1d3200b7bfb8889855a82adcadabb888aaf5392c6a1aa8abaa3c",
+    "tests/eval/routing/release_style.py": "817d2661967ea1a2520649c63726de4d1b96a874ec19337bf9fdea7d133ef257",
+    "tests/eval/routing/retrieval.py": "834d835a5b69296efbbc7c07469eb00f4f192d8d913861ec3265fbbbffb30466",
+    "tests/eval/routing/styles.py": "da900a2be72958f2037345efa4399f8ecc1cdb91ff3e354a717cb663aee2bd2d",
+    "tests/eval/routing_checks.py": "8b3356ccb6ce6e6aa4fa5dc71970dc5a4a7abdcba0ba6740ca67733482090aba",
+    "tests/eval/routing_suite.py": "f3536b2d5e204b35fc5464132dbda485d6b3d423c59eb0ab8fb1960a516de35a",
+    "tests/eval/suite.py": "f94a10f491cb388a9ce159e14d1c1f1cbdb2dd2e9da334c342c3e8014a6acc9d",
+    "tests/eval/test_acceptance.py": "6100d60f3e8031bde3da8f4d637024d056172b29e505934a1d378687303cae32",
+    "tests/eval/test_campaign.py": "3d0095673232245ee92922b49600870623280c14f9f07d82cda88b199d44cee4",
+    "tests/eval/test_catalog.py": "93d54843b0424364530c3fba23bf8135379f0852a68fa6b7a83954593ae5e49b",
+    "tests/eval/test_context.py": "699b8a6a1eccc473773bd73ef1fabeb9055fa9d727bfb874dd2b2426509e03c7",
+    "tests/eval/test_cost.py": "22ba701df018a1e6f7f5dc70cb15a442343baa08d0a32dda95af79d9d29b2a14",
+    "tests/eval/test_engineering.py": "d688b30e2376da2a58b828fd466177e6ebdde66f9c3d2419583057b191ff6e69",
+    "tests/eval/test_paired.py": "af64a8c1aa982c88ec10989fb16e425eb3a0816b94aeccacbaf64274e3fdbb60",
+    "tests/eval/test_release_eval.py": "7eb443da9b9ba5c4f45f3506f9e1dd9da22c58eb1bd5b2049cfdd99c7d4b99c1",
+    "tests/eval/test_routing_report.py": "63ee5017b8442416c4d4eb1c286b8f034cf71fdeab6e6768f8e563fb5d84be6d",
+    "tests/eval/test_routing_suite.py": "2677c65e589717c172f605a007a25f6150f9741976135387e3ede4a0ab5bfd0d"
+  }
+}

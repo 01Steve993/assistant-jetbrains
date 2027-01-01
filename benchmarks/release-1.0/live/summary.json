@@ -1,0 +1,1345 @@
+{
+  "accountDeltaUSD": "1.114702147",
+  "accountDifferenceUSD": "-0.001528718946",
+  "candidate": {
+    "calibrated": false,
+    "pluginSha256": "f375b9824676f5762b6691437e7bdede5d4306d71e09de60a103ef13674cae53",
+    "routingPolicy": "5a361a2dc18990c7cc54c485c954b0df1b18b656f37246ab91d12e9912413204",
+    "version": "1.0.0",
+    "zipSha256": "0d66e7fb741a3d3457c4d36c9747d050cbc5e0270e641d1d876391d9c32553ba"
+  },
+  "costUSD": "1.116230865946",
+  "differences": {
+    "B-A": {
+      "latency": true,
+      "paired": {
+        "high_majority": {
+          "delta": -0.027777777777777776,
+          "gained": [
+            "kt-receiver-clash"
+          ],
+          "interval95": [
+            -0.12121212121212122,
+            0.058823529411764705
+          ],
+          "lost": [
+            "py-resource-scope",
+            "py-computed-key"
+          ]
+        },
+        "high_rate": {
+          "delta": -3.0839528461809902e-18,
+          "gained": [
+            "kt-receiver-clash",
+            "java-nested-codec",
+            "java-future-copy",
+            "py-tenant-view"
+          ],
+          "interval95": [
+            -0.0761904761904762,
+            0.07207207207207207
+          ],
+          "lost": [
+            "py-resource-scope",
+            "py-computed-key",
+            "kt-token-fallback"
+          ]
+        },
+        "high_stable": {
+          "delta": 0.0,
+          "gained": [
+            "java-nested-codec",
+            "java-future-copy",
+            "py-tenant-view"
+          ],
+          "interval95": [
+            -0.1388888888888889,
+            0.1388888888888889
+          ],
+          "lost": [
+            "py-resource-scope",
+            "py-computed-key",
+            "kt-token-fallback"
+          ]
+        },
+        "overall_majority": {
+          "delta": -0.027777777777777776,
+          "gained": [
+            "kt-receiver-clash"
+          ],
+          "interval95": [
+            -0.08571428571428572,
+            0.02702702702702703
+          ],
+          "lost": [
+            "py-resource-scope",
+            "py-computed-key",
+            "kt-lazy-description"
+          ]
+        },
+        "overall_rate": {
+          "delta": -0.0046296296296296285,
+          "gained": [
+            "py-decorated-jobs",
+            "kt-receiver-clash",
+            "java-nested-codec",
+            "java-future-copy",
+            "py-tenant-view"
+          ],
+          "interval95": [
+            -0.045662100456621016,
+            0.03463203463203464
+          ],
+          "lost": [
+            "py-folded-keys",
+            "py-resource-scope",
+            "py-computed-key",
+            "kt-token-fallback",
+            "kt-lazy-description"
+          ]
+        },
+        "overall_stable": {
+          "delta": -0.013888888888888888,
+          "gained": [
+            "java-nested-codec",
+            "java-future-copy",
+            "py-tenant-view"
+          ],
+          "interval95": [
+            -0.0875,
+            0.05714285714285714
+          ],
+          "lost": [
+            "py-folded-keys",
+            "py-resource-scope",
+            "py-computed-key",
+            "kt-token-fallback"
+          ]
+        }
+      },
+      "quality": false,
+      "recovered": [
+        "standard/email-and-handle",
+        "standard/rename"
+      ],
+      "regressions": [],
+      "savingsFraction": 0.0564922784695846
+    },
+    "D-B": {
+      "latency": true,
+      "paired": {
+        "high_majority": {
+          "delta": -0.19444444444444445,
+          "gained": [],
+          "interval95": [
+            -0.3333333333333333,
+            -0.07894736842105263
+          ],
+          "lost": [
+            "py-nested-views",
+            "kt-strict-pass",
+            "kt-merge-collision",
+            "java-alias-write",
+            "java-quota-merge",
+            "kt-receiver-clash",
+            "java-future-copy"
+          ]
+        },
+        "high_rate": {
+          "delta": -0.2037037037037037,
+          "gained": [
+            "java-centered-pairs",
+            "kt-token-fallback"
+          ],
+          "interval95": [
+            -0.3431372549019608,
+            -0.08108108108108109
+          ],
+          "lost": [
+            "py-fixture-graph",
+            "py-nested-views",
+            "kt-strict-pass",
+            "kt-merge-collision",
+            "java-alias-write",
+            "java-quota-merge",
+            "kt-receiver-clash",
+            "java-nested-codec",
+            "java-future-copy",
+            "py-tenant-view",
+            "java-value-bounds"
+          ]
+        },
+        "high_stable": {
+          "delta": -0.2222222222222222,
+          "gained": [
+            "java-centered-pairs",
+            "kt-token-fallback"
+          ],
+          "interval95": [
+            -0.4,
+            -0.05405405405405406
+          ],
+          "lost": [
+            "py-fixture-graph",
+            "py-nested-views",
+            "kt-strict-pass",
+            "kt-merge-collision",
+            "java-alias-write",
+            "java-quota-merge",
+            "java-nested-codec",
+            "java-future-copy",
+            "py-tenant-view",
+            "java-value-bounds"
+          ]
+        },
+        "overall_majority": {
+          "delta": -0.2222222222222222,
+          "gained": [
+            "py-decorated-jobs"
+          ],
+          "interval95": [
+            -0.3333333333333333,
+            -0.11842105263157894
+          ],
+          "lost": [
+            "py-folded-keys",
+            "py-queue-capacity",
+            "py-nested-views",
+            "kt-overlap-tail",
+            "kt-builder-alias",
+            "kt-strict-pass",
+            "kt-merge-collision",
+            "java-boxed-remove",
+            "java-duration-parts",
+            "java-alias-write",
+            "java-quota-merge",
+            "py-yield-chain",
+            "kt-receiver-clash",
+            "kt-annotation-value",
+            "java-handler-catch",
+            "java-future-copy",
+            "java-branch-fallback"
+          ]
+        },
+        "overall_rate": {
+          "delta": -0.2361111111111111,
+          "gained": [
+            "java-centered-pairs",
+            "py-decorated-jobs",
+            "kt-token-fallback"
+          ],
+          "interval95": [
+            -0.3333333333333333,
+            -0.1466666666666667
+          ],
+          "lost": [
+            "py-fixture-graph",
+            "py-expiry",
+            "py-folded-keys",
+            "py-queue-capacity",
+            "py-nested-views",
+            "kt-overlap-tail",
+            "kt-builder-alias",
+            "kt-strict-pass",
+            "kt-merge-collision",
+            "java-boxed-remove",
+            "java-duration-parts",
+            "java-alias-write",
+            "java-quota-merge",
+            "py-yield-chain",
+            "kt-receiver-clash",
+            "kt-annotation-value",
+            "kt-lazy-description",
+            "java-handler-catch",
+            "java-nested-codec",
+            "java-future-copy",
+            "java-branch-fallback",
+            "py-decoded-pairs",
+            "py-counter-input",
+            "py-tenant-view",
+            "kt-resize-threshold",
+            "java-ext-opt",
+            "java-direction-flag",
+            "java-value-bounds"
+          ]
+        },
+        "overall_stable": {
+          "delta": -0.2916666666666667,
+          "gained": [
+            "java-centered-pairs",
+            "kt-token-fallback"
+          ],
+          "interval95": [
+            -0.4225352112676056,
+            -0.16901408450704225
+          ],
+          "lost": [
+            "py-fixture-graph",
+            "py-expiry",
+            "py-queue-capacity",
+            "py-nested-views",
+            "kt-overlap-tail",
+            "kt-builder-alias",
+            "kt-strict-pass",
+            "kt-merge-collision",
+            "java-boxed-remove",
+            "java-duration-parts",
+            "java-alias-write",
+            "java-quota-merge",
+            "py-yield-chain",
+            "java-handler-catch",
+            "java-nested-codec",
+            "java-future-copy",
+            "py-decoded-pairs",
+            "py-counter-input",
+            "py-tenant-view",
+            "kt-resize-threshold",
+            "java-ext-opt",
+            "java-direction-flag",
+            "java-value-bounds"
+          ]
+        }
+      },
+      "preservesAndSaves": false,
+      "quality": false,
+      "recovered": [],
+      "regressions": [],
+      "savingsFraction": 0.8880221128279813
+    },
+    "D-C": {
+      "latency": true,
+      "paired": {
+        "high_majority": {
+          "delta": 0.1388888888888889,
+          "gained": [
+            "py-fixture-graph",
+            "kt-period-sign",
+            "kt-token-fallback",
+            "java-nested-codec",
+            "kt-signed-action"
+          ],
+          "interval95": [
+            0.029411764705882353,
+            0.2571428571428571
+          ],
+          "lost": []
+        },
+        "high_rate": {
+          "delta": 0.09259259259259259,
+          "gained": [
+            "py-preview-set",
+            "py-fixture-graph",
+            "kt-period-sign",
+            "py-resource-scope",
+            "kt-token-fallback",
+            "java-nested-codec",
+            "kt-signed-action"
+          ],
+          "interval95": [
+            0.009803921568627453,
+            0.1851851851851852
+          ],
+          "lost": [
+            "kt-receiver-clash",
+            "py-tenant-view"
+          ]
+        },
+        "high_stable": {
+          "delta": 0.08333333333333333,
+          "gained": [
+            "py-preview-set",
+            "kt-period-sign",
+            "kt-token-fallback",
+            "kt-signed-action"
+          ],
+          "interval95": [
+            -0.02857142857142857,
+            0.20512820512820512
+          ],
+          "lost": [
+            "py-tenant-view"
+          ]
+        },
+        "overall_majority": {
+          "delta": 0.1111111111111111,
+          "gained": [
+            "py-fixture-graph",
+            "kt-period-sign",
+            "py-decorated-jobs",
+            "kt-token-fallback",
+            "java-nested-codec",
+            "py-decoded-pairs",
+            "kt-signed-action",
+            "java-ext-opt"
+          ],
+          "interval95": [
+            0.04285714285714286,
+            0.18840579710144928
+          ],
+          "lost": []
+        },
+        "overall_rate": {
+          "delta": 0.06944444444444443,
+          "gained": [
+            "py-columns",
+            "py-preview-set",
+            "py-fixture-graph",
+            "kt-period-sign",
+            "kt-builder-alias",
+            "py-decorated-jobs",
+            "py-resource-scope",
+            "kt-token-fallback",
+            "java-nested-codec",
+            "java-branch-fallback",
+            "py-decoded-pairs",
+            "kt-signed-action",
+            "java-ext-opt"
+          ],
+          "interval95": [
+            0.018018018018018018,
+            0.12612612612612614
+          ],
+          "lost": [
+            "py-yield-chain",
+            "kt-receiver-clash",
+            "py-tenant-view",
+            "kt-resize-threshold"
+          ]
+        },
+        "overall_stable": {
+          "delta": 0.041666666666666664,
+          "gained": [
+            "py-columns",
+            "py-preview-set",
+            "kt-period-sign",
+            "kt-token-fallback",
+            "kt-signed-action"
+          ],
+          "interval95": [
+            -0.02857142857142857,
+            0.1125
+          ],
+          "lost": [
+            "py-tenant-view",
+            "kt-resize-threshold"
+          ]
+        }
+      },
+      "quality": true,
+      "recovered": [
+        "engineering/business-day",
+        "engineering/tenant-key",
+        "standard/move-module"
+      ],
+      "regressions": [],
+      "savingsFraction": 0.10933540394388275
+    }
+  },
+  "fingerprints": [
+    "355f91fc1652d46c8deba8c84ab93d2c6ca39326c670de2d21643a4926b104ad",
+    "ed452e4943606f220d14c93ac8c32132be5306d16f7a9a22b6fe2216cbdd7651",
+    "60c2b97c03cf1d5852d315722dfb85778228a0084aacec24233c0caadc007ae9",
+    "42b5906f5aca560557f937293807a4d398875833ddccf0a44870b9dd1761408f",
+    "c4eb671150937e75620869b2ea81222067ad53fa5373bb4ae047079824fbfedc",
+    "1f58ca053526d33ff2d583def80eb0ca1760af919702ffb1ee3d50611ba02b60",
+    "8b41c9da4f08ca88f07c56751c12d706b48a51fafe56bb1f2522a6b5eaa63d07",
+    "efe66c5f2d24f8abc58a1681b03dfcf146e08343e1e6267934e808d2fb82dddb",
+    "f76f53e798b0ed4af7a40d77d56257290221c43a166e0adfd935d7dfe96d8ce4",
+    "2bd2c69cebca0a326c133c841944cf1219edd81c4e8e56d1808505a36c1c4822",
+    "e67b0df05c603d3d75e45a42846f2db847929441d84bca021dc8754e015b0fe7",
+    "15a94eeabe828268145c3f9eaf22960f476b98fcd484cc63da3d65e9804c4012"
+  ],
+  "independent": {
+    "A": {
+      "breakdown": {
+        "fix": {
+          "attempts": 36,
+          "costPerSuccess": 0.0025051733333333335,
+          "costUSD": 0.09018624,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "java": {
+          "attempts": 72,
+          "costPerSuccess": 0.0019217258823529411,
+          "costUSD": 0.13067736,
+          "majority": 24,
+          "never": 0,
+          "passed": 68,
+          "stable": 20,
+          "tasks": 24,
+          "variable": 4
+        },
+        "kotlin": {
+          "attempts": 72,
+          "costPerSuccess": 0.0026046110625,
+          "costUSD": 0.166695108,
+          "majority": 22,
+          "never": 2,
+          "passed": 64,
+          "stable": 20,
+          "tasks": 24,
+          "variable": 2
+        },
+        "python": {
+          "attempts": 72,
+          "costPerSuccess": 0.0020183171076923077,
+          "costUSD": 0.131190612,
+          "majority": 22,
+          "never": 2,
+          "passed": 65,
+          "stable": 21,
+          "tasks": 24,
+          "variable": 1
+        },
+        "qa": {
+          "attempts": 36,
+          "costPerSuccess": 0.001028096,
+          "costUSD": 0.033927168,
+          "majority": 11,
+          "never": 1,
+          "passed": 33,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 0
+        },
+        "recovery": {
+          "attempts": 36,
+          "costPerSuccess": 0.0019298856,
+          "costUSD": 0.067545996,
+          "majority": 12,
+          "never": 0,
+          "passed": 35,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 1
+        },
+        "refactor": {
+          "attempts": 36,
+          "costPerSuccess": 0.004063983375,
+          "costUSD": 0.130047468,
+          "majority": 11,
+          "never": 1,
+          "passed": 32,
+          "stable": 10,
+          "tasks": 12,
+          "variable": 1
+        },
+        "retrieval": {
+          "attempts": 36,
+          "costPerSuccess": 0.0029067648,
+          "costUSD": 0.07266912,
+          "majority": 10,
+          "never": 2,
+          "passed": 25,
+          "stable": 5,
+          "tasks": 12,
+          "variable": 5
+        },
+        "style": {
+          "attempts": 36,
+          "costPerSuccess": 0.0009496413333333334,
+          "costUSD": 0.034187088,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        }
+      },
+      "cacheKnown": 375,
+      "cacheRate": 0.6354901212604747,
+      "cachedInput": 256480,
+      "duplicateTools": 2,
+      "eligibleInput": 403594,
+      "failures": {
+        "service_problem": 2,
+        "test_failure": 1,
+        "wrong_answer": 3,
+        "wrong_citations": 11,
+        "wrong_files": 2
+      },
+      "high": {
+        "attempts": 108,
+        "costPerSuccess": 0.002390984842105263,
+        "costUSD": 0.22714356,
+        "majority": 33,
+        "never": 3,
+        "passed": 95,
+        "stable": 29,
+        "tasks": 36,
+        "variable": 4
+      },
+      "initialModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 216
+      },
+      "input": 403594,
+      "issues": {
+        "EMPTY_RESPONSE": 2,
+        "OUTPUT_LIMIT": 2,
+        "TOOL_ARGUMENTS": 24,
+        "TOOL_BATCH": 9
+      },
+      "kinds": {
+        "unknown": 375
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 14279,
+        "firstCount": 214,
+        "model": 25453,
+        "total": 25617,
+        "visible": 25534
+      },
+      "missingUsage": 0,
+      "output": 319075,
+      "overall": {
+        "attempts": 216,
+        "costPerSuccess": 0.002175447106598985,
+        "costUSD": 0.42856308,
+        "majority": 68,
+        "never": 4,
+        "passed": 197,
+        "stable": 61,
+        "tasks": 72,
+        "variable": 7
+      },
+      "repairs": null,
+      "requests": 375,
+      "requestsByModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 375
+      },
+      "reusedRequests": 0,
+      "tools": 391,
+      "upgradePasses": 0,
+      "upgrades": 0
+    },
+    "B": {
+      "breakdown": {
+        "fix": {
+          "attempts": 36,
+          "costPerSuccess": 0.002278584,
+          "costUSD": 0.082029024,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "java": {
+          "attempts": 72,
+          "costPerSuccess": 0.001805501142857143,
+          "costUSD": 0.12638508,
+          "majority": 24,
+          "never": 0,
+          "passed": 70,
+          "stable": 22,
+          "tasks": 24,
+          "variable": 2
+        },
+        "kotlin": {
+          "attempts": 72,
+          "costPerSuccess": 0.002275390125,
+          "costUSD": 0.145624968,
+          "majority": 22,
+          "never": 1,
+          "passed": 64,
+          "stable": 19,
+          "tasks": 24,
+          "variable": 4
+        },
+        "python": {
+          "attempts": 72,
+          "costPerSuccess": 0.0021014512258064515,
+          "costUSD": 0.130289976,
+          "majority": 20,
+          "never": 1,
+          "passed": 62,
+          "stable": 19,
+          "tasks": 24,
+          "variable": 4
+        },
+        "qa": {
+          "attempts": 36,
+          "costPerSuccess": 0.000955990125,
+          "costUSD": 0.030591684,
+          "majority": 11,
+          "never": 1,
+          "passed": 32,
+          "stable": 10,
+          "tasks": 12,
+          "variable": 1
+        },
+        "recovery": {
+          "attempts": 36,
+          "costPerSuccess": 0.0016551726857142858,
+          "costUSD": 0.057931044,
+          "majority": 12,
+          "never": 0,
+          "passed": 35,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 1
+        },
+        "refactor": {
+          "attempts": 36,
+          "costPerSuccess": 0.003717713090909091,
+          "costUSD": 0.122684532,
+          "majority": 11,
+          "never": 1,
+          "passed": 33,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 0
+        },
+        "retrieval": {
+          "attempts": 36,
+          "costPerSuccess": 0.0031272825,
+          "costUSD": 0.07505478,
+          "majority": 8,
+          "never": 0,
+          "passed": 24,
+          "stable": 4,
+          "tasks": 12,
+          "variable": 8
+        },
+        "style": {
+          "attempts": 36,
+          "costPerSuccess": 0.0009446933333333333,
+          "costUSD": 0.03400896,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        }
+      },
+      "cacheKnown": 349,
+      "cacheRate": 0.6152361446945854,
+      "cachedInput": 229504,
+      "duplicateTools": 7,
+      "eligibleInput": 373034,
+      "failures": {
+        "service_problem": 1,
+        "test_failure": 2,
+        "wrong_answer": 4,
+        "wrong_citations": 12,
+        "wrong_files": 1
+      },
+      "high": {
+        "attempts": 108,
+        "costPerSuccess": 0.002281466905263158,
+        "costUSD": 0.216739356,
+        "majority": 32,
+        "never": 2,
+        "passed": 95,
+        "stable": 29,
+        "tasks": 36,
+        "variable": 5
+      },
+      "initialModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 216
+      },
+      "input": 373034,
+      "issues": {
+        "EMPTY_RESPONSE": 1,
+        "OUTPUT_LIMIT": 1,
+        "TOOL_ARGUMENTS": 2,
+        "TOOL_BATCH": 8
+      },
+      "kinds": {
+        "CONTEXT": 122,
+        "CORRECTION": 10,
+        "EXPAND": 1,
+        "INITIAL": 216
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 10477,
+        "firstCount": 215,
+        "model": 22829,
+        "total": 22925,
+        "visible": 22925
+      },
+      "missingUsage": 0,
+      "output": 298220,
+      "overall": {
+        "attempts": 216,
+        "costPerSuccess": 0.002052551142857143,
+        "costUSD": 0.402300024,
+        "majority": 66,
+        "never": 2,
+        "passed": 196,
+        "stable": 60,
+        "tasks": 72,
+        "variable": 10
+      },
+      "repairs": 62,
+      "requests": 349,
+      "requestsByModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 349
+      },
+      "reusedRequests": 0,
+      "tools": 398,
+      "upgradePasses": 0,
+      "upgrades": 0
+    },
+    "C": {
+      "breakdown": {
+        "fix": {
+          "attempts": 36,
+          "costPerSuccess": 0.00017776893142857142,
+          "costUSD": 0.0062219126,
+          "majority": 12,
+          "never": 0,
+          "passed": 35,
+          "stable": 11,
+          "tasks": 12,
+          "variable": 1
+        },
+        "java": {
+          "attempts": 72,
+          "costPerSuccess": 0.00024411706875555555,
+          "costUSD": 0.010985268094,
+          "majority": 15,
+          "never": 7,
+          "passed": 45,
+          "stable": 13,
+          "tasks": 24,
+          "variable": 4
+        },
+        "kotlin": {
+          "attempts": 72,
+          "costPerSuccess": 0.00027026964372093025,
+          "costUSD": 0.01162159468,
+          "majority": 13,
+          "never": 7,
+          "passed": 43,
+          "stable": 13,
+          "tasks": 24,
+          "variable": 4
+        },
+        "python": {
+          "attempts": 72,
+          "costPerSuccess": 0.0002604826398095238,
+          "costUSD": 0.010940270872,
+          "majority": 14,
+          "never": 6,
+          "passed": 42,
+          "stable": 10,
+          "tasks": 24,
+          "variable": 8
+        },
+        "qa": {
+          "attempts": 36,
+          "costPerSuccess": 0.0014694054,
+          "costUSD": 0.0014694054,
+          "majority": 0,
+          "never": 11,
+          "passed": 1,
+          "stable": 0,
+          "tasks": 12,
+          "variable": 1
+        },
+        "recovery": {
+          "attempts": 36,
+          "costPerSuccess": 0.00015325088666666667,
+          "costUSD": 0.0045975266,
+          "majority": 10,
+          "never": 0,
+          "passed": 30,
+          "stable": 8,
+          "tasks": 12,
+          "variable": 4
+        },
+        "refactor": {
+          "attempts": 36,
+          "costPerSuccess": 0.00055105325725,
+          "costUSD": 0.013225278174,
+          "majority": 8,
+          "never": 1,
+          "passed": 24,
+          "stable": 5,
+          "tasks": 12,
+          "variable": 6
+        },
+        "retrieval": {
+          "attempts": 36,
+          "costPerSuccess": 0.001027610368,
+          "costUSD": 0.004110441472,
+          "majority": 0,
+          "never": 8,
+          "passed": 4,
+          "stable": 0,
+          "tasks": 12,
+          "variable": 4
+        },
+        "style": {
+          "attempts": 36,
+          "costPerSuccess": 0.00010896026111111111,
+          "costUSD": 0.0039225694,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        }
+      },
+      "cacheKnown": 336,
+      "cacheRate": 0.6056924965043932,
+      "cachedInput": 198397,
+      "duplicateTools": 6,
+      "eligibleInput": 327554,
+      "failures": {
+        "answer_format": 5,
+        "compile_error": 1,
+        "incomplete": 4,
+        "service_problem": 12,
+        "test_failure": 1,
+        "wrong_answer": 30,
+        "wrong_citations": 31,
+        "wrong_files": 2
+      },
+      "high": {
+        "attempts": 108,
+        "costPerSuccess": 0.000310372170984127,
+        "costUSD": 0.019553446772,
+        "majority": 20,
+        "never": 11,
+        "passed": 63,
+        "stable": 18,
+        "tasks": 36,
+        "variable": 7
+      },
+      "initialModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 48,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 96,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 72
+      },
+      "input": 327554,
+      "issues": {
+        "CITATION": 3,
+        "EDIT_FORMAT": 19,
+        "EMPTY_RESPONSE": 12,
+        "TOOL_ARGUMENTS": 21,
+        "TOOL_BATCH": 1
+      },
+      "kinds": {
+        "unknown": 336
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 5003,
+        "firstCount": 206,
+        "model": 10610,
+        "total": 10682,
+        "visible": 10682
+      },
+      "missingUsage": 0,
+      "output": 94523,
+      "overall": {
+        "attempts": 216,
+        "costPerSuccess": 0.0002580548742,
+        "costUSD": 0.033547133646,
+        "majority": 42,
+        "never": 20,
+        "passed": 130,
+        "stable": 36,
+        "tasks": 72,
+        "variable": 16
+      },
+      "repairs": null,
+      "requests": 336,
+      "requestsByModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 123,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 116,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 97
+      },
+      "reusedRequests": 0,
+      "tools": 248,
+      "upgradePasses": 0,
+      "upgrades": 0
+    },
+    "D": {
+      "breakdown": {
+        "fix": {
+          "attempts": 36,
+          "costPerSuccess": 0.0001684720972222222,
+          "costUSD": 0.0060649955,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        },
+        "java": {
+          "attempts": 72,
+          "costPerSuccess": 0.000253054758,
+          "costUSD": 0.012399683142,
+          "majority": 17,
+          "never": 5,
+          "passed": 49,
+          "stable": 13,
+          "tasks": 24,
+          "variable": 6
+        },
+        "kotlin": {
+          "attempts": 72,
+          "costPerSuccess": 0.00021322611387755103,
+          "costUSD": 0.01044807958,
+          "majority": 16,
+          "never": 6,
+          "passed": 49,
+          "stable": 15,
+          "tasks": 24,
+          "variable": 3
+        },
+        "python": {
+          "attempts": 72,
+          "costPerSuccess": 0.00022295928978723404,
+          "costUSD": 0.01047908662,
+          "majority": 17,
+          "never": 5,
+          "passed": 47,
+          "stable": 11,
+          "tasks": 24,
+          "variable": 8
+        },
+        "qa": {
+          "attempts": 36,
+          "costPerSuccess": 0.0007412679,
+          "costUSD": 0.0014825358,
+          "majority": 0,
+          "never": 10,
+          "passed": 2,
+          "stable": 0,
+          "tasks": 12,
+          "variable": 2
+        },
+        "recovery": {
+          "attempts": 36,
+          "costPerSuccess": 0.0001941086,
+          "costUSD": 0.0065996924,
+          "majority": 12,
+          "never": 0,
+          "passed": 34,
+          "stable": 10,
+          "tasks": 12,
+          "variable": 2
+        },
+        "refactor": {
+          "attempts": 36,
+          "costPerSuccess": 0.00045866554076923075,
+          "costUSD": 0.01192530406,
+          "majority": 11,
+          "never": 1,
+          "passed": 26,
+          "stable": 4,
+          "tasks": 12,
+          "variable": 7
+        },
+        "retrieval": {
+          "attempts": 36,
+          "costPerSuccess": 0.00033526329527272725,
+          "costUSD": 0.003687896248,
+          "majority": 3,
+          "never": 5,
+          "passed": 11,
+          "stable": 1,
+          "tasks": 12,
+          "variable": 6
+        },
+        "style": {
+          "attempts": 36,
+          "costPerSuccess": 9.906737038888889e-05,
+          "costUSD": 0.003566425334,
+          "majority": 12,
+          "never": 0,
+          "passed": 36,
+          "stable": 12,
+          "tasks": 12,
+          "variable": 0
+        }
+      },
+      "cacheKnown": 333,
+      "cacheRate": 0.6341098715234263,
+      "cachedInput": 206950,
+      "duplicateTools": 0,
+      "eligibleInput": 326363,
+      "failures": {
+        "answer_format": 5,
+        "incomplete": 1,
+        "service_problem": 8,
+        "test_failure": 1,
+        "wrong_answer": 28,
+        "wrong_citations": 26,
+        "wrong_files": 2
+      },
+      "high": {
+        "attempts": 108,
+        "costPerSuccess": 0.00027691613180821917,
+        "costUSD": 0.020214877622,
+        "majority": 25,
+        "never": 9,
+        "passed": 73,
+        "stable": 21,
+        "tasks": 36,
+        "variable": 6
+      },
+      "initialModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 48,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 96,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 72
+      },
+      "input": 326363,
+      "issues": {
+        "EDIT_FORMAT": 25,
+        "EMPTY_RESPONSE": 8,
+        "TOOL_ARGUMENTS": 4,
+        "TOOL_BATCH": 2
+      },
+      "kinds": {
+        "CONTEXT": 87,
+        "CORRECTION": 30,
+        "INITIAL": 216
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 4662,
+        "firstCount": 212,
+        "model": 8495,
+        "total": 8588,
+        "visible": 8588
+      },
+      "missingUsage": 0,
+      "output": 107800,
+      "overall": {
+        "attempts": 216,
+        "costPerSuccess": 0.00022984034028965516,
+        "costUSD": 0.033326849342,
+        "majority": 50,
+        "never": 16,
+        "passed": 145,
+        "stable": 39,
+        "tasks": 72,
+        "variable": 17
+      },
+      "repairs": 91,
+      "requests": 333,
+      "requestsByModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 119,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 121,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 93
+      },
+      "reusedRequests": 0,
+      "tools": 278,
+      "upgradePasses": 0,
+      "upgrades": 0
+    }
+  },
+  "manifest": "9575515cba51cd711e279cb42379678359e5719444f250c526d248b02f2a8814",
+  "measuredAutoSavingsGate": false,
+  "measuredVersionGate": false,
+  "mode": "live",
+  "regression": {
+    "A": {
+      "cacheKnown": 117,
+      "cacheRate": 0.4866306918086461,
+      "cachedInput": 64208,
+      "costPerSuccess": 0.0014478007741935484,
+      "costUSD": 0.089763648,
+      "duplicateTools": 0,
+      "eligibleInput": 131944,
+      "failures": {
+        "service_problem": 1,
+        "wrong_patch": 1
+      },
+      "initialModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 64
+      },
+      "input": 131944,
+      "issues": {
+        "PROPOSAL_REJECTED": 1,
+        "TOOL_ARGUMENTS": 1
+      },
+      "kinds": {
+        "unknown": 117
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 5056,
+        "firstCount": 64,
+        "model": 20006,
+        "total": 20074,
+        "visible": 20074
+      },
+      "missingUsage": 0,
+      "output": 57548,
+      "passed": 62,
+      "repairs": null,
+      "requests": 117,
+      "requestsByModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 117
+      },
+      "reusedRequests": 0,
+      "tools": 190,
+      "upgradePasses": 0,
+      "upgrades": 0
+    },
+    "B": {
+      "cacheKnown": 119,
+      "cacheRate": 0.572648052640939,
+      "cachedInput": 77280,
+      "costPerSuccess": 0.00161038875,
+      "costUSD": 0.10306488,
+      "duplicateTools": 0,
+      "eligibleInput": 134952,
+      "failures": {},
+      "initialModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 64
+      },
+      "input": 134952,
+      "issues": {
+        "OUTPUT_LIMIT": 1
+      },
+      "kinds": {
+        "CONTEXT": 54,
+        "EXPAND": 1,
+        "INITIAL": 64
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 6250,
+        "firstCount": 64,
+        "model": 26853,
+        "total": 26885,
+        "visible": 26885
+      },
+      "missingUsage": 0,
+      "output": 71083,
+      "passed": 64,
+      "repairs": 4,
+      "requests": 119,
+      "requestsByModel": {
+        "moonshotai/kimi-k3.2-flash · DEFAULT": 119
+      },
+      "reusedRequests": 0,
+      "tools": 192,
+      "upgradePasses": 0,
+      "upgrades": 0
+    },
+    "C": {
+      "cacheKnown": 117,
+      "cacheRate": 0.5357488038468604,
+      "cachedInput": 67072,
+      "costPerSuccess": 0.00021373481636065574,
+      "costUSD": 0.013037823798,
+      "duplicateTools": 0,
+      "eligibleInput": 125193,
+      "failures": {
+        "service_problem": 3
+      },
+      "initialModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 17,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 33,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 14
+      },
+      "input": 125193,
+      "issues": {
+        "EMPTY_RESPONSE": 1,
+        "PROPOSAL_REJECTED": 2,
+        "TOOL_ARGUMENTS": 3
+      },
+      "kinds": {
+        "unknown": 117
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 2368,
+        "firstCount": 64,
+        "model": 8222,
+        "total": 8252,
+        "visible": 7309
+      },
+      "missingUsage": 0,
+      "output": 29182,
+      "passed": 61,
+      "repairs": null,
+      "requests": 117,
+      "requestsByModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 34,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 67,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 16
+      },
+      "reusedRequests": 0,
+      "tools": 178,
+      "upgradePasses": 0,
+      "upgrades": 0
+    },
+    "D": {
+      "cacheKnown": 117,
+      "cacheRate": 0.4738116399521898,
+      "cachedInput": 61840,
+      "costPerSuccess": 0.000197303549375,
+      "costUSD": 0.01262742716,
+      "duplicateTools": 0,
+      "eligibleInput": 130516,
+      "failures": {},
+      "initialModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 17,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 33,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 14
+      },
+      "input": 130516,
+      "issues": {
+        "EDIT_FORMAT": 3
+      },
+      "kinds": {
+        "CONTEXT": 50,
+        "CORRECTION": 3,
+        "INITIAL": 64
+      },
+      "latency": {
+        "approval": null,
+        "command": null,
+        "first": 3282,
+        "firstCount": 64,
+        "model": 8643,
+        "total": 8703,
+        "visible": 8703
+      },
+      "missingUsage": 0,
+      "output": 29188,
+      "passed": 64,
+      "repairs": 5,
+      "requests": 117,
+      "requestsByModel": {
+        "deepseek/deepseek-v4.1-flash-1214 · HIGH": 32,
+        "deepseek/deepseek-v4.1-flash-1214 · LOW": 70,
+        "deepseek/deepseek-v4.1-flash-1214 · NONE": 15
+      },
+      "reusedRequests": 0,
+      "tools": 181,
+      "upgradePasses": 0,
+      "upgrades": 0
+    }
+  },
+  "requests": 1863,
+  "tasks": 1120
+}
