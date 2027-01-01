@@ -1,0 +1,20 @@
+{
+  "moonshotai/kimi-k3.2-flash": [
+    "low",
+    "medium",
+    "high",
+    "xhigh",
+    "max"
+  ],
+  "z-ai/glm-5.4": [
+    "low",
+    "high",
+    "max"
+  ],
+  "deepseek/deepseek-v4.1-flash-1214": [
+    "none",
+    "low",
+    "high",
+    "max"
+  ]
+}

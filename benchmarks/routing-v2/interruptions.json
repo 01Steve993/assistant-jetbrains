@@ -1,0 +1,41 @@
+[
+  {
+    "file": "pilot-stop.json.gz",
+    "model": "z-ai/glm-5.4",
+    "effort": "high",
+    "case": {
+      "id": "java-retry-budget",
+      "group": "recovery",
+      "trial": 1,
+      "passed": false,
+      "reason": "service_problem",
+      "metrics": {
+        "outcome": "request_error",
+        "effort": "HIGH",
+        "startedAtMs": 1798791630730,
+        "durationMs": 5313,
+        "rounds": 1,
+        "toolCalls": 0,
+        "duplicates": 0,
+        "traces": [
+          {
+            "offsetMs": 3,
+            "durationMs": 5310,
+            "finished": false,
+            "tools": [],
+            "outputLimit": 16384,
+            "model": "z-ai/glm-5.4",
+            "effort": "HIGH"
+          }
+        ],
+        "routed": false,
+        "kind": "recovery",
+        "risk": "MEDIUM"
+      },
+      "language": "java",
+      "risk": "medium",
+      "family": "retry-budget"
+    },
+    "keyDeltaUSD": 0.290680055
+  }
+]

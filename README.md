@@ -32,13 +32,14 @@
 | GPT-5.4、GPT-5.5 | 默认、关、低、中、高、超高 |
 | GPT-5.2 Pro、GPT-5.4 Pro、GPT-5.5 Pro（OpenAI 直连） | 默认、中、高、超高 |
 | GPT-5.3 Codex（OpenAI 直连） | 默认、低、中、高、超高 |
+| OpenRouter | 默认及账号目录为该模型声明的档位。问答、编辑可独立保存，切换后下次发送生效 |
 | 未识别的模型、Ollama | 沿用服务默认值，控件禁用 |
 
 「默认」省略强度参数，由模型决定。高档位可能增加等待时间和费用。侧栏按任务、推理档位和可用上下文分配输出预算，推理也会占用输出额度。参考 [DeepSeek 思考模式](https://api-docs.deepseek.com/zh-cn/guides/thinking_mode/) 和 [OpenAI 推理指南](https://developers.openai.com/api/docs/guides/reasoning)。使用 OpenAI 官方地址时，[GPT-5.2 Pro](https://developers.openai.com/api/docs/models/gpt-5.2-pro)、[GPT-5.4 Pro](https://developers.openai.com/api/docs/models/gpt-5.4-pro)、[GPT-5.5 Pro](https://developers.openai.com/api/docs/models/gpt-5.5-pro) 和 [GPT-5.3 Codex](https://developers.openai.com/api/docs/models/gpt-5.3-codex) 及其日期快照自动走 [Responses API](https://developers.openai.com/api/docs/guides/migrate-to-responses/)，不用修改服务地址或重新配置密钥。其他 OpenAI 型号的聊天、OpenRouter 和自定义兼容服务继续使用 Chat Completions。认证失败、限流或断流时不会自动切换接口或重发请求。
 
 ## 自动选模型与能力标注（0.6.0 本地开发版）
 
-查看 [OpenRouter 72 题开发卷与离线回放](benchmarks/routing-v1/README.md)。Kimi 和 GLM 在默认档各跑一次，结果仅用于诊断。独立验收仍待完成。
+[OpenRouter 三模型与自动路由评测](benchmarks/routing-v2/README.md)覆盖 12 个模型与思考档位组合、3,888 次作答。独立封存卷中，提高通过率的新策略未达到节费门槛，当前插件未启用这批校准数据和自动换模。[此前的默认档实测](benchmarks/routing-v1/README.md)保留作历史对照。
 
 侧栏模型列表首项是「自动」。选定具体模型就会固定使用它。编辑模式沿用问答设置，直到你在编辑模式单独选择。行内补全继续独立配置。
 
