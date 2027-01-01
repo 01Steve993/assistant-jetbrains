@@ -351,4 +351,3 @@ contract("java", 10, "shift-distance", "hourPart", "unitPart", "timePanel", "x /
 contract("java", 11, "capped-delta", "degreeGap", "fromTarget", "viewTemp", "Math.abs(x - 22)", "Math.abs(x - y)",
          "fromTarget(x, 22)", "温差以指定参照温度 y 计算，返回两数差的绝对值。温度都在 -100 至 100。",
          [("20",2),("22",0)], [("-3,2",5),("8,6",2)])
-
