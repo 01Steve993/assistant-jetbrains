@@ -8,6 +8,7 @@ enum class RequestKind(val label: String) {
     INITIAL("首次"), CONTEXT("补充上下文"), CORRECTION("纠错"), EXPAND("扩容"), UPGRADE("升级"), SUMMARY("压缩")
 }
 enum class RoundIssue(val label: String) {
+    TEST_FAILURE("项目验证失败"), PLAN_CHANGED("用户调整了计划"), MISSING_LINKS("关联引用遗漏"),
     TOOL_BATCH("检索列表格式或数量错误"), TOOL_ARGUMENTS("检索参数错误"), UNKNOWN_TOOL("未授权的工具"),
     EDIT_FORMAT("提案格式异常"), PROPOSAL_REJECTED("提案未通过校验"), CITATION("引用行未核实"),
     QUESTION_FORMAT("确认问题格式不符"), EDIT_ANCHOR("修改原文不匹配"), UNREAD_SOURCE("缺少已读取的文件标识"),
@@ -26,7 +27,8 @@ data class TaskMetrics(
     val rounds: Int, val toolCalls: Int, val duplicates: Int, val inputTokens: Long?, val outputTokens: Long?,
     val cost: BigDecimal?, val traces: List<RoundTrace>, val currency: String? = null, val costSource: String? = null,
     val routed: Boolean = false, val routeReason: String? = null, val kind: String? = null,
-    val risk: Risk? = null, val firstVisibleMs: Long? = null, val excluded: Map<String, Int>? = null
+    val risk: Risk? = null, val firstVisibleMs: Long? = null, val excluded: Map<String, Int>? = null,
+    val checks: List<CheckTrace>? = null, val planWaitMs: Long? = null
 ) {
     val cachedInput: Long? get() {
         if (rounds == 0 || traces.size != rounds || inputTokens == null) return null

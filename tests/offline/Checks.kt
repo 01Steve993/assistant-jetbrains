@@ -616,6 +616,7 @@ fun main() = runBlocking {
     responsesChecks(::verify)
     guards()
     executionChecks(::verify)
+    workflowChecks(::verify)
     context()
     network()
     usageChecks(::verify)

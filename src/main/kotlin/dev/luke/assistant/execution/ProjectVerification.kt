@@ -132,8 +132,10 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         authorize: suspend (RunPreview) -> RunApproval
     ): CheckResult = withContext(Dispatchers.IO) {
         val policy = project.policy().copy()
+        val rootPath = project.basePath?.let(Path::of) ?: return@withContext CheckResult(CheckState.UNTRUSTED)
         fun allowed() = !project.isDisposed && policy.enabled && project.policy() == policy &&
-            TrustedProjects.isProjectTrusted(project)
+            TrustedProjects.isProjectTrusted(project) &&
+            Files.notExists(rootPath.resolve(".noai"), java.nio.file.LinkOption.NOFOLLOW_LINKS)
         if (!allowed()) return@withContext CheckResult(CheckState.UNTRUSTED)
         if (site == RunSite.CURRENT) {
             if (proposal != null && (proposal.count > 0 || proposal.accepted == 0))

@@ -101,7 +101,8 @@ class Settings : PersistentStateComponent<Config> {
     override fun loadState(state: Config) { config.value = state }
 }
 
-data class Policy(var enabled: Boolean = true, var smart: Boolean = true, var exclusions: String = "")
+data class Policy(var enabled: Boolean = true, var smart: Boolean = true, var exclusions: String = "",
+                  var verification: VerifyMode = VerifyMode.SMART)
 @Service(Service.Level.PROJECT)
 @State(name = "AssistantProject", storages = [Storage(StoragePathMacros.WORKSPACE_FILE)])
 class ProjectSettings : PersistentStateComponent<Policy> {
@@ -406,19 +407,23 @@ fun problem(ex: Exception) = when (ex) {
 class ProjectPage(private val project: Project) : Configurable {
     private val enabled = JCheckBox("允许本项目请求模型服务（包括本地模型）")
     private val smart = JCheckBox("智能筛选工程声明、调用和同包风格示例（补全与编辑）")
+    private val verification = JComboBox(VerifyMode.entries.toTypedArray())
     private val rules = JBTextArea(8, 40)
     override fun getDisplayName() = "CodeTwill · 项目隐私"
     override fun createComponent(): JComponent = FormBuilder.createFormBuilder()
         .addComponent(enabled).addComponent(smart)
+        .addLabeledComponent("编辑验证顺序", verification)
+        .addComponent(JLabel("智能选择会优先验证复杂或敏感改动。执行命令前需单独授权。"))
         .addComponent(JLabel("额外排除规则，每行一条。例如 private/** 或 *.config"))
         .addComponent(JScrollPane(rules))
         .addComponent(JLabel("同时检查 .noai、.aiignore 和 .gitignore。添加排除规则不会删除历史。"))
         .addComponentFillVertically(JPanel(), 0).panel
-    private fun current() = Policy(enabled.isSelected, smart.isSelected, rules.text)
+    private fun current() = Policy(enabled.isSelected, smart.isSelected, rules.text, verification.selectedItem as VerifyMode)
     override fun isModified() = current() != project.policy()
     override fun apply() = project.service<ProjectSettings>().loadState(current())
     override fun reset() {
         val p = project.policy()
+        verification.selectedItem = p.verification
         enabled.isSelected = p.enabled; smart.isSelected = p.smart; rules.text = p.exclusions
     }
 }

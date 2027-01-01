@@ -170,6 +170,7 @@ suspend fun editorTest(report: File) {
     check(assistant.metrics().rounds == 1 && assistant.metrics().toolCalls == 0 && assistant.metrics().outcome == "invalid_tool")
     report.appendText("PASS search stopped after six rounds and unknown tool was refused\n")
     agentTest(project, fs, report)
+    workflowTest(fs, report)
     // Keep the active completion fixture native. Chat assertions share one Python conversation across IDEs.
     val profileEditor = if (file.extension == "py") editor else withContext(Dispatchers.EDT) {
         val profileFile = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(root.resolve("app/profile.py")))
@@ -180,6 +181,7 @@ suspend fun editorTest(report: File) {
         FileEditorManager.getInstance(project).openTextEditor(OpenFileDescriptor(project, file, offset), true)
     }
     multiTest(project, editor, root, report)
+    sidebarWorkflow(fs, report)
     fileTest(project, root, report)
     verificationTest(project, root, report)
     val disk = DiskVersion.of(file)

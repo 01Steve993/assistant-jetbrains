@@ -48,6 +48,7 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
     suspend fun request(text: String) {
         input.text = text
         button("发送").doClick()
+        if (text == "New test") confirmPlan(panel)
         ready()
     }
     try {

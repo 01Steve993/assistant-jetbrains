@@ -12,7 +12,10 @@ class Privacy(root: Path, private val extra: String = "") {
     private val privateName = Regex(
         """(?i)(?:\.env(?:\..*)?|\.netrc|\.npmrc|\.pypirc|\.git.*|\.aiignore|\.noai|local\.properties|gradle\.properties|google-services\.json|.*(?:secret|credentials|keystore|password|private[_-]?key).*|id_(?:rsa|ed25519|ecdsa).*|.*\.(?:pem|key|jks|p12|pfx|der|kdbx|crt))"""
     )
-    private val ignored = setOf(".git",".idea",".gradle",".venv","venv","build","dist","out","target","node_modules","__pycache__",".kotlin")
+    companion object {
+        private val ignored = setOf(".git",".idea",".gradle",".venv","venv","build","dist","out","target","node_modules","__pycache__",".kotlin")
+        fun ignoresDirectory(name: String) = name.lowercase() in ignored
+    }
 
     fun allows(path: Path) = checkPath(path, false)
     fun canDescend(path: Path) = checkPath(path, false, directory = true)
@@ -38,7 +41,7 @@ class Privacy(root: Path, private val extra: String = "") {
             if (file.toRealPath() != real.resolve(base.relativize(file))) return false
         }
         val relative = base.relativize(file)
-        if (relative.any { it.toString().lowercase() in ignored || privateName.matches(it.toString()) }) return false
+        if (relative.any { ignoresDirectory(it.toString()) || privateName.matches(it.toString()) }) return false
         var dir = base
         for (part in relative) {
             if (new && Files.exists(dir, NOFOLLOW_LINKS) && (!Files.isDirectory(dir, NOFOLLOW_LINKS) || dir.toRealPath() != real.resolve(base.relativize(dir)))) return false

@@ -559,3 +559,42 @@ suspend fun sidebarChecks(panel: ChatPanel, report: File, prefix: String = "revi
     check(input.text == text && panel.proposal?.count == 4)
     report.appendText("PASS Enter, Shift+Enter bindings and simulated IME composition guard\n")
 }
+
+suspend fun promptChecks(panel: ChatPanel, report: File, prefix: String, action: String) {
+    if (GraphicsEnvironment.isHeadless()) return
+    val laf = LafManager.getInstance()
+    val prior = laf.currentUIThemeLookAndFeel
+    val root = JRootPane().apply { contentPane.add(panel) }
+    try {
+        for (theme in listOf(checkNotNull(laf.defaultLightLaf), checkNotNull(laf.defaultDarkLaf))) {
+            laf.setCurrentLookAndFeel(theme, false)
+            laf.updateUI()
+            SwingUtilities.updateComponentTreeUI(root)
+            delay(80)
+            for (width in listOf(320, 400, 480)) {
+                root.setSize(width, 760)
+                repeat(5) { layoutTree(root) }
+                val shot = BufferedImage(width, 760, BufferedImage.TYPE_INT_RGB)
+                val g = shot.createGraphics()
+                try { root.printAll(g) } finally { g.dispose() }
+                val name = "$prefix-${if (theme.isDark) "dark" else "light"}-$width"
+                ImageIO.write(shot, "png", File(report.parentFile, "$name.png"))
+                for (button in all(panel).filterIsInstance<JButton>().filter {
+                    it.text == action || it.accessibleContext.accessibleName == "停止"
+                }) {
+                    val box = SwingUtilities.convertRectangle(button.parent, button.bounds, panel)
+                    check(box.height > 12 && box.width > 16 && box.x >= 0 && box.maxX <= width && box.minY >= 0 && box.maxY < 760) {
+                        "$name ${button.text} clipped $box"
+                    }
+                }
+            }
+        }
+        report.appendText("PASS $prefix actions and stop visible at 320/400/480 px under both themes\n")
+    } finally {
+        root.contentPane.remove(panel)
+        if (prior != null) {
+            laf.setCurrentLookAndFeel(prior, false)
+            laf.updateUI()
+        }
+    }
+}

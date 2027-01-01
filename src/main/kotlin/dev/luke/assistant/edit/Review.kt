@@ -81,9 +81,14 @@ class Proposal(val files: List<FileChange>) {
         listeners.add(listener)
         return { listeners.remove(listener) }
     }
+    internal var verifying = false
     var active = true
         private set
-    fun invalidate() { active = false; notifyViews() }
+    fun invalidate() {
+        active = false
+        notifyViews()
+        listeners.clear()
+    }
     private fun notifyViews() { listeners.toList().forEach { it() } }
     val count get() = files.sumOf { it.pending.size }
     val accepted get() = files.sumOf { f -> f.parts.count { it.decision == Decision.ACCEPTED } }
@@ -110,6 +115,7 @@ class Proposal(val files: List<FileChange>) {
                        Dialogs.getWarningIcon()) == Dialogs.YES
                }): Boolean {
         error = ""
+        if (verifying) { error = "正在验证，请先停止验证或等待完成。"; return false }
         if (!active || (part != null && (file == null || file.op != Operation.MODIFY))) return false
         val chosen = files.filter { file == null || it === file }
             .associateWith { f -> f.pending.filter { part == null || it === part } }

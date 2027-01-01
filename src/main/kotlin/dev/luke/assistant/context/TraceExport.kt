@@ -30,13 +30,20 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
     val root = span(if (editing) "agent.edit" else "agent.ask", null, 0, durationMs,
         outcome in setOf("completed", "proposed", "no_edits"), mapOf(
             "codetwill.outcome" to outcome, "codetwill.effort" to effort.name,
-            "codetwill.first_visible_ms" to firstVisibleMs, "codetwill.risk" to risk?.name,
+            "codetwill.plan_wait_ms" to planWaitMs, "codetwill.first_visible_ms" to firstVisibleMs, "codetwill.risk" to risk?.name,
             "codetwill.first_token_ms" to firstTokenMs, "codetwill.duplicates" to duplicates,
             "gen_ai.usage.cache_read.input_tokens" to cachedInput,
             "codetwill.cache_read_savings" to cacheSavings?.toPlainString(),
             "codetwill.cost" to cost?.toPlainString(), "codetwill.currency" to cost?.let { currency ?: "USD" },
             "codetwill.cost_source" to costSource
         ))
+    for (check in checks.orEmpty()) {
+        span("agent.check", root, check.offsetMs, check.elapsedMs,
+            check.state in setOf(CheckState.PASSED, CheckState.COMPLETED, CheckState.COMPILED), mapOf(
+                "codetwill.state" to check.state.name, "codetwill.site" to check.site.name,
+                "codetwill.check_kind" to check.kind.name, "codetwill.approval_ms" to check.approvalMs,
+                "codetwill.tests" to check.tests, "codetwill.exit" to check.exitCode))
+    }
     for ((i, r) in traces.withIndex()) {
         val start = minOf(r.offsetMs, r.tools.firstOrNull()?.offsetMs ?: r.offsetMs)
         val end = maxOf(r.offsetMs + r.durationMs, r.tools.lastOrNull()?.let { it.offsetMs + it.durationMs } ?: 0L)

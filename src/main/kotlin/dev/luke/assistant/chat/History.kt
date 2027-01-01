@@ -13,9 +13,10 @@ import java.util.UUID
 data class Exchange(val prompt: String, val answer: String, val service: String, val model: String,
                     val files: List<String>, val edit: Boolean, val complete: Boolean,
                     val rounds: Int = 0, val reads: Int = 0, val metrics: TaskMetrics? = null,
-                    val compressed: Boolean = false, val uploads: Int = 0, val checkpoint: String? = null) {
+                    val compressed: Boolean = false, val uploads: Int = 0, var checkpoint: String? = null) {
     @Transient internal var summary: Summary? = null
     @Transient internal var references: List<CodeReference>? = null
+    @Transient internal var execution: List<Attempt>? = null
 }
 data class Conversation(val id: String = UUID.randomUUID().toString(), val items: MutableList<Exchange> = mutableListOf(),
                         val editing: Boolean = false, var title: String? = null) {
@@ -49,7 +50,7 @@ class History(project: Project) {
         gson.fromJson(Files.readString(path), Array<Conversation>::class.java).flatMap { it.byMode() }
     }
     suspend fun save(sessions: List<Conversation>) {
-        val copy = sessions.filter { it.items.isNotEmpty() }.map { it.copy(items = it.items.toMutableList()) }
+        val copy = sessions.filter { it.items.isNotEmpty() }.map { it.copy(items = it.items.map { item -> item.copy() }.toMutableList()) }
         withContext(Dispatchers.IO) {
             if (copy.isEmpty()) {
                 Files.deleteIfExists(path)
@@ -67,9 +68,10 @@ class History(project: Project) {
 
 // Cached only on the last summarized exchange. A retry or a new privacy boundary invalidates the prefix.
 internal class Summary(private val prefix: List<Exchange>, private val scope: Endpoint, val text: String) {
+    private val states = prefix.map { it.checkpoint }
     val count get() = prefix.size
     fun matches(items: List<Exchange>, endpoint: Endpoint, end: Int) =
-        endpoint == scope && end == count && prefix.indices.all { items[it] === prefix[it] }
+        endpoint == scope && end == count && prefix.indices.all { items[it] === prefix[it] && items[it].checkpoint == states[it] }
 }
 
 private val constraint = Regex("""(?i)禁止|不要|不得|不能|只能|仅限|必须|保留|拒绝|待确认|未解决|待处理|已确认|只允许|\b(?:must|never|keep|without|do not|don't|pending|reject(?:ed)?|approved|unresolved|only)\b""")

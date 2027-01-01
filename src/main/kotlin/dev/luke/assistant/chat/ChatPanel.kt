@@ -76,7 +76,7 @@ class EditFiles : AnAction() {
 
 
 class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disposable {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.EDT)
+    private val scope = CoroutineScope(SupervisorJob(project.service<ProjectTasks>().scope.coroutineContext[Job]) + Dispatchers.EDT)
     private val history = History(project)
     private val lock = Mutex()
     private val sessions = mutableListOf<Conversation>()
@@ -93,6 +93,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private var pendingFiles = emptyList<VirtualFile>()
     private var pendingEditor: Editor? = null
     private val reviews = mutableMapOf<String, ReviewFile>()
+    private val flows = mutableMapOf<String, EditReview>()
     val proposal get() = reviews[session.id]?.proposal
     private val timeline = Stack().apply { border = JBUI.Borders.empty(6, 5, 12, 5) }
     private val transcript = TranscriptScroll(timeline)
@@ -120,6 +121,20 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     }
     private val setup = QuickSetup(scope) { updateModel(); notice(it) }
     private val center = JPanel(BorderLayout())
+    private val conversationHost = object : JPanel(BorderLayout()) {
+        init { add(center) }
+
+        override fun doLayout() {
+            super.doLayout()
+            val prompt = (layout as BorderLayout).getLayoutComponent(BorderLayout.SOUTH) ?: return
+            val needed = timeline.preferredSize.height + JBUI.scale(6)
+            if (needed < center.height) {
+                center.setSize(width, needed)
+                prompt.setLocation(0, needed)
+            }
+        }
+    }
+    private val prompts = EditPrompts(project, conversationHost)
     private val send = object : JButton() {
         override fun isDefaultButton() = isEnabled && task == null && input.document.length > 0
     }.apply {
@@ -168,6 +183,33 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             }
             popup.add("自定义模型单价…").addActionListener { showPrices(this, endpoint) }
         }
+        popup.addSeparator()
+        val rules = project.service<ProjectRules>()
+        popup.add("项目规则…").addActionListener {
+            scope.launch {
+                try { notice(chooseProjectRules(this@ChatPanel, rules)) }
+                catch (ex: CancellationException) { throw ex }
+                catch (ex: Exception) { notice(problem(ex)) }
+            }
+        }
+        if (rules.approved.isNotEmpty()) popup.add("停用项目规则").addActionListener {
+            rules.clear()
+            notice("已停用项目规则。")
+        }
+        popup.add("撤销测试授权").addActionListener {
+            project.service<ProjectVerification>().revoke()
+            notice("已撤销此项目的测试授权。")
+        }
+        popup.add("检查验证副本…").addActionListener {
+            scope.launch {
+                try {
+                    val directories = withContext(Dispatchers.IO) { project.service<ProjectVerification>().residuals() }
+                    if (directories.isEmpty()) notice("未发现验证副本。")
+                    else showResiduals(this@ChatPanel, directories)
+                } catch (ex: CancellationException) { throw ex }
+                catch (ex: Exception) { notice(problem(ex)) }
+            }
+        }
         popup.add("只读 MCP 服务…").addActionListener { showMcpDialog(project, this, scope) }
         popup.add("补全状态").addActionListener { notice(project.service<InlineState>().last) }
         popup.add("删除会话…").addActionListener { deleteSession() }
@@ -200,7 +242,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             add(strip(add, past, configure, more), BorderLayout.EAST)
             add(title, BorderLayout.SOUTH)
         }, BorderLayout.NORTH)
-        add(center)
+        add(conversationHost)
         val composer = RoundedPanel(12) { UIUtil.getTextFieldBackground() }.apply {
             border = JBUI.Borders.empty(6)
             stroke = UIUtil.getBoundsColor()
@@ -265,6 +307,16 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 else (if (session.editing) "编辑模型 · " else "问答模型 · ") + id)
         }
         if (!project.isDefault) {
+            scope.launch {
+                project.service<ProjectChanges>().version.collect {
+                    var dirty = false
+                    for (review in flows.values) if (review.invalidateIfChanged()) dirty = true
+                    if (dirty) {
+                        refreshReview()
+                        persist()
+                    }
+                }
+            }
             project.messageBus.connect(this).subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER,
                 object : FileEditorManagerListener {
                     override fun selectionChanged(event: FileEditorManagerEvent) = updateCurrent()
@@ -370,6 +422,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         }
     }
     private fun clearReview() {
+        flows.remove(session.id)
         val tab = reviews.remove(session.id) ?: return
         tab.proposal.invalidate()
         FileEditorManager.getInstance(project).closeFile(tab)
@@ -401,6 +454,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         sessions.remove(item)
         sessions.add(0, item)
         val changedMode = session.editing != item.editing
+        if (session.id != item.id) project.getServiceIfCreated(ProjectVerification::class.java)?.revoke()
         session = item
         if (changedMode) updateModel()
         val draft = drafts.remove(item.id)
@@ -676,6 +730,9 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         val actions = strip(iconButton("复制回答", AllIcons.Actions.Copy) { copyAnswer(item.answer) },
             iconButton("重试", AllIcons.Actions.Refresh) { start(item) })
         item.metrics?.let { actions.add(metricsButton(it, item.edit, item.model)) }
+        item.execution?.let { attempts ->
+            actions.add(iconButton("查看执行记录", AllIcons.Nodes.Console) { showChecks(this, attempts) })
+        }
         timeline.row(actions, 5)
     }
 
@@ -717,6 +774,12 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             reply.show(parseReply(item.answer))
             timeline.row(reply.panel)
             answerActions(item)
+            item.checkpoint?.takeIf { flows[session.id]?.record !== item }?.let { state ->
+                timeline.row(messagePane().apply {
+                    foreground = UIUtil.getContextHelpForeground()
+                    text = "历史记录 · $state\n继续处理需重新检查文件并授权。"
+                }, 5)
+            }
         }
         timeline.revalidate(); timeline.repaint()
     }
@@ -760,19 +823,89 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 filesPanel.row(strip(JButton("全部拒绝").apply { addActionListener { decide(false) } },
                     JButton("全部采纳").apply { addActionListener { decide(true) } }),3)
             } else filesPanel.row(heading("已处理   采纳 " + p.accepted + " 段   拒绝 " + p.rejected + " 段"))
+            flows[session.id]?.let { review ->
+                filesPanel.row(JLabel(" " + review.status).apply {
+                    foreground = when (review.state) {
+                        CheckState.FAILED, CheckState.TIMEOUT -> JBColor.namedColor("Label.errorForeground", JBColor(0xB3261E, 0xFF8B82))
+                        CheckState.PASSED -> JBColor.namedColor("Label.successForeground", JBColor(0x227141, 0x79CE94))
+                        else -> UIUtil.getContextHelpForeground()
+                    }
+                    icon = when (review.state) {
+                        CheckState.FAILED, CheckState.TIMEOUT -> AllIcons.General.Error
+                        CheckState.PASSED -> AllIcons.Actions.Checked
+                        CheckState.STALE, CheckState.NO_TESTS, CheckState.UNAVAILABLE -> AllIcons.General.Warning
+                        else -> null
+                    }
+                    toolTipText = text
+                    accessibleContext.accessibleName = "验证状态"
+                }, 4)
+                val controls = strip()
+                if (p.count > 0 || p.accepted > 0) {
+                    controls.add(JButton(if (p.count > 0) "验证副本" else "验证当前工程").apply {
+                        addActionListener { verifyReview(review, false) }
+                    })
+                    controls.add(iconButton("自选命令", AllIcons.Nodes.Console) { verifyReview(review, true) })
+                }
+                if (review.flow.attempts.isNotEmpty()) {
+                    controls.add(iconButton("查看验证记录", AllIcons.General.History) {
+                        showChecks(this, review.flow.attempts)
+                    })
+                }
+                if (review.repairable) controls.add(JButton("生成修复").apply {
+                    addActionListener { start(repair = review) }
+                })
+                if (controls.componentCount > 0) filesPanel.row(controls, 4)
+            }
         }
-        filesPanel.isVisible = tab != null
+        filesPanel.isVisible = tab != null && !tab.proposal.verifying
         filesPanel.revalidate(); filesPanel.repaint()
     }
 
-    private fun start(retry: Exchange? = null) {
+    private fun verifyReview(review: EditReview, custom: Boolean) {
+        if (task != null || review.proposal !== proposal) return
+        task = scope.launch(start = CoroutineStart.LAZY) {
+            review.proposal.verifying = true
+            filesPanel.isVisible = false
+            busy(true)
+            notice("正在准备验证…")
+            try {
+                val result = review.verify(custom)
+                if (result != null) persist()
+                notice(when (result?.state) {
+                    null -> "已跳过验证。"
+                    CheckState.FAILED -> "可在验证记录中查看错误。"
+                    CheckState.PASSED -> "结果仅适用于本次验证的内容。"
+                    else -> result.diagnostic.ifBlank { result.summary }
+                })
+            } catch (ex: CancellationException) {
+                notice("验证已停止。")
+                throw ex
+            } catch (ex: Exception) {
+                notice(problem(ex))
+            } finally {
+                review.proposal.verifying = false
+                task = null
+                busy(false)
+                refreshReview()
+            }
+        }
+        task?.start()
+    }
+
+    private fun start(retry: Exchange? = null, repair: EditReview? = null) {
         if (!ready || task != null || !settings().canSendCode()) return
         if (pasteLock.isLocked) return notice("正在处理附件，请稍后发送。")
-        val extra = if (retry == null || retry.uploads > 0) uploads.toList() else emptyList()
+        if (repair != null && (!repair.repairable || repair.proposal !== proposal)) return notice("请重新验证当前工程。")
+        val fence = repair?.let { RepairScope.afterReview(it.proposal) }
+        val extra = if (repair == null && (retry == null || retry.uploads > 0)) uploads.toList() else emptyList()
         if (retry != null && retry.uploads > 0 && extra.isEmpty()) return notice("原附件未保存，请重新粘贴后重试。")
         if (extra.any { it.png != null } && models.acceptsImages == false)
             return notice("当前模型不支持图片，请切换到视觉模型。")
-        val (question, links) = if (retry == null) input.question() else retry.prompt to retry.references.orEmpty()
+        val (question, links) = when {
+            repair != null -> repair.followUp() to emptyList()
+            retry != null -> retry.prompt to retry.references.orEmpty()
+            else -> input.question()
+        }
         if (question.isBlank()) return notice("请先输入问题或需求。")
         val edit = retry?.edit ?: session.editing
         val config = settings()
@@ -782,11 +915,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         if ((proposal?.count ?: 0) > 0 && JOptionPane.showConfirmDialog(this,
             "新请求将丢弃本轮尚未处理的建议，已采纳内容保留。","CodeTwill",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
         val selections = links.map { it.attachment }
-        val refs = selections + attachments.filterNot { a ->
+        val refs = fence?.acceptedSources(project) ?: (selections + attachments.filterNot { a ->
             a in selections || (a.range == null && selections.any { it.file == a.file })
-        }
+        })
         if (refs.size + extra.size > 12) return notice("一次最多添加 12 项上下文。")
-        val current = editorFile()
+        val current = if (repair == null) editorFile() else null
         val index = session.items.indexOfFirst { it === retry }
         val replaceLast = index >= 0 && index == session.items.lastIndex
         val prior = if (index < 0) session.items.toList() else session.items.take(index)
@@ -795,7 +928,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         } catch (ex: ServiceProblem) { return notice(problem(ex)) }
         val endpoint = choice.endpoint
         clearReview(); refreshReview()
-        if (retry == null) input.text = ""
+        if (retry == null && repair == null) input.text = ""
         val answer = ReplyView(project, emptyList(), ::jump)
         val streamed = MutableStateFlow<TaskResult?>(null)
         val progress = JLabel(choice.reason ?: "分析需求…", AnimatedIcon.Default.INSTANCE, SwingConstants.LEFT).apply {
@@ -831,22 +964,26 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 }
             }
             val agent = AssistantTask(project, endpoint, edit, first, uploads = extra, route = choice)
+            val flow = if (edit) EditWorkflow(project, prompts, project.policy().verification, fence) else null
+            agent.workflow = flow
             var result: TaskResult? = null
             try {
                 result = agent.run(question,prior,refs,current,
                     { text -> SwingUtilities.invokeLater { if (task === active && result == null) { progress.text = " " + text; notice(text) } } },
                     { partial -> streamed.value = partial })
-                result.proposal?.let { p ->
-                    val id = session.id
-                    reviews[id] = ReviewFile(p)
-                    p.listen { if (id == session.id) refreshReview() }
-                }
-                notice(if (!result.complete) "未完成，请查看回答。" else if (proposal != null) "请点击文件审阅差异" else "已完成")
+                notice(when {
+                    !result.complete -> "未完成，请查看回答。"
+                    result.proposal != null -> "请点击文件审阅差异"
+                    !flow?.notice.isNullOrBlank() -> flow.notice
+                    else -> "已完成"
+                })
             } catch (ex: CancellationException) { notice("已停止。"); throw ex }
             catch (ex: Exception) { notice(problem(ex)); result = TaskResult(problem(ex), emptyList(),null,false) }
             finally {
+                flow?.detach()
                 renderJob.cancel()
-                val x = result ?: streamed.value ?: TaskResult("已停止。", emptyList(), null, false)
+                val x = result ?: streamed.value?.copy(complete = false, proposal = null)
+                    ?: TaskResult("已停止。", emptyList(), null, false)
                 if (first) session.title = x.title ?: session.title ?: localTitle(question, x.files.firstOrNull())
                 val metrics = agent.metrics()
                 val model = metrics.traces.lastOrNull()?.model ?: endpoint.model
@@ -858,6 +995,28 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 }
                 record.references = links
                 if (replaceLast) session.items[index] = record else session.items += record
+                if (flow != null && x.proposal != null && scope.isActive) {
+                    val p = x.proposal
+                    val id = session.id
+                    val review = EditReview(flow, record, p)
+                    reviews[id] = ReviewFile(p)
+                    flows[id] = review
+                    review.checkpoint()
+                    p.listen {
+                        if (flows[id] === review && p.active && scope.isActive) {
+                            review.invalidate()
+                            if (session.id == id) refreshReview()
+                            persist()
+                        }
+                    }
+                } else if (flow != null) {
+                    record.execution = flow.attempts.toList().takeIf { it.isNotEmpty() }
+                    record.checkpoint = when {
+                        result == null -> "已停止，没有继续执行。"
+                        flow.notice.isNotEmpty() -> flow.notice
+                        else -> null
+                    }
+                }
                 try {
                     val blocks = withContext(NonCancellable) {
                         withContext(Dispatchers.Default) { parseReply(x.text) }
@@ -889,5 +1048,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         setup.clear()
         reviews.values.forEach { it.proposal.invalidate() }
         reviews.clear()
+        flows.clear()
+        project.getServiceIfCreated(ProjectVerification::class.java)?.revoke()
     }
 }

@@ -292,6 +292,35 @@ class Model(BaseHTTPRequestHandler):
                 data = {"tools":[]} if "Correction:" not in prompt else "Done."
             elif "Refuse unsafe" in prompt:
                 data = {"edits":[{"op":"create","path":"../outside.py","after":"bad"}]}
+            elif "修复刚才采纳" in prompt:
+                assert "F1 app/signup_input.py" in prompt and "AssertionError" in prompt
+                assert "我的下一条草稿" not in prompt
+                data = {"summary": "修复验证问题", "edits":[
+                    {"op":"modify", "id":"F1", "before":"return bool(email)", "after":"return '@' in email"}]}
+            elif "Workflow malformed" in prompt and "Correction:" in prompt:
+                data = {"tools":[{"tool":"impossible","query":"app"}]}
+            elif "Workflow terminal" in prompt:
+                if "Approved command result" in prompt:
+                    assert "Python 3." not in prompt
+                    data = {"edits":[], "summary":"Reviewed local status"}
+                else:
+                    data = {"command":{"purpose":"检查本地工具链","program":"python3","args":["--version"],"cwd":"."}}
+            elif "Workflow unsafe" in prompt:
+                data = {"command":{"purpose":"unsafe","program":"python3","args":["--version"],"cwd":"../other"}}
+            elif "Workflow " in prompt and "F1 app/signup_input.py" not in prompt:
+                data = {"tools":[{"tool":"search_code","query":"def register(email):"}]}
+            elif "Workflow " in prompt:
+                if "tiny copy" not in prompt:
+                    assert "Keep signup synchronous" in prompt
+                change = "return bool(email)"
+                if "Correction:" in prompt:
+                    assert "AssertionError" in prompt and "Traceback" not in prompt
+                    assert "assertFalse" not in prompt and "return bool" not in prompt
+                    change = "return '@' in email" if "repeat" not in prompt else change
+                data = {"summary":"Review the registration rule", "edits":[
+                    {"op":"modify","id":"F1","before":"return True","after":change}]}
+                if "weaken test" in prompt and "Correction:" in prompt:
+                    data["edits"].append({"op":"create","path":"app/test_skip.py","after":"pass"})
             elif "Rules allowed" in prompt:
                 assert "Prefer a stable checkout implementation" in prompt
                 assert "pagination style" not in prompt

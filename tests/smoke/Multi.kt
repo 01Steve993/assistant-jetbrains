@@ -45,6 +45,7 @@ suspend fun multiTest(project: Project, editor: Editor, root: Path, report: File
         controls.filterIsInstance<JToggleButton>().first { it.text == "编辑" }.doClick()
         composer(controls).text = "调整两个模块的默认值，保留原有注释和手动修改。"
         send.doClick()
+        confirmPlan(chat)
         waitChat()
         val live = checkNotNull(chat.proposal) {
             controls.filterIsInstance<JLabel>().joinToString { it.text.orEmpty() }

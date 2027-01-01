@@ -14,7 +14,7 @@ internal data class RunTools(val jdk: Path? = null, val python: Path? = null, va
 
 internal data class RunPreview(
     val command: RunCommand, val site: RunSite, val executable: Path, val directory: Path,
-    val version: String, val reusable: Boolean, val files: Int, val javaHome: String
+    val version: String, val reusable: Boolean, val files: Int, val javaHome: String, val candidate: Proposal? = null
 )
 
 private fun nowMs() = System.nanoTime() / 1_000_000L
