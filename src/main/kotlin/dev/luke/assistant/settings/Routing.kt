@@ -75,7 +75,10 @@ data class RouteInput(val edit: Boolean, val prompt: String, val files: Int = 0,
 }
 
 private val sensitive = Regex("""(?i)登录|鉴权|认证|授权|权限|支付|金额|扣款|库存|退款|回滚|原子性|幂等|溢出|饱和|回绕|绕回|并发|事务|锁|异步|删除|密钥|数据迁移|安全|overflow|underflow|rollback|atomicity|inventory|refund|idempoten|authentication|authori[zs]|auth\b|login|permission|payment|billing|concurren|transaction|async|delet|credential|security""")
-private val restructure = Regex("""(?i)跨模块|跨文件|多文件|多个模块|各模块|重构|重命名|更名为|迁移|同步所有|移动文件|(?:拆分|抽取|提取|移)[^\n]{0,16}(?:文件|模块)|extract .{0,32}(?:file|module)|refactor|rename|migrat|multi[- ](file|module)|across (all |the )?(files|modules)""")
+private val restructure = Regex("""(?i)跨模块|跨文件|多文件|多个模块|各模块|重构|重命名|更名为|迁移|同步所有|移动文件|(?:拆分|移)[^\n]{0,16}(?:文件|模块)|refactor|rename|migrat|multi[- ](file|module)|across (all |the )?(files|modules)""")
+private val extraction = Regex(
+    """(?i)(?:抽取|提取|抽离)[^，。；!?\n]{0,128}?(?:到|至|成|为|放入)\s*(?:(?:一个|单独的?|独立的?|新的?|已有的?|公共的?|共享的?|共用的?)\s*){0,3}(?:文件(?!名)|模块|函数|方法|类)|""" +
+        """\bextract\b[^.;!?\n]{0,128}?\b(?:into|to|as)\s+(?:(?:a|an|the|new|shared|separate|common)\s+){0,4}(?:file|module|function|method|class)\b""")
 private val locate = Regex("""(?i)调用方|调用者|调用行|调用点|所有(?:实际)?调用|所有引用|调用链|引用位置|定位|所有使用|哪些文件|定义和|定义与|find (all|usage)|call(er| site)|invocations|references|usages""")
 private val relocated = Regex("""(?i)(?:文件|目录|模块|包)(?:移到|移至|挪到|搬到|迁至)|(?:移除|删除|删掉|移动|挪到|移到|移至|搬到)[^\n]{0,32}(?:文件|目录|模块|[\w.-]+/|\w+\.\w{1,8}\b)|\b(?:move|remove|delete)\b[^\n]{0,40}\b(?:file|folder|directory|module|package)s?\b""")
 private val contractChange = Regex("""(?i)(?:修改|更改|调整|增加|改变|扩展|移除|取消|不保留|废弃|替换).{0,16}(?:公开接口|旧接口|接口参数|方法签名|函数签名|接口签名|公共\s*API)|(?:接口|签名|\bAPI\b).{0,10}(?:改为|改成|新增参数|增加参数|废弃)|\b(?:change|alter|modify|extend|remove|replace|drop)\b.{0,28}\b(?:signature|public api|old api|interface)\b""")
@@ -89,7 +92,8 @@ private val replacementCall = Regex("""(?i)(?:替换[成为]|换[成为]|改[成
 // A function handoff may be described entirely in terms of callers or a compatibility wrapper.
 private val handoff = Regex("""(?i)(?:都|均|一并|全部|同时|一起).{0,6}(?:改用|切换到|改调|改为调用|走).{0,20}(?:入口|方法|函数|接口|实现|服务|\w+\s*\()|(?:入口|方法|函数|接口|调用点|调用方).{0,24}(?:改用|改调|切换到|转用)|\b(?:switch|redirect|move|convert)\b.{0,32}\b(?:callers?|call sites?|entry points?|consumers?)\b""")
 private val delegation = Regex("""(?i)(?:旧|原|老|原有|已有)\s*(?:方法|函数|入口|接口|签名|API).{0,36}(?:转调|转发|委托|委派|包装|适配层|改调|调用新)|\b(?:old|original|existing|legacy|public)\s+(?:method|function|api|signature|entry point)\b.{0,48}\b(?:delegate\w*|wrap\w*|forward\w*)\b""")
-private fun restructuring(text: String) = restructure.containsMatchIn(text) || relocated.containsMatchIn(text) ||
+private fun restructuring(text: String) = restructure.containsMatchIn(text) || extraction.containsMatchIn(text) ||
+    relocated.containsMatchIn(text) ||
     contractChange.containsMatchIn(text) || reorder.containsMatchIn(text) || callerChange.containsMatchIn(text) ||
     handoff.containsMatchIn(text) || delegation.containsMatchIn(text) ||
     (replacementCall.containsMatchIn(text) && replaceApi.containsMatchIn(text))
@@ -107,9 +111,12 @@ private val conventions = Regex("""(?i)同包|惯例|风格|补测试|新增测�
 private val describe = Regex("""(?i)解释|说明|讲解|总结|什么|含义|注释|文档|翻译|explain|summari[sz]e|comments?|docstring""")
 
 data class RouteTarget(val endpoint: Endpoint, val model: ModelInfo?, val window: Int, val rates: TokenRates?)
+enum class UpgradeTiming { NEVER, IMMEDIATE, DELAYED }
+
 data class RouteDecision(val first: RouteTarget, val kind: String, val risk: Risk, val reason: String?,
                          val upgrades: Map<RoundIssue, RouteTarget> = emptyMap(),
-                         val excluded: Map<String, Int> = emptyMap()) {
+                         val excluded: Map<String, Int> = emptyMap(),
+                         val upgradeTiming: UpgradeTiming = UpgradeTiming.DELAYED) {
     val endpoint get() = first.endpoint
 }
 

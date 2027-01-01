@@ -35,7 +35,8 @@ def read_report(path):
         value = report.get(field)
         if value is not None and (type(value) not in (int, Decimal) or value < 0):
             raise ValueError("无效的预算信息")
-    expected = {(label(key), n) for key in planned for n in range(1, repeat + 1)}
+    paired = report.get("split") == "paired" and report["mode"] == "live"
+    expected = {(label(key), n) for key in planned for n in range(1, repeat * (3 if paired else 1) + 1)}
     names = set()
     for run in runs:
         name = label(run["model"])
@@ -88,7 +89,7 @@ def read_report(path):
             if cost is not None and (type(cost) not in (int, Decimal) or cost < 0 or
                                      m.get("currency", "USD") != report.get("currency", "USD")):
                 raise ValueError("费用或币种无效")
-        if not report.get("stopReason") and seen != expected:
+        if not paired and not report.get("stopReason") and seen != expected:
             raise ValueError("未完成应测题目")
     return report, runs, expected
 

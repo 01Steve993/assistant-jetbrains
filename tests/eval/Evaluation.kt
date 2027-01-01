@@ -118,7 +118,7 @@ private fun export(result: TaskResult, candidate: Path): String {
 }
 
 private data class Record(val id: String, val group: String, val trial: Int, val passed: Boolean,
-                          val reason: String?, val metrics: TaskMetrics)
+                          val reason: String?, val metrics: TaskMetrics, val proof: Proof? = null)
 // For paired trials only the previous decision is frozen. Requests, upgrades, grading and costs are live.
 private data class Pick(val model: String, val effort: Effort, val window: Int)
 private data class Previous(val first: Pick, val kind: String, val risk: Risk, val reason: String?,
@@ -240,9 +240,10 @@ class Evaluation : ApplicationStarter {
                     val tmp = Files.writeString(report.resolveSibling("partial.json"), gson.toJson(data))
                     Files.move(tmp, report, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
                 }
+                val paired = System.getProperty("eval.paired") == "true"
                 val journal = report.resolveSibling("progress.jsonl")
                 var completed = 0
-                suspend fun attempt(i: Int, trial: Int, item: Task) {
+                suspend fun attempt(i: Int, trial: Int, item: Task, tape: Tape? = null) {
                     if (budget?.stopped != null || halted != null) return
                     if (routing && provider == "openrouter") {
                         val fresh = try {
@@ -271,8 +272,15 @@ class Evaluation : ApplicationStarter {
                     var task: AssistantTask? = null
                     val failure = try {
                         val choice = when (run.strategy) {
+                            "delayed", "immediate", "keep" -> {
+                                check(paired && tape != null && edit)
+                                val timing = if (run.strategy == "keep") UpgradeTiming.NEVER
+                                    else UpgradeTiming.valueOf(run.strategy.uppercase())
+                                config.decide(RouteInput.from(edit, item.prompt, history, refs, current), pool,
+                                    RoutePolicy.ADAPTIVE, evidence).copy(upgradeTiming = timing)
+                            }
                             "before", "before_risk" -> checkNotNull(baseline).decisions.getValue(item.id)
-                                .route(e, pool, run.strategy == "before")
+                                .route(e, pool, run.strategy == "before").copy(upgradeTiming = UpgradeTiming.IMMEDIATE)
                             else -> {
                                 val policy = if (run.strategy == "fixed") RoutePolicy.ADAPTIVE else RoutePolicy.valueOf(run.strategy.uppercase())
                                 config.decide(RouteInput.from(edit, item.prompt, history, refs, current), pool, policy, evidence)
@@ -282,6 +290,7 @@ class Evaluation : ApplicationStarter {
                         val priced = if (rates == null) choice else choice.copy(first = choice.first.copy(rates = rates))
                         task = AssistantTask(project, priced.endpoint, edit, newSession = history.isEmpty(),
                             maxRounds = rounds, budget = budget, route = priced, keyProvider = { key })
+                        task.replay = tape
                         val result = task.run(item.prompt, history, refs, current, {}, {})
                         val candidate = report.resolveSibling("candidate-$i-$trial-${item.id}.json")
                         if (routing) export(result, candidate) else grade(item, result, source, candidate.takeIf { engineering })
@@ -293,17 +302,30 @@ class Evaluation : ApplicationStarter {
                         0, null, 0, 0, 0, null, null, null, emptyList())
                     if (routing && metrics.rounds == 0 && budget?.stopped == null) halted = "preflight_error"
                     if (metrics.rounds != 0 || budget?.stopped == null) {
-                        val record = Record(item.id, item.group, trial, failure == null, failure, metrics)
+                        val record = Record(item.id, item.group, trial, failure == null, failure, metrics, tape?.proof())
                         run.cases += record
                         if (routing) Files.writeString(journal, gson.toJson(listOf(i, record)) + "\n",
                             StandardOpenOption.CREATE, StandardOpenOption.APPEND)
                         if (!routing || ++completed % 64 == 0) checkpoint()
+                        if (tape == null || i != 0 || budget?.stopped != null) return
+                        val first = tape.opportunity ?: return
+                        // Keep and delayed are identical through the second verified failure.
+                        val change = metrics.traces.indexOfFirst { it.upgrade != null }
+                        if (change >= 0) attempt(2, trial, item, tape.fork(change))
+                        attempt(1, trial, item, tape.fork(first))
+                        if (trial <= repeats) {
+                            for (branch in 1..2) attempt(0, trial + branch * repeats, item, tape.fork(first))
+                        }
                     }
                 }
                 // Interleave the arms, offsetting tasks so concurrent requests do not share the same prefix by design.
                 checkpoint()
                 kotlinx.coroutines.coroutineScope {
-                    for (trial in 1..repeats) for (pos in tasks.indices) for (step in runs.indices) {
+                    if (paired) {
+                        check(runs.map { it.strategy } == listOf("delayed", "immediate", "keep") && skip.isEmpty())
+                        for (trial in 1..repeats) for (item in tasks)
+                            launch { gate.withPermit { attempt(0, trial, item, Tape()) } }
+                    } else for (trial in 1..repeats) for (pos in tasks.indices) for (step in runs.indices) {
                         val i = (step + pos + trial - 1) % runs.size
                         val item = tasks[(pos + if (routing) i * 5 else 0) % tasks.size]
                         if ("$i $trial ${item.id}" !in skip) launch { gate.withPermit { attempt(i, trial, item) } }

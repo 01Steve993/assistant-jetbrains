@@ -34,9 +34,17 @@ data class TaskMetrics(
     }
 }
 
+// The isolated evaluator can reuse a verified request prefix. The IDE supplies no replay.
+internal interface RequestReplay {
+    fun lookup(model: String, effort: Effort, turns: List<Turn>, outputLimit: Int): Reply?
+    fun record(reply: Reply)
+    fun opportunity(round: Int)
+}
+
 // Only keep numeric measurements and known operation names. Never retain request or response bodies.
 internal class TaskTrace(private var effort: Effort, private val budget: RequestBudget?,
-                         private val route: RouteDecision? = null, private var model: String? = null) {
+                         private val route: RouteDecision? = null, private var model: String? = null,
+                         private val replay: RequestReplay? = null) {
     private var upgrade: RoundIssue? = null
     private var firstVisible: Long? = null
     val visible get() = firstVisible != null
@@ -66,9 +74,11 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
     }
 
     suspend fun request(turns: List<Turn>, outputLimit: Int, send: suspend (firstToken: () -> Unit) -> Reply): Reply {
-        val quote = budget?.reserve(turns, outputLimit, tariff)
-        if (budget != null && quote == null) {
-            outcome = budget.stopped!!
+        val shared = replay?.lookup(checkNotNull(model), effort, turns, outputLimit)
+        val billing = budget.takeIf { shared == null }
+        val quote = billing?.reserve(turns, outputLimit, tariff)
+        if (billing != null && quote == null) {
+            outcome = billing.stopped!!
             throw ServiceProblem("评测预算不足或无法计价，已停止后续请求。")
         }
         val offset = elapsed()
@@ -76,7 +86,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
         var reply: Reply? = null
         var failure: ServiceProblem? = null
         try {
-            reply = send { if (first == null) first = elapsed() - offset }
+            reply = shared ?: send { if (first == null) first = elapsed() - offset }.also { replay?.record(it) }
             return reply
         } catch (ex: ServiceProblem) {
             outcome = "request_error"
@@ -92,7 +102,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
                     (rates.input - discount).takeIf { it.signum() >= 0 }?.multiply(hits.toBigDecimal())?.movePointLeft(6)
                 }
             }
-            if (quote != null) budget.record(quote, charge)
+            if (quote != null) billing.record(quote, charge)
             requests += RoundTrace(offset, elapsed() - offset, first, usage, reply?.finished == true,
                 tools = if (requests.isEmpty()) initialTools else mutableListOf(),
                 charge = charge, issue = failure?.issue, cacheSavings = savings, outputLimit = outputLimit,

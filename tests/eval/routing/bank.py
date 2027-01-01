@@ -6,9 +6,9 @@ cases = {}
 sources = {}
 oracles = {}
 repos = {
-    "py": ("orchard", "skylark", "willow", "alpine", "grove"),
-    "kt": ("quartz", "cedar", "ripple", "birch", "horizon"),
-    "java": ("bayview", "minnow", "harbor", "oasis", "jetty"),
+    "py": ("orchard", "skylark", "willow", "alpine", "grove", "lagoon"),
+    "kt": ("quartz", "cedar", "ripple", "birch", "horizon", "slate"),
+    "java": ("bayview", "minnow", "harbor", "oasis", "jetty", "dune"),
 }
 # Order within each split is explicit. The first row plus six additional dev rows form the pilot.
 risks = {
@@ -39,15 +39,15 @@ class Case:
     def __init__(self, lang, group, slot, family, symbol):
         self.lang = lang
         self.key = f"{lang}-{family}"
-        assert self.key not in cases and 0 <= slot < 20
+        assert self.key not in cases and 0 <= slot < 24
         repo = repos[lang][slot // 4]
         self.pkg = repo + "." + family.replace("-", "")
         self.files = []
         self.task = dict(id=self.key, group=group, symbol=symbol, sources=self.files, citations=[], family=family,
                          repo=repo, language={"py": "python", "kt": "kotlin", "java": "java"}[lang],
                          pilot=slot == 0 or (slot == 1 and group in extra[lang]),
-                         risk={"L": "low", "M": "medium", "H": "high"}[risks[group][slot % 4]],
-                         split=("dev", "holdout", "blind", "fresh", "challenge")[slot // 4])
+                         risk="high" if slot >= 20 else {"L": "low", "M": "medium", "H": "high"}[risks[group][slot % 4]],
+                         split=("dev", "holdout", "blind", "fresh", "challenge", "paired")[slot // 4])
 
     def source(self, module, stem, code):
         path = f"{module}/{self.pkg.replace('.', '/')}/{stem}.{self.lang}"

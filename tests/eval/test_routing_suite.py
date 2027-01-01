@@ -16,8 +16,8 @@ import routing_checks as checks
 class RoutingBank(unittest.TestCase):
     def test_stratification_and_disjoint_projects(self):
         tasks = list(suite.cases.values())
-        self.assertEqual(len(tasks), 360)
-        self.assertEqual(len({t["prompt"] for t in tasks}), 360)
+        self.assertEqual(len(tasks), 432)
+        self.assertEqual(len({t["prompt"] for t in tasks}), 432)
         cells = set(product(["kotlin", "java", "python"], ["qa", "retrieval", "fix", "refactor", "style", "recovery"]))
         dev = [t for t in tasks if t["split"] == "dev"]
         holdout = [t for t in tasks if t["split"] == "holdout"]
@@ -28,6 +28,11 @@ class RoutingBank(unittest.TestCase):
         for batch in splits:
             self.assertEqual(Counter((t["language"], t["group"]) for t in batch), dict.fromkeys(cells, 4))
             self.assertEqual(Counter(t["risk"] for t in batch), dict(low=24, medium=24, high=24))
+        paired = [t for t in tasks if t["split"] == "paired"]
+        for language in ("kotlin", "java", "python"):
+            self.assertEqual(Counter(t["group"] for t in paired if t["language"] == language), dict(fix=8, refactor=16))
+        self.assertTrue(all(t["mode"] == "edit" and t["risk"] == "high" for t in paired))
+        splits += (paired,)
         for field in ("repo", "family"):
             for left, right in combinations(splits, 2):
                 self.assertFalse({t[field] for t in left} & {t[field] for t in right})
@@ -39,7 +44,7 @@ class RoutingBank(unittest.TestCase):
 
     def test_kotlin_repair_pipelines_do_not_cross_splits(self):
         # A renamed symbol, repeated numeric casts or a different null guard can hide the same repair.
-        pipelines = {split: {} for split in ("dev", "holdout", "blind", "fresh", "challenge")}
+        pipelines = {split: {} for split in ("dev", "holdout", "blind", "fresh", "challenge", "paired")}
         for t in suite.cases.values():
             if t["language"] != "kotlin" or t["group"] not in ("fix", "style", "recovery") or not t["edits"]:
                 continue

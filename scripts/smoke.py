@@ -222,7 +222,8 @@ class Model(BaseHTTPRequestHandler):
             elif "Repair anchor" in prompt or "Repeat bad anchor" in prompt:
                 if "Tool read_file" not in prompt:
                     data = {"tools":[{"tool":"read_file","query":"app/second.py"}]}
-                elif "Correction:" in prompt and "Repair anchor" in prompt:
+                elif "Correction:" in prompt and ("Repair anchor" in prompt or
+                        "until switch" in prompt and body["model"] == "another"):
                     assert "F1" in prompt.split("Correction:")[-1] and "discarded-text" not in prompt
                     data = {"edits":[{"op":"modify","id":"F1","before":"a = 1","after":"a = 3"}]}
                 else:

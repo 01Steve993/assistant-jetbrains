@@ -95,6 +95,18 @@ fun routingChecks(check: (Boolean) -> Unit) {
         check(c.decide(RouteInput(true, request), models).kind == "fix")
     }
     check(c.decide(RouteInput(false, "解释接口参数顺序怎么换"), models).kind == "qa")
+    for (prompt in listOf(
+            "抽取 cardMark 和 wireMark 共有的位奇偶计算到文件 data/MeshParity.kt 中的 meshParity(x)，两处都用它",
+            "将 buildInvoiceRows 和 buildQuoteRows 重复的金额展示逻辑抽取成公共函数 formatMoney",
+            "Extract the shared counter logic from totalPending and totalQueued into a new module")) {
+        val choice = c.decide(RouteInput(true, prompt), models)
+        check(choice.kind == "refactor" && choice.risk == Risk.HIGH)
+        check(c.decide(RouteInput(false, prompt), models).kind == "qa")
+    }
+    for (prompt in listOf("从输入字符串中抽取用户编号，不要改变数据结构。结果写到已有文件",
+            "提取所有参数并按值排序，保留文件名字段", "Extract the numeric part of a multipart filename")) {
+        check(c.decide(RouteInput(true, prompt), models).kind == "fix")
+    }
     val pool = listOf(ModelInfo("alpha"), ModelInfo("beta"))
     val priced = c.withPrice(c.target(true).copy(model = "alpha"), PriceFields("2","4"))
         .withPrice(c.target(true).copy(model = "beta"), PriceFields("1","2"))

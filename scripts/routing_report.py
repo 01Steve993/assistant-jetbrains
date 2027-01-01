@@ -62,7 +62,7 @@ def validate_route(run, metrics, pool):
         if bool(issue) != bool(i and model != traces[i - 1]["model"]):
             raise ValueError("切换记录与实际模型不符")
         if issue:
-            if (changed or issue not in ALLOWED or run["strategy"] not in ("adaptive", "before") or metrics["risk"] != "HIGH"
+            if (changed or issue not in ALLOWED or run["strategy"] not in ("adaptive", "before", "immediate", "delayed") or metrics["risk"] != "HIGH"
                     or traces[i - 1].get("issue") != issue
                     or metrics.get("firstVisibleMs", float("inf")) < trace["offsetMs"]):
                 raise ValueError("切换不符合安全条件")
@@ -333,7 +333,13 @@ def compare(reports, args):
                 or first.get("stopReason") or r.get("stopReason")):
             raise ValueError("服务、版本、题集、目录或价格不一致，或批次已中断")
     data = dict(first, runs=[run for r in reports for run in r["runs"]])
-    text = render(data)
+    if first["split"] == "paired" and first["mode"] == "live":
+        if len(reports) != 1 or args.profiles_out or args.fail_on_cost_regression or args.fail_on_regression:
+            raise ValueError("同源对照仅可单批复核，不能生成校准数据或发布判定")
+        from paired_report import render_paired
+        text = render_paired(data)
+    else:
+        text = render(data)
     if args.profiles_out:
         stats = evidence(data)
         with args.profiles_out.open("x") as dest:

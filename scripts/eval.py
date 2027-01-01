@@ -135,7 +135,7 @@ def arguments():
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
     parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
                         help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
-    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh", "challenge", "switches"], help="routing 默认 pilot，共 24 题")
+    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind", "fresh", "challenge", "switches", "paired"], help="routing 默认 pilot，共 24 题")
     parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive", "before", "before_risk"],
                         help="routing 的固定模型、旧自动、新自动和允许升级的新自动，可重复，默认 fixed")
     parser.add_argument("--evidence", type=Path, help="由完整开发集生成的候选统计，仅用于 routing 验收")
@@ -167,8 +167,13 @@ def arguments():
         import routing_suite
         args.bank = routing_suite
         args.split = args.split or "pilot"
-        if args.evidence and args.split not in ("holdout", "blind", "fresh", "challenge", "switches"):
+        if args.evidence and args.split not in ("holdout", "blind", "fresh", "challenge", "switches", "paired"):
             parser.error("仅在封存验收时载入已冻结的开发集统计")
+        if args.split == "paired" and args.live:
+            if (args.live != "openrouter" or args.case or args.repeat != 6 or not args.evidence or
+                    args.resume or args.strategy != ["fixed"]):
+                parser.error("同源纠错对照仅接受 OpenRouter、完整新卷、6 次独立起点、冻结校准和内置三组策略")
+            args.strategy = ["delayed", "immediate", "keep"]
         baseline = {"before", "before_risk"}
         if baseline.intersection(args.strategy) and (args.split != "blind" or not args.live):
             parser.error("上版决策仅用于新封存卷实测")
@@ -437,6 +442,8 @@ def run(args, root, stack):
         if args.split == "pilot" and not args.case and len(tasks) != 24:
             sys.exit("试跑分卷题数不完整。")
         routing_checks.preflight(tasks)
+        if args.split == "paired" and args.live:
+            props.append("-Deval.paired=true")
         props += ["-Deval.suite=routing", "-Deval.strategies=" + ",".join(args.strategy)]
     export_edits = args.suite in ("engineering", "context")
     if export_edits and not (args.list_models or args.verify_models):
@@ -480,6 +487,9 @@ def run(args, root, stack):
             fixed = 2  # One quality control and one low-cost control.
         groups = sum(fixed if s == "fixed" else 1 for s in args.strategy)
         total = len(tasks) * groups * args.repeat
+        if args.split == "paired":
+            # Three independent continuations per eligible failure, with a shared prefix.
+            total *= 3
         print(f"{args.live} · {', '.join(args.models)} · {total} 项任务 · 最多 {total * args.max_rounds} 次模型请求", flush=True)
         if args.live != "ollama" and not args.budget:
             if not sys.stdin.isatty():
@@ -516,11 +526,14 @@ def run(args, root, stack):
             suite.update(path.read_bytes())
         for path in (Path("scripts/eval.py"), Path("scripts/compare-evals.py"), Path("scripts/routing_report.py")):
             suite.update(path.read_bytes())
+        if args.split == "paired":
+            suite.update(Path("tests/eval/Paired.kt").read_bytes())
+            suite.update(Path("scripts/paired_report.py").read_bytes())
         protocol = suite.hexdigest()
         if args.evidence:
             frozen_bytes = args.evidence.read_bytes()
             try:
-                if args.split in ("fresh", "challenge", "switches"):
+                if args.split in ("fresh", "challenge", "switches", "paired"):
                     lock, args.levels = fresh_catalog(frozen_bytes, args)
                 elif args.split == "blind":
                     lock, previous = previous_policy(frozen_bytes, args, tasks)

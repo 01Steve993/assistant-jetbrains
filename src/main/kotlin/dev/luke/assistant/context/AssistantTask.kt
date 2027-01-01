@@ -32,6 +32,7 @@ class AssistantTask(private val project: Project, private val endpoint: Endpoint
         require(maxRounds in 1..6)
         require(route == null || route.endpoint == endpoint)
     }
+    internal var replay: RequestReplay? = null
     private lateinit var lastMetrics: TaskMetrics
     fun metrics() = lastMetrics
 
@@ -74,7 +75,8 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
 
     suspend fun run(prompt: String, history: List<Exchange>, attachments: List<Attachment>, current: VirtualFile?,
                     progress: (String) -> Unit, stream: (TaskResult) -> Unit): TaskResult {
-        val trace = TaskTrace(endpoint.effort, budget, route, endpoint.model)
+        check(replay == null || (editing && uploads.isEmpty() && budget != null))
+        val trace = TaskTrace(endpoint.effort, budget, route, endpoint.model, replay)
         try {
             return execute(prompt, history, attachments, current, progress, stream, trace)
         } catch (ex: CancellationException) {
@@ -188,6 +190,9 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
         fun correct(issue: RoundIssue, instruction: String): Boolean {
             trace.reject(issue)
             if (trace.rounds >= maxRounds || budget?.stopped != null) return false
+            val eligible = !trace.visible && route?.risk == Risk.HIGH && route.reason != null &&
+                issue in upgradeIssues && issue in route.upgrades && trace.rounds + replyRounds(issue) <= maxRounds
+            val repeatedFailure = firstCorrection == issue && eligible
             if (firstCorrection == null) {
                 firstCorrection = issue
                 correctionAt = used.size
@@ -197,12 +202,14 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 val fixedBatch = firstCorrection == RoundIssue.TOOL_BATCH && issue == RoundIssue.TOOL_ARGUMENTS
                 val newEvidence = (firstCorrection == RoundIssue.TOOL_ARGUMENTS || firstCorrection == RoundIssue.TOOL_BATCH) &&
                     used.size > correctionAt && (issue == RoundIssue.TOOL_ARGUMENTS || editing && issue in upgradeIssues)
-                if (!fixedBatch && !newEvidence) return false
+                if (!fixedBatch && !newEvidence && !repeatedFailure) return false
                 secondCorrectionUsed = true
             }
-            if (active == endpoint && !trace.visible && route?.risk == Risk.HIGH && route.reason != null &&
-                issue in upgradeIssues && issue in route.upgrades && trace.rounds + replyRounds(issue) <= maxRounds) {
-                upgrade = issue
+            if (eligible && active == endpoint) {
+                replay?.opportunity(trace.rounds)
+                val timing = requireNotNull(route).upgradeTiming
+                if (timing == UpgradeTiming.IMMEDIATE || timing == UpgradeTiming.DELAYED && repeatedFailure)
+                    upgrade = issue
             }
             // Keep rejected model text out of correction instructions.
             correction = "Correction: $instruction"
