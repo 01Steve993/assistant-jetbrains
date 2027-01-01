@@ -7,6 +7,9 @@ import com.intellij.openapi.application.ApplicationInfo
 import com.intellij.openapi.application.ApplicationStarter
 import com.intellij.openapi.components.service
 import com.intellij.openapi.project.DumbService
+import com.intellij.openapi.vfs.LocalFileSystem
+import com.intellij.openapi.application.readAction
+import com.intellij.openapi.fileEditor.FileDocumentManager
 import com.intellij.openapi.project.ex.ProjectManagerEx
 import dev.luke.assistant.*
 import kotlinx.coroutines.runBlocking
@@ -17,7 +20,9 @@ import java.nio.file.StandardCopyOption
 import kotlin.system.exitProcess
 
 private data class Expected(val op: String, val path: String, val before: String?, val after: String?, val destination: String?)
-private data class Task(val id: String, val group: String, val prompt: String, val sources: List<String>,
+private data class Past(val prompt: String, val answer: String)
+private data class Task(val id: String, val group: String, val prompt: String, val mode: String,
+                        val history: List<Past>?, val current: String?, val attachments: List<String>?, val sources: List<String>,
                         val citations: List<String>, val edits: List<Expected>)
 
 private fun grade(task: Task, result: TaskResult, source: Map<String, String>, candidate: Path?): String? {
@@ -95,9 +100,22 @@ object ListModels {
     }
 }
 
+// Only write inside the temporary sandbox. Hidden tests and keys stay outside the project.
+private fun export(result: TaskResult, candidate: Path): String {
+    if (!result.complete) return "incomplete"
+    val files = mutableMapOf<String, String?>()
+    for (file in result.proposal?.files.orEmpty()) {
+        if (file.op == Operation.DELETE || file.destination != file.path) files[file.path] = null
+        if (file.op != Operation.DELETE) files[file.destination] = file.content(file.pending)
+    }
+    val gson = com.google.gson.GsonBuilder().serializeNulls().create()
+    Files.writeString(candidate, gson.toJson(mapOf("files" to files, "answer" to result.text, "sources" to result.files)))
+    return "pending_tests"
+}
+
 private data class Record(val id: String, val group: String, val trial: Int, val passed: Boolean,
                           val reason: String?, val metrics: TaskMetrics)
-private data class Run(val model: String, val effort: String, val cases: MutableList<Record> = mutableListOf())
+private data class Run(val model: String, val effort: String, val strategy: String, val cases: MutableList<Record> = mutableListOf())
 
 class Evaluation : ApplicationStarter {
     override val requiredModality: Int get() = ApplicationStarter.NOT_IN_EDT
@@ -124,9 +142,15 @@ class Evaluation : ApplicationStarter {
             val rounds = System.getProperty("eval.rounds").toInt()
             val repeats = System.getProperty("eval.repeat").toInt()
             val engineering = System.getProperty("eval.suite") == "engineering"
+            val routing = System.getProperty("eval.suite") == "routing"
+            val evidenceFile = root.parent.resolve("evidence.json")
+            val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else RouteEvidence.bundled
             val tasks = gson.fromJson(Files.readString(root.parent.resolve("tasks.json")), Array<Task>::class.java)
             val source = tasks.flatMap { it.sources }.distinct().associateWith { Files.readString(root.resolve(it)) }
-            val runs = configs.map { Run(it.chat.model, it.target(true).effort.name.lowercase()) }
+            val runs = System.getProperty("eval.strategies", "fixed").split(",").flatMap { strategy ->
+                if (strategy == "fixed") configs.map { Run(it.chat.model, it.target(true).effort.name.lowercase(), strategy) }
+                else listOf(Run("auto-" + strategy, "auto", strategy))
+            }
             val data = mutableMapOf<String, Any?>(
                 "backend" to provider, "mode" to if (provider == "scripted") "offline" else "live", "maxRounds" to rounds,
                 "repeat" to repeats, "planned" to tasks.map { it.id }, "rates" to rates, "currency" to currency,
@@ -136,19 +160,65 @@ class Evaluation : ApplicationStarter {
                 TrustedProjects.setProjectTrusted(root, true)
                 val project = checkNotNull(ProjectManagerEx.getInstanceEx().openProjectAsync(root, OpenProjectTask.build()))
                 DumbService.getInstance(project).waitForSmartMode()
-                // Interleave models by task, with a fresh conversation and no applied changes each time.
-                for (trial in 1..repeats) for (item in tasks) for ((i, config) in configs.withIndex()) {
-                    if (budget?.stopped != null) return@runBlocking
-                    service<Settings>().loadState(config)
-                    val task = AssistantTask(project, config.target(true), item.edits.isNotEmpty(), newSession = true,
-                        rates = rates, maxRounds = rounds, budget = budget, keyProvider = { key })
-                    val failure = try {
-                        val candidate = if (engineering) report.resolveSibling("candidate-$i-$trial-${item.id}.json") else null
-                        grade(item, task.run(item.prompt, emptyList(), emptyList(), null, {}, {}), source, candidate)
-                    } catch (_: ServiceProblem) {
-                        "service_problem"
+                val pool = if (!routing) emptyList() else if (provider == "scripted")
+                    configs.map { ModelInfo(it.chat.model) }
+                else {
+                    val catalog = Catalog.list(configs.first().target(true), key)
+                    configs.map { c -> catalog.single { it.id == c.chat.model } }
+                }
+                if (routing) {
+                    val now = System.currentTimeMillis()
+                    data["catalog"] = pool.map { m ->
+                        val e = configs.first().target(true).copy(model = m.id)
+                        val tariff = m.tariff ?: officialTariff(e)
+                        mapOf("id" to m.id, "rates" to (rates ?: tariff?.rates(1024, now)),
+                            "context" to m.contextLength, "outputLimit" to m.maxCompletionTokens,
+                            "efforts" to m.effortLevels.ifEmpty { e.efforts }, "parameters" to m.parameters?.sorted(),
+                            "inputs" to m.inputs?.sorted(), "specialty" to m.specialty)
                     }
-                    val metrics = task.metrics()
+                    data["base"] = if (provider == "scripted") "loopback" else configs.first().target(true).base
+                    val frozen = root.parent.resolve("frozen-catalog.json")
+                    if (Files.exists(frozen)) {
+                        val expected = com.google.gson.JsonParser.parseString(Files.readString(frozen)).asJsonObject
+                        check(expected["base"].asString == data["base"] && expected["catalog"] == gson.toJsonTree(data["catalog"])) {
+                            "Catalog or price changed"
+                        }
+                    }
+                }
+                fun file(path: String) = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(
+                    root.resolve(path).normalize().also { require(it.startsWith(root)) }))
+                // Rotate first position by task and trial. Do not reuse summaries or apply proposals.
+                for (trial in 1..repeats) for ((pos, item) in tasks.withIndex()) for (step in runs.indices) {
+                    if (budget?.stopped != null) return@runBlocking
+                    val i = (step + pos + trial - 1) % runs.size
+                    val run = runs[i]
+                    val edit = when (item.mode) { "edit" -> true; "ask" -> false; else -> error("Invalid mode") }
+                    val config = if (run.strategy == "fixed") configs.single { it.chat.model == run.model }
+                        else configs.first().withModel(AUTO_MODEL, edit)
+                    service<Settings>().loadState(config)
+                    val e = config.forMode(edit)
+                    val history = item.history.orEmpty().map { Exchange(it.prompt, it.answer, e.base, e.model, emptyList(), edit, true) }
+                    val refs = item.attachments.orEmpty().map { Attachment(file(it)) }
+                    // A focused editor owns its Document. Keep the same invariant in the headless runner.
+                    val current = item.current?.let(::file)
+                    val document = current?.let { readAction { checkNotNull(FileDocumentManager.getInstance().getDocument(it)) } }
+                    val policy = if (run.strategy == "fixed") RoutePolicy.ADAPTIVE else RoutePolicy.valueOf(run.strategy.uppercase())
+                    var task: AssistantTask? = null
+                    val failure = try {
+                        val choice = config.decide(RouteInput.from(edit, item.prompt, history, refs, current), pool, policy, evidence)
+                        check(choice.endpoint.model != AUTO_MODEL)
+                        val priced = if (rates == null) choice else choice.copy(first = choice.first.copy(rates = rates))
+                        task = AssistantTask(project, priced.endpoint, edit, newSession = history.isEmpty(),
+                            maxRounds = rounds, budget = budget, route = priced, keyProvider = { key })
+                        val result = task.run(item.prompt, history, refs, current, {}, {})
+                        val candidate = report.resolveSibling("candidate-$i-$trial-${item.id}.json")
+                        if (routing) export(result, candidate) else grade(item, result, source, candidate.takeIf { engineering })
+                    } catch (_: ServiceProblem) {
+                        if (task == null) "route_unavailable" else "service_problem"
+                    }
+                    java.lang.ref.Reference.reachabilityFence(document)
+                    val metrics = task?.metrics() ?: TaskMetrics("route_unavailable", e.effort, System.currentTimeMillis(),
+                        0, null, 0, 0, 0, null, null, null, emptyList())
                     if (metrics.rounds != 0 || budget?.stopped == null) {
                         runs[i].cases += Record(item.id, item.group, trial, failure == null, failure, metrics)
                     }

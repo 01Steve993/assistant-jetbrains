@@ -95,6 +95,13 @@ class RoutingBank(unittest.TestCase):
         operations = {e["op"] for t in suite.cases.values() if t["group"] == "refactor" for e in t["edits"]}
         self.assertEqual(operations, {"create", "delete", "modify", "move", "rename"})
 
+    def test_separate_format_errors_from_value_errors(self):
+        task = suite.cases["py-suffix"]
+        citation = " `" + task["citations"][0] + "`"
+        for response in ("invalid JSON", "true", "{}"):
+            self.assertEqual(checks.grade(task["id"], {}, response + citation)[0], "answer_format")
+        self.assertEqual(checks.grade(task["id"], {}, "[]" + citation)[0], "wrong_answer")
+
     def test_boolean_trace_does_not_accept_integer_substitutes(self):
         t = suite.cases["kt-sensor"]
         answer = "[0,1,0] `" + t["citations"][0] + "`"

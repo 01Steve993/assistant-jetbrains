@@ -45,8 +45,10 @@ def _answer(task, answer):
         expected = json.loads(oracle["answer"].split(" `", 1)[0])
         valid = values == expected and all(type(v) is type(w) for v, w in zip(values, expected))
     except (ValueError, RecursionError):
-        valid = False
-    return (None if valid else "wrong_answer"), dict(citations=True, values=valid)
+        return "answer_format", dict(citations=True, array=False)
+    if not isinstance(values, list):
+        return "answer_format", dict(citations=True, array=False)
+    return (None if valid else "wrong_answer"), dict(citations=True, array=True, values=valid)
 
 
 def _conventions(task, files):

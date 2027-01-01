@@ -52,7 +52,8 @@ def read_report(path):
             label(case.get("group", "task"))
             if not case["passed"]:
                 label(case["reason"])
-            if "checks" in case and case["checks"] != {}:
+            if "checks" in case and case["checks"] != {} and (
+                    "split" not in report or "behavior" in case["checks"]):
                 checks = case["checks"]
                 if (not isinstance(checks, dict) or type(checks.get("behavior")) is not bool or
                         not isinstance(checks.get("missed"), list) or
@@ -176,7 +177,15 @@ def main():
     parser.add_argument("--markdown", type=Path, help="另存不覆盖的 Markdown 对比报告")
     parser.add_argument("--fail-on-regression", action="store_true", help="首组通过的任一题后续失败时返回 1")
     parser.add_argument("--fail-on-cost-regression", action="store_true", help="相同配置下每次成功成本上升时返回 1，用量不足以判定时返回 3")
+    parser.add_argument("--profiles-out", type=Path, help="从完整的真实 routing 开发卷导出统计，禁止使用试跑、模拟或封存结果")
     args = parser.parse_args()
+    try:
+        reports = [read_report(path) for path in args.reports]
+        if args.profiles_out or any("split" in r for r, _, _ in reports):
+            from routing_report import compare
+            return compare([r for r, _, _ in reports], args)
+    except (OSError, ValueError, KeyError, TypeError) as ex:
+        parser.error(f"报告无效，{ex}")
     first = None
     count = 0
     lost = []
@@ -186,9 +195,8 @@ def main():
     stops = []
     interrupted = False
     rows, notes = [], []
-    for path in args.reports:
+    for path, (r, runs, expected) in zip(args.reports, reports):
         try:
-            r, runs, expected = read_report(path)
             signature = r["suiteVersion"], r["mode"], expected
             if first is None:
                 first = signature

@@ -21,8 +21,32 @@ sys.path.insert(0, str(Path("tests/eval").resolve()))
 import suite as standard
 
 
+def routing_reply(prompt, task, faulty):
+    from routing_checks import replay
+    # Exercise real IDE tools, file IDs and proposal validation. These are fixtures, never model scores.
+    proposal = replay(task, faulty)
+    if isinstance(proposal, str):
+        if task["group"] == "retrieval" and "Tool find_references" not in prompt:
+            calls = [{"tool": op, "query": task["symbol"]} for op in ("find_symbol", "find_references")]
+            return {"tools": calls + [{"tool": "find_references", "query": alias} for alias in task.get("aliases", [])]}
+        return proposal
+    ids = {path: name for name, path in re.findall(r"(?m)^(F\d+) ([^\n]+?) L\d+", prompt)}
+    missing = dict.fromkeys(e["path"] for e in proposal if e["op"] != "create" and e["path"] not in ids)
+    if missing:
+        return {"tools": [{"tool": "read_file", "query": path} for path in list(missing)[:5]]}
+    for part in proposal:
+        if part["op"] != "create":
+            part["id"] = ids[part.pop("path")]
+            if "destination" in part:
+                part["path"] = part.pop("destination")
+    return {"edits": proposal}
+
+
 def scripted(prompt, faulty, suite):
-    task = next(t for t in suite.cases.values() if prompt.split("\n\n", 1)[0] == "用户要求\n" + t["prompt"])
+    task = next(t for t in suite.cases.values()
+                if (prompt + "\n").startswith("用户要求\n" + t["prompt"] + "\n"))
+    if "split" in task:
+        return routing_reply(prompt, task, faulty)
     if "Tool find_symbol" not in prompt:
         calls = [{"tool": op, "query": task["symbol"]} for op in ("find_symbol", "find_references")]
         calls.extend({"tool": "find_references", "query": alias} for alias in task.get("aliases", []))
@@ -101,8 +125,12 @@ def arguments():
     parser.add_argument("--effort", choices="default none minimal low medium high xhigh max".split())
     parser.add_argument("--max-rounds", type=int, choices=range(1, 7), default=6)
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
-    parser.add_argument("--suite", choices=["standard", "engineering", "context"], default="standard",
+    parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
                         help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
+    parser.add_argument("--split", choices=["pilot", "dev", "holdout"], help="routing 默认 pilot，共 24 题")
+    parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive"],
+                        help="routing 的固定模型、旧自动、新自动和允许升级的新自动，可重复，默认 fixed")
+    parser.add_argument("--evidence", type=Path, help="由完整开发集生成的候选统计，仅用于 routing 验收")
     parser.add_argument("--case", action="append", help="只测指定题，可重复传入")
     parser.add_argument("--budget", help="所有模型及重复轮次共用的预算，百炼为人民币，其他为美元")
     for kind in ("input", "output", "cached"):
@@ -121,7 +149,21 @@ def arguments():
     if args.case and len(set(args.case)) != len(args.case):
         parser.error("重复的题号，请使用 --repeat")
     args.bank = standard
-    if args.suite == "engineering":
+    if args.suite != "routing" and (args.split or args.strategy or args.evidence):
+        parser.error("分卷、策略和校准数据只用于 routing")
+    args.strategy = args.strategy or ["fixed"]
+    if len(set(args.strategy)) != len(args.strategy):
+        parser.error("不能重复传入相同策略")
+    if args.suite == "routing":
+        import routing_suite
+        args.bank = routing_suite
+        args.split = args.split or "pilot"
+        if args.evidence and args.split != "holdout":
+            parser.error("仅在封存验收时载入已冻结的开发集统计")
+        if args.live and args.split == "holdout" and (args.case or args.repeat != 3 or not args.evidence or
+                set(args.strategy) != {"fixed", "legacy", "risk", "adaptive"}):
+            parser.error("真实封存验收需完整策略、3 次重复、开发集校准文件和整卷")
+    elif args.suite == "engineering":
         import engineering
         args.bank = engineering
     elif args.suite == "context":
@@ -195,6 +237,19 @@ def run(args, root, stack):
     props = [f"-Deval.{k}={v}" for k, v in config.items() if v is not None]
     bank = args.bank
     tasks = [bank.cases[name] for name in (args.case or bank.cases)]
+    routing = args.suite == "routing"
+    if routing and not (args.list_models or args.verify_models):
+        import routing_checks
+        chosen = [t for t in tasks if (t["pilot"] if args.split == "pilot" else t["split"] == args.split)]
+        if not chosen or args.case and len(chosen) != len(tasks):
+            sys.exit("指定题号不在当前分卷中。")
+        tasks = chosen
+        if args.evidence and args.evidence.stat().st_size > 4_000_000:
+            sys.exit("校准文件过大。")
+        if args.split == "pilot" and not args.case and len(tasks) != 24:
+            sys.exit("试跑分卷题数不完整。")
+        routing_checks.preflight(tasks)
+        props += ["-Deval.suite=routing", "-Deval.strategies=" + ",".join(args.strategy)]
     export_edits = args.suite in ("engineering", "context")
     if export_edits and not (args.list_models or args.verify_models):
         if args.suite == "context":
@@ -222,13 +277,18 @@ def run(args, root, stack):
             if result.returncode:
                 sys.exit(result.returncode)
             return None
-        if args.list_models or not args.models or args.live == "openrouter":
-            select_models(args, catalog(env, props))
+        if args.list_models or not args.models or args.live == "openrouter" or routing:
+            available = catalog(env, props)
+            select_models(args, available)
             if args.list_models:
                 return None
+            if routing and args.live != "ollama" and not args.input_rate:
+                if any("input" not in row or "output" not in row for row in available if row["id"] in args.models):
+                    sys.exit("候选中有模型缺少可用单价，未发起推理。")
         if len(args.models) > 1 and args.input_rate is not None:
             sys.exit("多模型实测请使用自动定价，无法对全部模型套用同一手动单价。")
-        total = len(tasks) * len(args.models) * args.repeat
+        groups = sum(len(args.models) if s == "fixed" else 1 for s in args.strategy)
+        total = len(tasks) * groups * args.repeat
         print(f"{args.live} · {', '.join(args.models)} · {total} 项任务 · 最多 {total * args.max_rounds} 次模型请求", flush=True)
         if args.live != "ollama" and not args.budget:
             if not sys.stdin.isatty():
@@ -259,13 +319,41 @@ def run(args, root, stack):
         suite.update(Path("tests/eval/java_checks.py").read_bytes())
     if args.suite == "context":
         suite.update(Path("tests/eval/context_checks.py").read_bytes())
-    (root / "tasks.json").write_text(json.dumps(tasks))
+    if routing:
+        for path in sorted(Path("tests/eval/routing").glob("*.py")) + [
+                Path("tests/eval/routing_checks.py"), Path("tests/eval/context_checks.py"), Path("tests/eval/java_checks.py")]:
+            suite.update(path.read_bytes())
+        for path in (Path("scripts/eval.py"), Path("scripts/compare-evals.py"), Path("scripts/routing_report.py")):
+            suite.update(path.read_bytes())
+        protocol = suite.hexdigest()
+        if args.evidence:
+            frozen_bytes = args.evidence.read_bytes()
+            proof = json.loads(frozen_bytes)
+            lock = proof.get("freeze", {})
+            if (proof.get("split") != "dev" or not proof.get("profiles") or
+                    lock.get("backend") != args.live or lock.get("protocol") != protocol or
+                    lock.get("pluginSha256") != hashlib.sha256(lib.read_bytes()).hexdigest() or
+                    lock.get("maxRounds") != args.max_rounds or lock.get("effort") != (args.effort or "default") or
+                    [m["id"] for m in lock.get("catalog", [])] != args.models):
+                sys.exit("冻结的开发卷、插件、策略或候选与本批不符，未发起推理。")
+            (root / "evidence.json").write_bytes(frozen_bytes)
+            (root / "frozen-catalog.json").write_text(json.dumps({"base": lock["base"], "catalog": lock["catalog"]}))
+        visible = [{k: t[k] for k in ("id", "prompt", "mode", "current", "attachments", "history") if k in t}
+                   | dict(sources=[], citations=[], edits=[], group="task") for t in tasks]
+        allowed = {name for t in tasks for name in t["sources"]}
+        for module in bank.dependencies:
+            (sample / module).mkdir(parents=True, exist_ok=True)
+    else:
+        visible = [dict(t, mode="ask" if t["group"] in ("locate", "retrieval") else "edit") for t in tasks]
+    (root / "tasks.json").write_text(json.dumps(visible))
     for name, content in sorted(bank.sources.items()):
+        if routing and name not in allowed:
+            continue
         dest = sample / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_text(content, encoding="utf-8")
         suite.update(dest.read_bytes())
-    modules(sample, bank.dependencies if export_edits else None)
+    modules(sample, bank.dependencies if export_edits or routing else None)
     config = {"models": ",".join(args.models), "effort": args.effort, "rounds": args.max_rounds,
               "input": args.input_rate, "output": args.output_rate, "cached": args.cached_rate,
               "budget": args.budget, "repeat": args.repeat}
@@ -280,9 +368,20 @@ def run(args, root, stack):
     except (subprocess.TimeoutExpired, KeyboardInterrupt):
         interrupted = "interrupted"
     if not report.is_file():
+        if args.evidence:
+            sys.exit("冻结目录或价格未通过复核，或沙箱启动失败。没有可用验收记录。")
         sys.exit("沙箱没有产生记录，检查模型的思考档位、PyCharm 环境或中断状态。")
     data = json.loads(report.read_text())
-    if export_edits:
+    if routing:
+        data["split"] = args.split
+        data["protocol"] = protocol
+        data["pricingVersion"] = hashlib.sha256(json.dumps(data["catalog"], sort_keys=True).encode()).hexdigest()
+        data["evidenceVersion"] = hashlib.sha256(frozen_bytes).hexdigest() if args.evidence else "bundled"
+        for run_data in data["runs"]:
+            for case in run_data["cases"]:
+                t = bank.cases[case["id"]]
+                case.update({k: t[k] for k in ("group", "language", "risk", "family")})
+    if export_edits or routing:
         for i, run_data in enumerate(data["runs"]):
             for case in run_data["cases"]:
                 if case.get("reason") != "pending_tests":
@@ -290,7 +389,14 @@ def run(args, root, stack):
                 key, trial = case["id"], case["trial"]
                 candidate = root / f"candidate-{i}-{trial}-{key}.json"
                 files = json.loads(candidate.read_text())
-                if args.suite == "context":
+                if routing:
+                    reason, case["checks"] = routing_checks.grade(key, files["files"], files["answer"])
+                    required = {c.rsplit(":", 1)[0] for c in bank.cases[key]["citations"]}
+                    if required:
+                        case["sourceCoverage"] = len(required.intersection(files["sources"])) / len(required)
+                        if not reason and case["sourceCoverage"] < 1:
+                            reason = "missing_source"
+                elif args.suite == "context":
                     reason, case["checks"] = context_checks.grade(key, files)
                 else:
                     reason = check_candidate(key, files)
