@@ -4,7 +4,7 @@
 
 实际使用时，代码推演、精确引用和跨文件重构优先选固定 Kimi，重要结论仍需核对源码和运行测试。在本批错误修复和同包风格任务中，两种新版模式各通过 72/72 次，成本优先时可以考虑自动模式。这两类样本较小，没有另测混合策略。
 
-[逐题失分](exceptions.md) · [原始汇总与区间](live/README.md) · [280 行配对记录](live/paired.csv) · [冻结清单](live/manifest.json) · [脱敏统计](live/summary.json) · [三款 IDE 本机验收](offline.md)
+[逐题失分](exceptions.md) · [原始汇总与区间](live/README.md) · [280 行配对记录](live/paired.csv) · [冻结清单](live/manifest.json) · [脱敏统计](live/summary.json) · [原包本机验收](offline.md) · [后续修正与离线验证](post.md)
 
 ## 实测范围
 

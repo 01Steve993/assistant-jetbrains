@@ -10,7 +10,7 @@ A free, open-source coding assistant for JetBrains IDEs. CodeTwill runs inside y
 
 Review the executable, arguments, working directory, changed files and possible side effects before granting access. An approved command runs as your local user. Even a test on a copy can access the network or external files. Rejecting a patch cannot undo those effects. No automatic fallback to the working tree. See the [execution guide](docs/verification-1.0.md#english), [privacy policy](docs/privacy.md) and [validation plan and evidence](benchmarks/release-1.0/README.md). Marketplace and GitHub downloads may refer to earlier versions.
 
-The [OpenRouter comparison](benchmarks/release-1.0/results.md) did not meet the release criteria. Both 1.0 configurations passed all 64 regression tasks once. On 72 independent tasks, fixed Kimi passed 60 on all three attempts. Automatic selection passed 39 on all three attempts. Prefer fixed Kimi for code tracing and precise references under these conditions.
+The [OpenRouter comparison](benchmarks/release-1.0/results.md) did not meet the release criteria. Both 1.0 configurations passed all 64 regression tasks once. On 72 independent tasks, fixed Kimi passed 60 on all three attempts. Automatic selection passed 39 on all three attempts. Prefer fixed Kimi for code tracing and precise references under these conditions. The [subsequent fixes](benchmarks/release-1.0/post.md) for Kotlin extension lookup and reasoning effort were verified offline only.
 
 ## Automatic selection
 

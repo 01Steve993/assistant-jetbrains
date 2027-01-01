@@ -331,6 +331,8 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
             else -> Regex("""(?<![\p{L}\p{N}_$])${Regex.escape(q)}(?![\p{L}\p{N}_$])""")
         }
         val followAliases = tool == "find_references" && !partialSymbol && identifier.matches(q)
+        val extensions = mutableSetOf<String>()
+        val receiverCalls = mutableMapOf<Hit, String>()
         val groups = mutableListOf<List<Hit>>()
         val candidates = if (byName) paths() else {
             val word = Regex("""[\p{L}\d_]+""").findAll(q).maxByOrNull { it.value.length }?.value.orEmpty()
@@ -359,7 +361,15 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
                 remaining -= body.length
                 if (!body.contains(scoped?.name ?: q, ignoreCase = symbol == null || partialSymbol)) continue
                 val code = if (symbol == null) body else codeOnly(body, file.extension)
-                // Aliases are local to this importing file. A qualified member is not a use of a local alias.
+                // Kotlin extensions can be invoked through an alias after a receiver or safe call.
+                val aliases = if (tool == "find_references" && (followAliases || scoped != null) &&
+                    (file.extension == "kt" || file.extension == "kts")) {
+                    ScopedSymbol.extensionOwner(code, scoped?.name ?: q)?.let {
+                        remember(file, body)
+                        extensions += it
+                    }
+                    ScopedSymbol.receiverAliases(code, q)
+                } else emptyList()
                 val local = when {
                     scoped != null -> scoped.pattern(path, code, tool == "find_symbol") ?: continue
                     symbol != null && followAliases && file.extension in aliasLanguages && "import" in code ->
@@ -367,6 +377,7 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
                     else -> symbol
                 }
                 val original = body.lineSequence().iterator()
+                var pending = 0
                 val matches = mutableListOf<Hit>()
                 for ((i, line) in code.lineSequence().withIndex()) {
                     val raw = original.next()
@@ -387,22 +398,41 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
                             break
                         }
                     }
+                    var receiverOwner: String? = null
+                    if (pos < 0 && pending <= limit) for ((origin, pattern) in aliases) {
+                        val match = pattern.find(line) ?: continue
+                        receiverOwner = origin
+                        pos = match.range.first + 1
+                        invocation = true
+                        break
+                    }
                     if (pos < 0) continue
                     val start = (pos - 70).coerceIn(0, (raw.length - 190).coerceAtLeast(0))
                     matches += Hit(file, path, i + 1, raw.drop(start).take(190).trim(), invocation, methodReference && !invocation)
-                    if (matches.size > limit) break
+                    if (receiverOwner != null) {
+                        receiverCalls[matches.last()] = receiverOwner
+                        pending++
+                    }
+                    if (matches.size - pending > limit) break
                 }
                 if (matches.isNotEmpty()) {
                     remember(file, body)
                     groups += matches
                 }
             }
-            if (groups.size > limit) break
+            if (groups.size > limit) {
+                partial = true
+                break
+            }
+        }
+        // A similarly named member is not evidence of a call to an ordinary imported function.
+        val resolved = if (receiverCalls.isEmpty()) groups else groups.map { group ->
+            group.filter { hit -> receiverCalls[hit]?.let { it in extensions } ?: true }
         }
         // Give each caller file a slot before a heavily used file gets a second one.
         val hits = mutableListOf<Hit>()
-        for (row in 0 until (groups.maxOfOrNull { it.size } ?: 0)) {
-            for (group in groups) {
+        for (row in 0 until (resolved.maxOfOrNull { it.size } ?: 0)) {
+            for (group in resolved) {
                 val hit = group.getOrNull(row) ?: continue
                 if (hits.size == limit) return@withContext hits to true
                 hits += hit

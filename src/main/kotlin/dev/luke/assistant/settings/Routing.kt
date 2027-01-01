@@ -11,14 +11,19 @@ private val complexTask = Regex(
 private val lightweight = Regex("""(?i)\b(flash|mini|nano|lite|small|fast)\b""")
 private val coding = Regex("""(?i)\b(code|coder|coding|codex)\b""")
 
-/** 0.5.3 baseline. Only the fallback supplies an explicit complexity decision. */
+/** Without a risk assessment use the 0.5.3 baseline. */
 fun Config.route(edit: Boolean, prompt: String, files: Int, images: Boolean, available: List<ModelInfo>,
-                 complexity: Boolean? = null): Endpoint {
+                 risk: Risk? = null): Endpoint {
     val normal = forMode(edit)
     if (normal.model != AUTO_MODEL) return normal
     val units = Context.units(prompt)
-    val complex = complexity ?: (files > 1 || units >= 600 || complexTask.containsMatchIn(prompt))
-    val short = !complex && !edit && units <= 160
+    val complex = when (risk) {
+        Risk.HIGH -> true
+        Risk.LOW -> false
+        Risk.MEDIUM -> files > 1 || complexTask.containsMatchIn(prompt)
+        null -> files > 1 || units >= 600 || complexTask.containsMatchIn(prompt)
+    }
+    val short = !complex && !edit && units <= 160 && (risk == null || risk == Risk.LOW)
     val candidates = available.filter {
         it.specialty == null && (!normal.officialOpenAI || it.chatFill) && (!images || it.acceptsImages == true) &&
             (it.contextLength == null || it.contextLength >= maxOf(Context.windowLimits.first, units + 1024))
@@ -52,7 +57,9 @@ fun Config.route(edit: Boolean, prompt: String, files: Int, images: Boolean, ava
         else -> listOf(Effort.MEDIUM, Effort.LOW)
     }
     val supported = levels(chosen)
-    return normal.copy(model = chosen.id, effort = preference.firstOrNull { it in supported } ?: supported.first())
+    val fallback = if (risk == Risk.MEDIUM || risk == Risk.HIGH) listOf(Effort.MINIMAL, Effort.LOW, Effort.HIGH) else emptyList()
+    val effort = (preference + fallback).firstOrNull { it in supported } ?: supported.first()
+    return normal.copy(model = chosen.id, effort = effort)
 }
 
 enum class RoutePolicy { LEGACY, RISK, ADAPTIVE }
@@ -108,6 +115,10 @@ private val transformKeys = Regex("""(?i)分组|归一化|大写|小写|group by
 private val interactingRules = Regex("""(?i)(?:平分|同分|并列|相同|相等|重复时).{0,22}(?:升序|降序|原顺序|先后|胜出|优先|保持|排序)|(?:去重|消除重复).{0,16}(?:截|上限|前\s*\w|limit)|(?:解析|转换).{0,28}(?:非法|异常|无效).{0,20}(?:范围|以外|上下限)|(?:相邻|极值).{0,10}(?:绝对差|最大差)|(?:误丢|保留).{0,10}(?:None|null).{0,8}(?:零|0)|casefold|tie[- ]break|preserve.{0,16}(?:relative|original) order""")
 private fun fragileEdit(text: String) = fragileBoundary.containsMatchIn(text) || interactingRules.containsMatchIn(text) ||
     (deduplicate.containsMatchIn(text) && transformKeys.containsMatchIn(text))
+private val invocation = Regex("""(?<![\w$])[\p{L}_][\w$]{0,99}\s*\(""")
+private val predictValue = Regex(
+    """(?i)推演|推算|计算结果|(?:返回|输出|打印|结果)(?:值)?(?:是|为|会)?(?:什么|多少|哪)|""" +
+        """\b(?:what|which)\b[^\n?]{0,140}\b(?:returns?|outputs?|prints?|result|value)\b""")
 private val subtleRead = Regex("""(?i)闭包|共享[^\n]{0,10}(?:内存|引用)|(?:数组|视图)[^\n]{0,8}共享|(?:走|进入|命中)[^\n]{0,10}分支|closure|shared (?:memory|reference)""")
 private val recover = Regex("""(?i)上次|上一条|刚才|继续修|纠正|仍然|还是有问题|依然报错|之前提到|still (fails|broken)|previous (attempt|answer)|try again|as discussed""")
 private val conventions = Regex("""(?i)同包|惯例|风格|补测试|新增测试|单元测试|package style|conventions?|unit tests?""")
@@ -146,7 +157,8 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         clarification -> Risk.LOW
         indirectLookup -> Risk.HIGH
         kind == "retrieval" || kind == "recovery" -> Risk.MEDIUM
-        kind == "qa" && subtleRead.containsMatchIn(prompt) -> Risk.MEDIUM
+        kind == "qa" && (subtleRead.containsMatchIn(prompt) ||
+            predictValue.containsMatchIn(prompt) && invocation.containsMatchIn(prompt)) -> Risk.MEDIUM
         kind == "style" && deduplicate.containsMatchIn(prompt) -> Risk.MEDIUM
         kind == "style" && input.files == 1 && !complexTask.containsMatchIn(prompt) -> Risk.LOW
         describe.containsMatchIn(prompt) || (!input.edit && !complexTask.containsMatchIn(prompt) && input.files < 2) -> Risk.LOW
@@ -211,8 +223,7 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     }
     val prefix = "$intent · ${risk.label} · "
     fun fallback(): RouteDecision {
-        val heavy = risk == Risk.HIGH || (risk == Risk.MEDIUM && (input.files > 1 || complexTask.containsMatchIn(prompt)))
-        val chosen = route(input.edit, prompt, input.files, input.images > 0, viable, heavy)
+        val chosen = route(input.edit, prompt, input.files, input.images > 0, viable, risk)
         val first = target(chosen, viable.first { it.id == chosen.model })
         val tariff = first.model?.tariff ?: officialTariff(chosen)
         val missing = first.rates == null && tariff?.rates(1024, now) == null

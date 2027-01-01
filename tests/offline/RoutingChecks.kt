@@ -9,6 +9,26 @@ fun routingChecks(check: (Boolean) -> Unit) {
     check(canSummarize(2, null) && !canSummarize(1, null))
     val c = Config(chat = Profile(Backend.COMPATIBLE, "https://routing.test/v1", AUTO_MODEL))
     val models = listOf(ModelInfo("small", contextLength = 4096), ModelInfo("coder", contextLength = 16384))
+    val provider = Config(chat = Profile(Backend.OPENROUTER, Backend.OPENROUTER.base, AUTO_MODEL))
+    val levels = listOf(Effort.NONE, Effort.LOW, Effort.HIGH)
+    val readerModel = ModelInfo("sample/reader", effortLevels = levels)
+    fun readMode(question: String, model: ModelInfo = readerModel) =
+        provider.decide(RouteInput(false, question, files = 1), listOf(model))
+    for (question in listOf("分析闭包的捕获时机", "查找 emitEvent 的调用行", "run(4) 最后会返回什么？",
+            "推演 normalize(-1) 的计算结果", "What does total(3, 7) print?", "What is the result of mapKey(null)?")) {
+        val answer = readMode(question)
+        check(answer.risk == Risk.MEDIUM && answer.endpoint.effort == Effort.LOW)
+    }
+    check(readMode("定位 emitEvent 的所有引用").endpoint.effort == Effort.HIGH)
+    check(readMode("查找 emitEvent 的调用行", readerModel.copy(effortLevels = listOf(Effort.NONE, Effort.MINIMAL)))
+        .endpoint.effort == Effort.MINIMAL)
+    for (question in listOf("一句话解释 total() 的用途", "解释返回类型", "What does mapKey() mean?")) {
+        val simple = readMode(question)
+        check(simple.risk == Risk.LOW && simple.endpoint.effort == Effort.NONE)
+    }
+    check(readMode("分析闭包的捕获时机", readerModel.copy(effortLevels = listOf(Effort.NONE))).endpoint.effort == Effort.NONE)
+    val manual = provider.withModel(readerModel.id, false).withEffort(Effort.NONE, info = readerModel)
+    check(manual.decide(RouteInput(false, "分析闭包的捕获时机"), listOf(readerModel)).endpoint.effort == Effort.NONE)
     val task = RouteInput(true, "修改登录验证", files = 1)
     val plan = c.decide(task, models)
     check(plan.risk == Risk.HIGH && plan.kind == "fix" && plan.upgrades.isEmpty())

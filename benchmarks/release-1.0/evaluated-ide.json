@@ -1,0 +1,64 @@
+{
+  "zip": "0d66e7fb741a3d3457c4d36c9747d050cbc5e0270e641d1d876391d9c32553ba",
+  "jar": "f375b9824676f5762b6691437e7bdede5d4306d71e09de60a103ef13674cae53",
+  "rollback": "cf59a9549995da82f2cbc28a623ccc682bbbc86cef70927f20a8ed442dd55504",
+  "migration": [
+    "PY-h10xy6jz",
+    "PY-v0fzh5cq",
+    "PY-bbjee09_"
+  ],
+  "checks": {
+    "ui": {
+      "AI": {
+        "build": "AI-262.10968.63.2623.17261753",
+        "instance": "AI-wfvlc7wa",
+        "checks": 173,
+        "report": "095a74beeed63698eb31b977e58f376c041a3905ff9038e9cc7701c82ef6e308",
+        "screenshots": 49,
+        "verdict": "Compatible. 3 usages of experimental API"
+      },
+      "IU": {
+        "build": "IU-263.9005.84",
+        "instance": "IU-zprjz5qn",
+        "checks": 172,
+        "report": "f0d8e00a42eeed1f1652b9d00ac1b45a710e283953b2856015389e62326a9cdd",
+        "screenshots": 49,
+        "verdict": "Compatible. 1 usage of deprecated API. 3 usages of experimental API"
+      },
+      "PY": {
+        "build": "PY-263.9005.85",
+        "instance": "PY-gckdq3ic",
+        "checks": 174,
+        "report": "473ce02b32314b6800c4fc412bf24cbbf8e8aa97f998e1b58abfc439f8423c4d",
+        "screenshots": 49,
+        "verdict": "Compatible. 1 usage of deprecated API. 3 usages of experimental API"
+      }
+    },
+    "headless": {
+      "AI": {
+        "build": "AI-262.10968.63.2623.17261753",
+        "instance": "AI-tndo8tul",
+        "checks": 118,
+        "report": "117693b47f7b8d46ef4bc5780ff37bc9582b317805b4c2321acdfed07acbf75c",
+        "screenshots": 0,
+        "verdict": "Compatible. 3 usages of experimental API"
+      },
+      "IU": {
+        "build": "IU-263.9005.84",
+        "instance": "IU-zvz3ybyu",
+        "checks": 118,
+        "report": "0eb74bbc2655fb45d1e8abcf6ccd0e2ae4a4924a52f23f9cab689353adde4687",
+        "screenshots": 0,
+        "verdict": "Compatible. 1 usage of deprecated API. 3 usages of experimental API"
+      },
+      "PY": {
+        "build": "PY-263.9005.85",
+        "instance": "PY-2p4__vs2",
+        "checks": 120,
+        "report": "ceaf75304c472c7977fc407216f8f1653d715855855bf1db7bd138c41725423d",
+        "screenshots": 0,
+        "verdict": "Compatible. 1 usage of deprecated API. 3 usages of experimental API"
+      }
+    }
+  }
+}

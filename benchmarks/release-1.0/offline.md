@@ -1,4 +1,6 @@
-# 1.0.0 候选包的本机验收
+# 1.0.0 实测原包的本机验收
+
+本记录对应 `f670ca8` 和[单轮 OpenRouter 对照](results.md)使用的原包。另见[实测后修正版的离线记录](post.md)。两个包版本号相同，以指纹区分。
 
 测试使用合成项目和回环 HTTP 服务。IDE 操作、文档、原生 Diff、构建和测试进程实际运行，模型回复由本地脚本提供。以下数据只说明软件在本机的行为。模型质量、真实账单和实际用户采纳率需要不同的证据。
 
@@ -24,7 +26,7 @@ ID 为 `dev.luke.assistant`。本地包未经签名。核对了单 JAR 结构、
 | IntelliJ IDEA 263.9005.84 | 172 | 118 | 49 | Kotlin 与 Java 引用、[可编辑计划](idea-plan.png)、结构操作与整批撤销 |
 | PyCharm 263.9005.85 | 174 | 120 | 49 | 实际 Python 失败和修复、[用量面板](pycharm-usage.png)、跨项目隔离 |
 
-数值取各运行记录中的 PASS 行，同一用例在多款 IDE 重复。见[实例、安装包和记录指纹](ide-results.json)。每个无界面实例各跳过一次需要图形本地历史的结构操作撤销，对应图形测试均通过。每款检查 320、400、480 像素和浅色、深色，包含计划、授权、失败状态、问答、审阅。截图抽查实际渲染及窄屏，中文输入法只模拟组合输入事件。重复打开和释放侧栏 12 次，检查任务回收和弱引用，未覆盖整日使用。
+数值取各运行记录中的 PASS 行，同一用例在多款 IDE 重复。见[实例、安装包和记录指纹](evaluated-ide.json)。每个无界面实例各跳过一次需要图形本地历史的结构操作撤销，对应图形测试均通过。每款检查 320、400、480 像素和浅色、深色，包含计划、授权、失败状态、问答、审阅。截图抽查实际渲染及窄屏，中文输入法只模拟组合输入事件。重复打开和释放侧栏 12 次，检查任务回收和弱引用，未覆盖整日使用。
 
 - 合成注册任务检索、确认计划、审阅授权、用副本观察测试失败、纠正、重新验证、拒绝、停止、手工选择、当前工程保存和外部修改失效。检查零测试、仅编译、超时、旧报告、错误模块、XML 计数不符、凭据变化、授权中途撤回、已拒绝代码及路径。保存确认中排除规则变化时停止。临时副本与本机执行权限的边界见[说明](../../docs/verification-1.0.md)。
 - 测试中发现 SDK 262 会把紧邻段落的 Markdown 表格吞进正文。修复后重跑三款，核对两表偏移、代码块、拖选、粘贴和发送。另修复了规则测试依赖 IDE 文件缓存的前提，显式持有模拟当前文档。未放宽插件的已加载文档限定。早期失败记录不计入最终通过。
@@ -34,11 +36,11 @@ ID 为 `dev.luke.assistant`。本地包未经签名。核对了单 JAR 结构、
 
 ## 复现
 
-在项目根目录用 Bash 运行。设置 `AS_HOME`、`IDEA_HOME`、`PYCHARM_HOME` 为相应 SDK 根目录。为避免外部访问，使用本机已有 Gradle 分发及依赖，图形测试需可用的桌面。
+复现原包行为时使用 `f670ca8` 的源码，修正版使用对应的修正提交。重新构建的 ZIP 可能因时间戳而与归档指纹不同。在项目根目录用 Bash 运行。设置 `AS_HOME`、`IDEA_HOME`、`PYCHARM_HOME` 为相应 SDK 根目录。为避免外部访问，使用本机已有 Gradle 分发及依赖，图形测试需可用的桌面。
 
 ```bash
 source scripts/sdk.sh
-export JAVA_HOME AS_HOME IDEA_HOME PYCHARM_HOME KOTLINC
+export JAVA_HOME IDE_HOME AS_HOME IDEA_HOME PYCHARM_HOME KOTLINC
 ./gradlew --offline offlineChecks buildPlugin verifyPluginStructure verifyPlugin
 bash scripts/test.sh
 export CODETWILL_TEST_ZIP="$PWD/build/distributions/assistant-1.0.0.zip"

@@ -41,6 +41,36 @@ suspend fun ruleAndVersionChecks(files: ProjectFiles, report: File) {
     check("def item_cost" in first && "def item_cost" !in second && "data/costs.py:1" in second)
     report.appendText("PASS invalidate changed evidence, merge duplicate lines across tools\n")
 
+    val library = checkNotNull(search.resolve("data/Names.kt"))
+    val caller = checkNotNull(search.resolve("app/Names.kt"))
+    val libraryDoc = readAction { checkNotNull(manager.getDocument(library)) }
+    val callerDoc = readAction { checkNotNull(manager.getDocument(caller)) }
+    val originalLibrary = libraryDoc.immutableCharSequence.toString()
+    val originalCaller = callerDoc.immutableCharSequence.toString()
+    try {
+        revise(libraryDoc, "package names\nfun String.badgeText() = trim()\n")
+        revise(callerDoc, """
+            import names.badgeText as badge
+            fun headline(s: String) = s.badge()
+            fun subtitle(s: String?) = s?.badge()
+            val text = "s?.badge()"
+            // ignored.badge()
+        """.trimIndent())
+        for (name in listOf("badgeText", "names.badgeText")) {
+            val lookup = ProjectSearch(files)
+            val calls = lookup.search("find_references", name).filter { it.invocation }.map { it.location }
+            check(calls == listOf("app/Names.kt:2", "app/Names.kt:3")) { "Extension calls for $name: $calls" }
+        }
+        revise(libraryDoc, "package labels\nfun String.badgeText() = trim()\n")
+        check(ProjectSearch(files).search("find_references", "badgeText").none { it.invocation })
+        revise(libraryDoc, "package names\nfun badgeText() = 1\n")
+        check(ProjectSearch(files).search("find_references", "badgeText").none { it.invocation })
+        report.appendText("PASS Kotlin extension alias calls, nullable receiver, package and ordinary member isolation\n")
+    } finally {
+        revise(libraryDoc, originalLibrary)
+        revise(callerDoc, originalCaller)
+    }
+
     val rules = project.service<ProjectRules>()
     val current = checkNotNull(search.resolve("app/profile.py"))
     // Android Studio and IDEA still have the native fixture open. Keep this document alive as an editor would.
