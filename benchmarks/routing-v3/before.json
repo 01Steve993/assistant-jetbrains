@@ -1,0 +1,835 @@
+{
+  "plugin": "44f849fa11b5234ab0271d1ad7657f8675e4dc7248c96e36432cf17cc3fde42e",
+  "evidence": "70d057ded3b0b0f07580814b687104908676c2a7de62b8ecb09307ab76411be2",
+  "inputs": "46a398d4be58365f9b6e308e468d8f571202bcd6eac58dfcb023b0b926173cad",
+  "decisions": {
+    "py-round-trip": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-generator": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-prefix-cut": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-copy-list": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "MEDIUM",
+      "reason": "问答 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-tally": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-lazy-chain": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-end-mark": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-elvis": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "MEDIUM",
+      "reason": "问答 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-pad-char": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-short-circuit": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-slashes": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-masking": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "qa",
+      "risk": "LOW",
+      "reason": "问答 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-bin-size": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-hop-total": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-bit-print": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-preview": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-port-mark": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-queue-window": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-meter-icon": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-index-text": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-slot-check": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-hours-view": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-area-box": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-badge-cost": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "retrieval",
+      "risk": "MEDIUM",
+      "reason": "定位引用 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-budget-floor": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "HIGH",
+      "reason": "逻辑修改 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "py-file-label": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-spool": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-latest-item": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-abs-width": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "HIGH",
+      "reason": "逻辑修改 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "kt-dots": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-batch-size": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-ticket-merge": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-seat-count": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "HIGH",
+      "reason": "逻辑修改 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "java-stem-length": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-marker-span": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-rank-labels": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-gutter": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-dotted": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-levels": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-lot-sort": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-boxed": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-past": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-padded": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-upper-bound": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "HIGH",
+      "reason": "同包实现 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "java-label-pair": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-style-code": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-row-index": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "LOW",
+      "reason": "同包实现 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-char-skip": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "style",
+      "risk": "HIGH",
+      "reason": "同包实现 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "py-quote-comma": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "MEDIUM",
+      "reason": "后续纠错 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-unique-grant": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "HIGH",
+      "reason": "后续纠错 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "kt-match-tail": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "MEDIUM",
+      "reason": "后续纠错 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-restore-log": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "HIGH",
+      "reason": "后续纠错 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "java-prefix-cleanup": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "MEDIUM",
+      "reason": "后续纠错 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-purchase-box": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "HIGH",
+      "reason": "后续纠错 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {}
+    },
+    "py-decimal-policy": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "LOW",
+      "reason": "后续纠错 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-empty-cell": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "LOW",
+      "reason": "后续纠错 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-sort-pref": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "LOW",
+      "reason": "后续纠错 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "kt-text-encoding": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "LOW",
+      "reason": "后续纠错 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-copy-or-move": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "LOW",
+      "reason": "后续纠错 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "java-open-range": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "window": 32768
+      },
+      "kind": "recovery",
+      "risk": "LOW",
+      "reason": "后续纠错 · 低风险 · 达标后优先成本",
+      "upgrades": {}
+    },
+    "py-tile-edge": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-quote-bracket": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "py-window-pad": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "MEDIUM",
+        "window": 32768
+      },
+      "kind": "refactor",
+      "risk": "HIGH",
+      "reason": "重构 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {
+        "TOOL_ARGUMENTS": {
+          "model": "z-ai/glm-5.4",
+          "effort": "HIGH",
+          "window": 32768
+        }
+      }
+    },
+    "py-bits-pack": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "MEDIUM",
+        "window": 32768
+      },
+      "kind": "refactor",
+      "risk": "HIGH",
+      "reason": "重构 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {
+        "TOOL_ARGUMENTS": {
+          "model": "z-ai/glm-5.4",
+          "effort": "HIGH",
+          "window": 32768
+        }
+      }
+    },
+    "kt-repeats": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-raise-floor": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "kt-dense-index": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "MEDIUM",
+        "window": 32768
+      },
+      "kind": "refactor",
+      "risk": "HIGH",
+      "reason": "重构 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {
+        "TOOL_ARGUMENTS": {
+          "model": "z-ai/glm-5.4",
+          "effort": "HIGH",
+          "window": 32768
+        }
+      }
+    },
+    "kt-rating-band": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "MEDIUM",
+        "window": 32768
+      },
+      "kind": "refactor",
+      "risk": "HIGH",
+      "reason": "重构 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {
+        "TOOL_ARGUMENTS": {
+          "model": "z-ai/glm-5.4",
+          "effort": "HIGH",
+          "window": 32768
+        }
+      }
+    },
+    "java-fee-offset": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-meter-span": {
+      "first": {
+        "model": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "window": 32768
+      },
+      "kind": "fix",
+      "risk": "MEDIUM",
+      "reason": "逻辑修改 · 中风险 · 优先校验和工具表现",
+      "upgrades": {}
+    },
+    "java-shift-distance": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "MEDIUM",
+        "window": 32768
+      },
+      "kind": "refactor",
+      "risk": "HIGH",
+      "reason": "重构 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {
+        "TOOL_ARGUMENTS": {
+          "model": "z-ai/glm-5.4",
+          "effort": "HIGH",
+          "window": 32768
+        }
+      }
+    },
+    "java-capped-delta": {
+      "first": {
+        "model": "moonshotai/kimi-k3.2-flash",
+        "effort": "MEDIUM",
+        "window": 32768
+      },
+      "kind": "refactor",
+      "risk": "HIGH",
+      "reason": "重构 · 高风险 · 优先通过率和稳定性",
+      "upgrades": {
+        "TOOL_ARGUMENTS": {
+          "model": "z-ai/glm-5.4",
+          "effort": "HIGH",
+          "window": 32768
+        }
+      }
+    }
+  }
+}

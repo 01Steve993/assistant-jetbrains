@@ -1,4 +1,4 @@
-"""Fixture authoring helpers for the two independent sets of small repositories."""
+"""Fixture authoring helpers for independent sets of small repositories."""
 import json
 from textwrap import dedent, indent
 
@@ -6,9 +6,9 @@ cases = {}
 sources = {}
 oracles = {}
 repos = {
-    "py": ("orchard", "skylark"),
-    "kt": ("quartz", "cedar"),
-    "java": ("bayview", "minnow"),
+    "py": ("orchard", "skylark", "willow"),
+    "kt": ("quartz", "cedar", "ripple"),
+    "java": ("bayview", "minnow", "harbor"),
 }
 # Order within each split is explicit. The first row plus six additional dev rows form the pilot.
 risks = {
@@ -38,7 +38,7 @@ class Case:
     def __init__(self, lang, group, slot, family, symbol):
         self.lang = lang
         self.key = f"{lang}-{family}"
-        assert self.key not in cases and 0 <= slot < 8
+        assert self.key not in cases and 0 <= slot < 12
         repo = repos[lang][slot // 4]
         self.pkg = repo + "." + family.replace("-", "")
         self.files = []
@@ -46,7 +46,7 @@ class Case:
                          repo=repo, language={"py": "python", "kt": "kotlin", "java": "java"}[lang],
                          pilot=slot == 0 or (slot == 1 and group in extra[lang]),
                          risk={"L": "low", "M": "medium", "H": "high"}[risks[group][slot % 4]],
-                         split="dev" if slot < 4 else "holdout")
+                         split=("dev", "holdout", "blind")[slot // 4])
 
     def source(self, module, stem, code):
         path = f"{module}/{self.pkg.replace('.', '/')}/{stem}.{self.lang}"

@@ -234,6 +234,7 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     check(history.traces.last().charge?.amount == plan.upgrades.values.first().rates!!.estimate(history.traces.last().usage!!))
     val restored = com.google.gson.Gson().run { fromJson(toJson(history), TaskMetrics::class.java) }
     check(restored == history)
+    sparseUpgrade(project, saved, next, report)
     val deniedTarget = plan.upgrades.values.single().copy(endpoint = next.copy(credentialId = "fill"))
     val foreign = plan.copy(upgrades = mapOf(RoundIssue.EDIT_ANCHOR to deniedTarget))
     val guarded = AssistantTask(project, endpoint, true, route = foreign)
@@ -301,4 +302,24 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     val partial = visible.ask("Visible partial")
     check(!partial.complete && partial.text == "Already visible" && partial.rounds == 1)
     report.appendText("PASS one output expansion for hidden responses, both rounds billed, budget and visible text respected\n")
+}
+
+private suspend fun sparseUpgrade(project: Project, saved: Config, next: Endpoint, report: File) {
+    val endpoint = saved.target(true)
+    val samples = listOf(endpoint.model, next.model).mapIndexed { i, id ->
+        mapOf("backend" to endpoint.backend.name.lowercase(), "base" to endpoint.base, "model" to id, "kind" to "fix",
+            "effort" to "default", "passed" to 12, "stable" to (11 + i), "successes" to (35 + i), "count" to 12,
+            "trials" to 3, "issues" to emptyMap<String, Int>(), "latencyMs" to 500,
+            "usages" to List(36) { Usage(500, 80, 0) })
+    }
+    val measured = RouteEvidence.parse(com.google.gson.Gson().toJson(mapOf("version" to 1, "split" to "dev",
+        "suite" to "sandbox", "profiles" to samples)))
+    val picked = saved.withPrice(endpoint, PriceFields("1","2")).withPrice(next, PriceFields("3","6"))
+        .withModel(AUTO_MODEL, true).decide(RouteInput(true, "修复支付回滚"),
+            listOf(ModelInfo(endpoint.model), ModelInfo(next.model)), evidence = measured)
+    check(picked.endpoint.model == endpoint.model)
+    val sparse = AssistantTask(project, picked.endpoint, true, route = picked)
+    check(sparse.run("Repair anchor", emptyList(), emptyList(), null, {}, {}).proposal != null)
+    check(sparse.metrics().traces.mapNotNull { it.upgrade } == listOf(RoundIssue.EDIT_ANCHOR))
+    report.appendText("PASS a verified anchor error with no prior occurrences routes once to the stronger same-service model\n")
 }

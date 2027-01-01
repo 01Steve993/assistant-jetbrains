@@ -78,13 +78,20 @@ private val sensitive = Regex("""(?i)登录|鉴权|认证|授权|权限|支付|�
 private val restructure = Regex("""(?i)跨模块|跨文件|多文件|多个模块|各模块|重构|重命名|更名为|迁移|同步所有|移动文件|(?:拆分|抽取|提取|移)[^\n]{0,16}(?:文件|模块)|extract .{0,32}(?:file|module)|refactor|rename|migrat|multi[- ](file|module)|across (all |the )?(files|modules)""")
 private val locate = Regex("""(?i)调用方|调用者|调用行|调用点|所有(?:实际)?调用|所有引用|调用链|引用位置|定位|所有使用|哪些文件|定义和|定义与|find (all|usage)|call(er| site)|invocations|references|usages""")
 private val relocated = Regex("""(?i)(?:文件|目录|模块|包)(?:移到|移至|挪到|搬到|迁至)|(?:移除|删除|删掉|移动|挪到|移到|移至|搬到)[^\n]{0,32}(?:文件|目录|模块|[\w.-]+/|\w+\.\w{1,8}\b)|\b(?:move|remove|delete)\b[^\n]{0,40}\b(?:file|folder|directory|module|package)s?\b""")
-private fun restructuring(text: String) = restructure.containsMatchIn(text) || relocated.containsMatchIn(text)
-private val indirect = Regex("""(?i)委托|间接调用|动态分派|多态|重载|反射|递归[^\n]{0,16}影响|delegate|indirect call|overload|dynamic dispatch|recurs\w{0,5} [^\n]{0,16}impact""")
+private val contractChange = Regex("""(?i)(?:修改|更改|调整|增加|改变|扩展|移除|取消|不保留|废弃|替换).{0,16}(?:公开接口|旧接口|接口参数|方法签名|函数签名|接口签名|公共\s*API)|(?:接口|签名|\bAPI\b).{0,10}(?:改为|改成|新增参数|增加参数|废弃)|\b(?:change|alter|modify|extend|remove|replace|drop)\b.{0,28}\b(?:signature|public api|old api|interface)\b""")
+private val callerChange = Regex("""(?i)(?:更新|调整|适配|修正|同步|修改).{0,18}(?:调用[方处点者]|调用代码|消费者|使用方|入口)|(?:调用[方处点者]|使用方).{0,12}(?:同步|更新|适配|一起改)|\b(?:adapt|update|adjust|change)\b.{0,32}\b(?:callers?|consumers?|call ?sites?)\b""")
+private val replaceApi = Regex("""(?i)替换|接口|签名|\breplace\b""")
+private val replacementCall = Regex("""(?i)(?:替换[成为]|换[成为]|改[成为]|\b(?:with|to)\s+)[ \t]*[\x60]?[a-z_][\w.]*\s*\(""")
+private fun restructuring(text: String) = restructure.containsMatchIn(text) || relocated.containsMatchIn(text) ||
+    contractChange.containsMatchIn(text) || callerChange.containsMatchIn(text) ||
+    (replacementCall.containsMatchIn(text) && replaceApi.containsMatchIn(text))
+private val indirect = Regex("""(?i)局部导入|延时加载|延迟加载|全限定|方法引用|同名遮蔽|命名冲突|遮蔽|local import|fully qualified|shadowing|method reference|委托|间接调用|动态分派|多态|重载|反射|递归[^\n]{0,16}影响|delegate|indirect call|overload|dynamic dispatch|recurs\w{0,5} [^\n]{0,16}impact""")
 private val clarify = Regex("""(?i)向我确认|先问我|请先澄清|只(?:需|用)[^\n]{0,12}(?:提问|确认)|ask me (?:first|to clarify)|clarify before""")
 private val fragileBoundary = Regex("""(?i)代理对|字素簇?|码点|表情[^\n]{0,10}截断|闰年|夏令时|跨时区|区间[^\n]{0,10}(?:合并|并集|重叠)|surrogate pair|grapheme|code point|leap year|daylight saving|overlapping intervals""")
 private val deduplicate = Regex("""(?i)去重|消除重复|deduplicat|de-dup""")
 private val transformKeys = Regex("""(?i)分组|归一化|大写|小写|group by|case[- ]insensitive|lowercase|uppercase|normaliz""")
-private fun fragileEdit(text: String) = fragileBoundary.containsMatchIn(text) ||
+private val interactingRules = Regex("""(?i)(?:平分|同分|并列|相同|相等|重复时).{0,22}(?:升序|降序|原顺序|先后|胜出|优先|保持|排序)|(?:去重|消除重复).{0,16}(?:截|上限|前\s*\w|limit)|(?:解析|转换).{0,28}(?:非法|异常|无效).{0,20}(?:范围|以外|上下限)|(?:相邻|极值).{0,10}(?:绝对差|最大差)|(?:误丢|保留).{0,10}(?:None|null).{0,8}(?:零|0)|casefold|tie[- ]break|preserve.{0,16}(?:relative|original) order""")
+private fun fragileEdit(text: String) = fragileBoundary.containsMatchIn(text) || interactingRules.containsMatchIn(text) ||
     (deduplicate.containsMatchIn(text) && transformKeys.containsMatchIn(text))
 private val subtleRead = Regex("""(?i)闭包|共享[^\n]{0,10}(?:内存|引用)|(?:数组|视图)[^\n]{0,8}共享|(?:走|进入|命中)[^\n]{0,10}分支|closure|shared (?:memory|reference)""")
 private val recover = Regex("""(?i)上次|上一条|刚才|继续修|纠正|仍然|还是有问题|依然报错|之前提到|still (fails|broken)|previous (attempt|answer)|try again|as discussed""")
@@ -108,10 +115,10 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     val clarification = !input.edit && !indirectLookup && clarify.containsMatchIn(prompt)
     val refactor = input.edit && restructuring(prompt)
     val kind = when {
+        refactor -> "refactor"
         clarification || recover.containsMatchIn(prompt) -> "recovery"
         retrieval -> "retrieval"
         !input.edit -> "qa"
-        refactor -> "refactor"
         conventions.containsMatchIn(prompt) -> "style"
         else -> "fix"
     }
@@ -192,36 +199,32 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     val best = tested.maxOf { it.score.passed }
     val pool = tested.filter { it.score.passed >= best - 1 && it.score.successes > 0 }
     if (best == 0 || pool.isEmpty()) return fallback()
-    if (risk == Risk.HIGH && pool.size > 1 && pool.any { it.score.stable == null }) return fallback()
+    if (risk == Risk.HIGH && pool.any { it.score.stable == null }) return fallback()
     val priced = pool.all { it.cost != null }
     if (risk == Risk.LOW && !priced) return fallback()
-    val order = compareByDescending<RatedTarget> {
-        when (risk) {
-            Risk.LOW -> 0
-            Risk.MEDIUM -> -it.score.issues.filterKeys { issue ->
-                issue in setOf(RoundIssue.TOOL_ARGUMENTS, RoundIssue.UNKNOWN_TOOL, RoundIssue.TOOL_BATCH, RoundIssue.CITATION)
-            }.values.sum()
-            Risk.HIGH -> it.score.stable ?: it.score.passed
+    // Compare like-for-like evidence before price. A one-vote lead in 36 trials can be sampling noise.
+    val leaders = pool.filter { it.score.passed == best }
+    val topStable = leaders.maxOf { it.score.stable ?: 0 }
+    val topWins = leaders.maxOf { it.score.successes }
+    val finalists = when {
+        !priced || risk == Risk.LOW -> pool
+        risk == Risk.HIGH -> leaders.filter {
+            it.score.stable!! >= topStable - 1 && it.score.successes >= topWins - 1
         }
-    }.thenByDescending { if (risk == Risk.HIGH) it.score.passed else 0 }
-        .thenBy { if (priced) it.cost else null }.thenBy { it.score.latencyMs }
-        .thenBy { it.target.endpoint.model }.thenBy { it.score.effort }
-    val winner = pool.minWith(order)
-    val upgrades = mutableMapOf<RoundIssue, RouteTarget>()
-    if (priced && risk == Risk.HIGH && policy == RoutePolicy.ADAPTIVE) {
-        for ((issue, failures) in winner.score.issues) {
-            if (issue !in upgradeIssues || failures < 2) continue
-            val alternative = pool.filter { other ->
-                other.target.endpoint.model != winner.target.endpoint.model && other.score.trials >= 3 &&
-                    other.score.trials == winner.score.trials && other.cost != null &&
-                    (other.score.issues[issue] ?: 0) <= failures - 2
-            }.minWithOrNull(order)
-            if (alternative != null) upgrades[issue] = alternative.target
+        else -> pool.filter {
+            (it.score.stable ?: 0) >= topStable - 2 && it.score.successes >= topWins - it.score.trials - 1
         }
     }
+    val quality = compareByDescending<RatedTarget> { it.score.passed }
+        .thenByDescending { it.score.stable ?: 0 }.thenByDescending { it.score.successes }
+    val order = (if (priced) compareBy<RatedTarget> { it.cost }.then(quality) else quality)
+        .thenBy { it.score.latencyMs }.thenBy { it.target.endpoint.model }.thenBy { it.score.effort }
+    val winner = finalists.minWithOrNull(order) ?: leaders.minWith(quality.then(order))
+    val upgrades = if (priced && risk == Risk.HIGH && policy == RoutePolicy.ADAPTIVE)
+        alternatives(winner, pool, order) else emptyMap()
     val basis = when (risk) {
         Risk.LOW -> "达标后优先成本"
-        Risk.MEDIUM -> "优先校验和工具表现"
+        Risk.MEDIUM -> "通过与稳定性接近时优先成本"
         Risk.HIGH -> "优先通过率和稳定性"
     }
     return RouteDecision(winner.target, kind, risk, prefix + basis, upgrades, excluded)
@@ -229,3 +232,25 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
 
 internal val upgradeIssues = setOf(RoundIssue.EDIT_FORMAT, RoundIssue.EDIT_ANCHOR, RoundIssue.JAVA_DIAGNOSTIC,
     RoundIssue.PYTHON_IMPORT, RoundIssue.TOOL_ARGUMENTS, RoundIssue.TOOL_BATCH)
+
+// Only a local validator can trigger one of these alternatives. Unseen errors require
+// a stronger record in the same task class, not just a higher price or effort level.
+private fun alternatives(first: RatedTarget, pool: List<RatedTarget>, order: Comparator<RatedTarget>): Map<RoundIssue, RouteTarget> {
+    val candidates = pool.filter {
+        it.target.endpoint.model != first.target.endpoint.model && it.score.trials == 3 &&
+            it.cost!! <= first.cost!! * 6
+    }
+    return buildMap {
+        for (issue in upgradeIssues) {
+            val count = first.score.issues[issue] ?: 0
+            val next = candidates.filter {
+                val other = it.score
+                val failures = other.issues[issue] ?: 0
+                val stronger = other.passed >= first.score.passed && other.successes > first.score.successes &&
+                    other.stable!! >= first.score.stable!!
+                count - failures >= 2 || (failures == 0 && stronger)
+            }.minWithOrNull(compareBy<RatedTarget> { it.score.issues[issue] ?: 0 }.then(order))
+            if (next != null) put(issue, next.target)
+        }
+    }
+}

@@ -5,6 +5,7 @@ from math import ceil
 from random import Random
 import json
 
+BEFORE_SHA = "95d7f4c40760ddf7b9417f3991bc1ec3baddae6ad7d0e0293f3f59f521f74a57"
 ALLOWED = {"TOOL_BATCH", "TOOL_ARGUMENTS", "EDIT_FORMAT", "EDIT_ANCHOR", "JAVA_DIAGNOSTIC", "PYTHON_IMPORT"}
 MODEL_OUTCOMES = {"completed", "proposed", "no_edits", "output_limit", "invalid_tool", "invalid_proposal",
                   "invalid_response", "missing_source", "invalid_citation", "missing_references",
@@ -61,7 +62,7 @@ def validate_route(run, metrics, pool):
         if bool(issue) != bool(i and model != traces[i - 1]["model"]):
             raise ValueError("切换记录与实际模型不符")
         if issue:
-            if (changed or issue not in ALLOWED or run["strategy"] != "adaptive" or metrics["risk"] != "HIGH"
+            if (changed or issue not in ALLOWED or run["strategy"] not in ("adaptive", "before") or metrics["risk"] != "HIGH"
                     or traces[i - 1].get("issue") != issue
                     or metrics.get("firstVisibleMs", float("inf")) < trace["offsetMs"]):
                 raise ValueError("切换不符合安全条件")
@@ -217,7 +218,7 @@ def render(report):
                     raise ValueError("固定档位与计划不一致")
                 name += " @" + run["effort"]
             fixed_names.add(name)
-        if name in raw or strategy not in ("legacy", "risk", "adaptive", "fixed"):
+        if name in raw or strategy not in ("legacy", "risk", "adaptive", "fixed", "before", "before_risk"):
             raise ValueError("策略重复或未知")
         raw[name] = {(c["id"], c["trial"]): c for c in cases}
         for c in cases:
@@ -267,7 +268,9 @@ def render(report):
         details.append("")
     lines.append("")
     fixed = {run["model"] for run in report["runs"] if run["strategy"] == "fixed"}
-    comparable = (complete and live and report["split"] == "holdout" and repeat == 3 and matches_split(report)
+    blind = report["split"] == "blind"
+    paired_version = blind and report.get("baselineVersion") == BEFORE_SHA and {"before", "before_risk"} <= stats.keys()
+    comparable = (complete and live and (report["split"] == "holdout" or paired_version) and repeat == 3 and matches_split(report)
                   and len(pool) >= 2 and {"legacy", "risk", "adaptive"} <= stats.keys()
                   and fixed == pool and len(fixed_names) == len(pool) and report["maxRounds"] == 6
                   and report.get("evidenceVersion") not in (None, "bundled")
@@ -284,12 +287,19 @@ def render(report):
             lines += [f'按每类平均用量估算，剩余 48 题各一次约 {money(spend * 2 / repeat)} {unit}，'
                       f'最多 {48 * len(pool) * report["maxRounds"]} 次模型请求。实际账单随输入、输出和价格浮动。', ""]
     if complete and {"legacy", "risk", "adaptive"} <= stats.keys():
-        for key, c in raw["risk"].items():
-            first = c["metrics"]["traces"]
-            other = raw["adaptive"][key]["metrics"]["traces"]
-            if first and other and any(first[0][k] != other[0][k] for k in ("model", "effort")):
-                raise ValueError("两组新策略的初选模型或档位不一致")
-        for key, candidate in (("legacy", "adaptive"), ("risk", "adaptive")):
+        variants = [("risk", "adaptive")]
+        if paired_version:
+            variants.append(("before_risk", "before"))
+        for plain, enabled in variants:
+            for key, c in raw[plain].items():
+                first = c["metrics"]["traces"]
+                other = raw[enabled][key]["metrics"]["traces"]
+                if first and other and any(first[0][k] != other[0][k] for k in ("model", "effort")):
+                    raise ValueError("同版升级对照的初选模型或档位不一致")
+        pairs = [("legacy", "adaptive"), *variants]
+        if paired_version:
+            pairs += [("before", "adaptive"), ("before_risk", "risk")]
+        for key, candidate in pairs:
             a, b = stats[key], stats[candidate]
             plus, minus, ci = paired(a, b, raw[key].values())
             delta = money(b["total"] - a["total"]) if None not in (a["total"], b["total"]) else "未知"
@@ -305,7 +315,8 @@ def render(report):
             dominates = any(a["unit"] <= new["unit"] and a["p95"] <= new["p95"] and
                             all(len(a[k]) >= len(new[k]) for k in ("majority", "stable", "highMajority", "highStable"))
                             for name, a in stats.items() if name in fixed_names)
-            passed = accept(stats["legacy"], new, savings_only="matrix" in report) and not dominates
+            reference = "before" if blind else "legacy"
+            passed = accept(stats[reference], new, savings_only=blind or "matrix" in report) and not dominates
             lines.append("达到数值门槛，仍需逐题复核退步与安全检查。" if passed else "未达到启用新策略的门槛或固定配置已占优。")
             lines.append("")
     lines += details + ["## 运行版本", ""]

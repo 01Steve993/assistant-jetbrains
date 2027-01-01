@@ -53,6 +53,22 @@ fun routingChecks(check: (Boolean) -> Unit) {
     }
     check(c.decide(RouteInput(true, "按同包规则去重，保持顺序", files = 1), models).risk == Risk.MEDIUM)
     check(c.decide(RouteInput(false, "分析闭包对变量的捕获时机"), models).risk == Risk.MEDIUM)
+    for (request in listOf("将 parse(text) 替换为 decode(text, flags)，更新入口并移除旧接口",
+            "增加接口参数，所有调用处要同步调整", "Change the method signature and update its callers",
+            "Replace readSize with measureSize(width, height) and remove the old API",
+            "仍然需要把 fetch 迁移到统一服务，适配调用方")) {
+        check(c.decide(RouteInput(true, request), models).let { it.kind == "refactor" && it.risk == Risk.HIGH })
+    }
+    for (request in listOf("替换文件里的空格为制表符", "修复字符串解析，保留签名", "Replace blank values with defaults")) {
+        check(c.decide(RouteInput(true, request), models).kind == "fix")
+    }
+    check(c.decide(RouteInput(false, "解释为什么需要改变接口签名"), models).kind == "qa")
+    check(c.decide(RouteInput(false, "追踪局部导入中的所有调用点"), models).risk == Risk.HIGH)
+    check(c.decide(RouteInput(false, "查找 helper 的调用点"), models).risk == Risk.MEDIUM)
+    for (request in listOf("返回前 5 条，分数降序，同分时按 ID 升序", "按出现顺序去重后截取前 N 个",
+            "解析数字时丢弃非法值和范围以外的记录", "避免修改原数组，分数相同时保持原顺序")) {
+        check(c.decide(RouteInput(true, request, files = 1), models).risk == Risk.HIGH)
+    }
     val followup = RouteInput.from(true, "上次改动还没生效", listOf(
         Exchange("处理并发写入", "OK", c.chat.address, "alpha", emptyList(), true, true)), emptyList(), null)
     check(c.decide(followup, models).risk == Risk.HIGH)
@@ -72,6 +88,16 @@ fun routingChecks(check: (Boolean) -> Unit) {
     val firstOnly = priced.decide(task, pool, RoutePolicy.RISK, evidence)
     check(firstOnly.endpoint == auto.endpoint && firstOnly.upgrades.isEmpty())
     check(priced.decide(task, pool.reversed(), evidence = evidence) == auto)
+    // A newly observed protocol error is actionable if an independent candidate did better on the task.
+    val sparse = RouteEvidence.parse("""{"version":1,"split":"dev","suite":"sparse","profiles":[
+        ${stats("alpha",12,12,0)},${stats("beta",12,11,0)}]}""")
+    val firstError = priced.decide(task, pool, evidence = sparse)
+    check(firstError.endpoint.model == "beta" && firstError.upgrades[RoundIssue.TOOL_ARGUMENTS]?.endpoint?.model == "alpha")
+    check(firstError.upgrades.keys.all { it in upgradeIssues })
+    check(priced.decide(task, pool, RoutePolicy.RISK, sparse).upgrades.isEmpty())
+    check(priced.decide(task.copy(prompt = "更新说明"), pool, evidence = sparse).upgrades.isEmpty())
+    val expensive = priced.withPrice(c.target(true).copy(model = "alpha"), PriceFields("100","200"))
+    check(expensive.decide(task, pool, evidence = sparse).upgrades.isEmpty())
     check(priced.decide(task.copy(prompt = "更新注释"), pool, evidence = evidence).endpoint.model == "beta")
     check(priced.decide(task.copy(prompt = "修复排序"), pool, evidence = evidence).endpoint.model == "beta")
     check(c.decide(task, pool, evidence = evidence).upgrades.isEmpty())

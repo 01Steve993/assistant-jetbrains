@@ -32,6 +32,8 @@ def routing_reply(prompt, task, faulty):
         if task["group"] == "retrieval" and "Tool find_references" not in prompt:
             calls = [{"tool": op, "query": task["symbol"]} for op in ("find_symbol", "find_references")]
             return {"tools": calls + [{"tool": "find_references", "query": alias} for alias in task.get("aliases", [])]}
+        if task["group"] == "retrieval" and "Correction:" in prompt and "Tool read_file" not in prompt:
+            return {"tools": [{"tool": "read_file", "query": path} for path in task["sources"]]}
         return proposal
     ids = {path: name for name, path in re.findall(r"(?m)^(F\d+) ([^\n]+?) L\d+", prompt)}
     missing = dict.fromkeys(e["path"] for e in proposal if e["op"] != "create" and e["path"] not in ids)
@@ -133,8 +135,8 @@ def arguments():
     parser.add_argument("--repeat", type=int, default=1, help="每题每个模型执行次数")
     parser.add_argument("--suite", choices=["standard", "engineering", "context", "routing"], default="standard",
                         help="默认 36 题，engineering 为 12 道 Java 工程题，context 为 16 道同包风格和复杂检索题")
-    parser.add_argument("--split", choices=["pilot", "dev", "holdout"], help="routing 默认 pilot，共 24 题")
-    parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive"],
+    parser.add_argument("--split", choices=["pilot", "dev", "holdout", "blind"], help="routing 默认 pilot，共 24 题")
+    parser.add_argument("--strategy", action="append", choices=["fixed", "legacy", "risk", "adaptive", "before", "before_risk"],
                         help="routing 的固定模型、旧自动、新自动和允许升级的新自动，可重复，默认 fixed")
     parser.add_argument("--evidence", type=Path, help="由完整开发集生成的候选统计，仅用于 routing 验收")
     parser.add_argument("--case", action="append", help="只测指定题，可重复传入")
@@ -165,10 +167,16 @@ def arguments():
         import routing_suite
         args.bank = routing_suite
         args.split = args.split or "pilot"
-        if args.evidence and args.split != "holdout":
+        if args.evidence and args.split not in ("holdout", "blind"):
             parser.error("仅在封存验收时载入已冻结的开发集统计")
-        if args.live and args.split == "holdout" and (args.case or args.repeat != 3 or not args.evidence or
-                set(args.strategy) != {"fixed", "legacy", "risk", "adaptive"}):
+        baseline = {"before", "before_risk"}
+        if baseline.intersection(args.strategy) and (args.split != "blind" or not args.live):
+            parser.error("上版决策仅用于新封存卷实测")
+        required = {"fixed", "legacy", "risk", "adaptive"}
+        if args.split == "blind":
+            required.update(baseline)
+        if args.live and args.split in ("holdout", "blind") and (args.case or args.repeat != 3 or not args.evidence or
+                set(args.strategy) != required):
             parser.error("真实封存验收需完整策略、3 次重复、开发集校准文件和整卷")
     elif args.suite == "engineering":
         import engineering
@@ -252,6 +260,24 @@ def select_models(args, models):
     if not all(i.strip().isascii() and i.strip().isdigit() and 1 <= int(i) <= len(models) for i in selected):
         sys.exit("没有选择有效模型，已取消。")
     args.models = list(dict.fromkeys(models[int(i)-1]["id"] for i in selected))
+
+
+def previous_policy(evidence, args, tasks):
+    # Only this exact, previously completed development batch may cross the version boundary.
+    from routing_report import BEFORE_SHA
+    payload = Path("benchmarks/routing-v3/before.json").read_bytes()
+    previous = json.loads(payload)
+    fields = ("mode", "prompt", "history", "current", "attachments")
+    inputs = {t["id"]: {k: t[k] for k in fields if k in t} for t in tasks}
+    lock = json.loads(evidence)["freeze"]
+    if (hashlib.sha256(payload).hexdigest() != BEFORE_SHA
+            or hashlib.sha256(evidence).hexdigest() != previous["evidence"]
+            or hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest() != previous["inputs"]
+            or lock["pluginSha256"] != previous["plugin"] or lock["maxRounds"] != args.max_rounds
+            or args.live != lock["backend"] or args.effort or args.input_rate
+            or [m["id"] for m in lock["catalog"]] != args.models):
+        raise ValueError("上版路由、候选池、校准或试题不一致")
+    return lock, payload
 
 
 def frozen_catalog(proof, args, protocol, plugin_sha):
@@ -464,7 +490,12 @@ def run(args, root, stack):
         if args.evidence:
             frozen_bytes = args.evidence.read_bytes()
             try:
-                lock = frozen_catalog(json.loads(frozen_bytes), args, suite, hashlib.sha256(lib.read_bytes()).hexdigest())
+                if args.split == "blind":
+                    lock, previous = previous_policy(frozen_bytes, args, tasks)
+                    (root / "previous.json").write_bytes(previous)
+                    suite.update(previous)
+                else:
+                    lock = frozen_catalog(json.loads(frozen_bytes), args, suite, hashlib.sha256(lib.read_bytes()).hexdigest())
             except (KeyError, TypeError, ValueError):
                 sys.exit("冻结的开发卷、插件、策略或候选与本批不符，未发起推理。")
             (root / "evidence.json").write_bytes(frozen_bytes)
@@ -499,6 +530,8 @@ def run(args, root, stack):
                         matrix=args.levels, suiteVersion=suite.hexdigest(), protocol=protocol, currency="USD",
                         pluginSha256=hashlib.sha256(lib.read_bytes()).hexdigest(),
                         evidenceVersion=hashlib.sha256(frozen_bytes).hexdigest() if args.evidence else "bundled")
+        if args.split == "blind":
+            expected["baselineVersion"] = hashlib.sha256(previous).hexdigest()
         skip = resume_keys(prior, expected, args, tasks)
         props.append(f'-Deval.previous={prior["knownSpend"]}')
         (root / "skip.txt").write_text("\n".join(skip))
@@ -546,6 +579,8 @@ def run(args, root, stack):
             # An interrupted request may have been billed after the last snapshot.
             data.pop("knownSpend", None)
         data["split"] = args.split
+        if args.split == "blind" and args.evidence:
+            data["baselineVersion"] = hashlib.sha256(previous).hexdigest()
         if args.levels:
             data["matrix"] = args.levels
         if prior:

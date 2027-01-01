@@ -16,16 +16,18 @@ import routing_checks as checks
 class RoutingBank(unittest.TestCase):
     def test_stratification_and_disjoint_projects(self):
         tasks = list(suite.cases.values())
-        self.assertEqual(len(tasks), 144)
-        self.assertEqual(len({t["prompt"] for t in tasks}), 144)
+        self.assertEqual(len(tasks), 216)
+        self.assertEqual(len({t["prompt"] for t in tasks}), 216)
         cells = set(product(["kotlin", "java", "python"], ["qa", "retrieval", "fix", "refactor", "style", "recovery"]))
         dev = [t for t in tasks if t["split"] == "dev"]
         holdout = [t for t in tasks if t["split"] == "holdout"]
-        for batch in (dev, holdout):
+        blind = [t for t in tasks if t["split"] == "blind"]
+        for batch in (dev, holdout, blind):
             self.assertEqual(Counter((t["language"], t["group"]) for t in batch), dict.fromkeys(cells, 4))
             self.assertEqual(Counter(t["risk"] for t in batch), dict(low=24, medium=24, high=24))
         for field in ("repo", "family"):
             self.assertFalse({t[field] for t in dev} & {t[field] for t in holdout})
+            self.assertFalse({t[field] for t in blind} & {t[field] for t in dev + holdout})
         pilot = [t for t in tasks if t["pilot"]]
         self.assertTrue(all(t in dev for t in pilot))
         self.assertEqual(Counter(t["risk"] for t in pilot), dict(low=8, medium=8, high=8))
@@ -34,7 +36,7 @@ class RoutingBank(unittest.TestCase):
 
     def test_kotlin_repair_pipelines_do_not_cross_splits(self):
         # A renamed symbol, repeated numeric casts or a different null guard can hide the same repair.
-        pipelines = {"dev": {}, "holdout": {}}
+        pipelines = {"dev": {}, "holdout": {}, "blind": {}}
         for t in suite.cases.values():
             if t["language"] != "kotlin" or t["group"] not in ("fix", "style", "recovery") or not t["edits"]:
                 continue
@@ -43,6 +45,7 @@ class RoutingBank(unittest.TestCase):
             if len(calls) >= 2:
                 pipelines[t["split"]][calls] = t["id"]
         self.assertEqual(pipelines["dev"].keys() & pipelines["holdout"].keys(), set())
+        self.assertFalse(pipelines["blind"].keys() & (pipelines["dev"].keys() | pipelines["holdout"].keys()))
 
     def test_sources_and_marked_locations(self):
         for key, t in suite.cases.items():
@@ -101,6 +104,17 @@ class RoutingBank(unittest.TestCase):
         for response in ("invalid JSON", "true", "{}"):
             self.assertEqual(checks.grade(task["id"], {}, response + citation)[0], "answer_format")
         self.assertEqual(checks.grade(task["id"], {}, "[]" + citation)[0], "wrong_answer")
+
+    def test_retained_api_must_delegate_not_duplicate(self):
+        for key, oracle in suite.oracles.items():
+            if "adapter" not in oracle:
+                continue
+            task = suite.cases[key]
+            files = checks._apply(task["edits"])
+            self.assertFalse(checks._conventions(task, files), key)
+            path, _ = oracle["adapter"]
+            files[path] = suite.sources[path]
+            self.assertIn("adapter", checks._conventions(task, files), key)
 
     def test_boolean_trace_does_not_accept_integer_substitutes(self):
         t = suite.cases["kt-sensor"]

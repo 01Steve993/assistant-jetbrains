@@ -1,4 +1,6 @@
 """Reject comparisons that could turn an incomplete, leaked or simulated run into a claim."""
+import gzip
+import json
 import sys
 import unittest
 from copy import deepcopy
@@ -23,8 +25,10 @@ def batch(split="dev", repeat=1, models=("model-a", "model-b")):
     """Synthetic records for exercising the live-report gates, never sent to a provider."""
     tasks = [t for t in routing_suite.cases.values() if t["split"] == split]
     groups = [(name, "fixed") for name in models]
-    if split == "holdout":
+    if split in ("holdout", "blind"):
         groups.extend(("auto-" + s, s) for s in ("legacy", "risk", "adaptive"))
+    if split == "blind":
+        groups.extend(("auto-" + s, s) for s in ("before_risk", "before"))
     runs = []
     for name, strategy in groups:
         cases = []
@@ -188,6 +192,34 @@ class FrozenEvidence(unittest.TestCase):
                 data["runs"].append(arm)
         data["knownSpend"] = Decimal("86.4")
         return data
+
+    def test_previous_decisions_are_tied_to_the_old_calibration_and_new_prompts(self):
+        evidence = gzip.decompress(Path("benchmarks/routing-v3/calibration.json.gz").read_bytes())
+        tasks = [t for t in routing_suite.cases.values() if t["split"] == "blind"]
+        models = [row["id"] for row in json.loads(evidence)["freeze"]["catalog"]]
+        args = SimpleNamespace(models=models, live="openrouter", effort=None, max_rounds=6, input_rate=None)
+        lock, payload = runner.previous_policy(evidence, args, tasks)
+        baseline = json.loads(payload)
+        self.assertEqual(baseline["plugin"], lock["pluginSha256"])
+        self.assertEqual(set(baseline["decisions"]), {t["id"] for t in tasks})
+        with self.assertRaises(ValueError):
+            runner.previous_policy(evidence + b" ", args, tasks)
+        with self.assertRaises(ValueError):
+            runner.previous_policy(evidence, args, [dict(tasks[0], prompt="changed"), *tasks[1:]])
+        args.models.reverse()
+        with self.assertRaises(ValueError):
+            runner.previous_policy(evidence, args, tasks)
+
+    def test_blind_gate_needs_previous_version_and_matched_arms(self):
+        data = batch("blind", 3)
+        self.assertIn("未满足", rr.render(data))
+        data["baselineVersion"] = rr.BEFORE_SHA
+        self.assertIn("达到数值门槛", rr.render(data))
+        data["runs"][-1]["cases"][0]["metrics"]["traces"][0]["model"] = "model-b"
+        with self.assertRaisesRegex(ValueError, "初选"):
+            rr.render(data)
+        data["runs"].pop()
+        self.assertIn("未满足", rr.render(data))
 
     def test_matrix_evidence_is_per_effort_and_frozen(self):
         data = self.matrix()

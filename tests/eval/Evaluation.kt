@@ -119,6 +119,23 @@ private fun export(result: TaskResult, candidate: Path): String {
 
 private data class Record(val id: String, val group: String, val trial: Int, val passed: Boolean,
                           val reason: String?, val metrics: TaskMetrics)
+// For paired trials only the previous decision is frozen. Requests, upgrades, grading and costs are live.
+private data class Pick(val model: String, val effort: Effort, val window: Int)
+private data class Previous(val first: Pick, val kind: String, val risk: Risk, val reason: String?,
+                            val upgrades: Map<RoundIssue, Pick>) {
+    fun route(base: Endpoint, pool: List<ModelInfo>, enable: Boolean): RouteDecision {
+        fun target(p: Pick): RouteTarget {
+            val model = pool.single { it.id == p.model }
+            val e = base.copy(model = model.id, effort = p.effort)
+            require(e.effort in e.chatEfforts(model) && p.window in 1..requireNotNull(model.contextLength))
+            return RouteTarget(e, model, p.window, null)
+        }
+        return RouteDecision(target(first), kind, risk, reason,
+            if (enable) upgrades.mapValues { target(it.value) } else emptyMap())
+    }
+}
+
+private data class Baseline(val decisions: Map<String, Previous>)
 private data class Run(val model: String, val effort: String, val strategy: String, val cases: MutableList<Record> = mutableListOf())
 
 class Evaluation : ApplicationStarter {
@@ -152,6 +169,9 @@ class Evaluation : ApplicationStarter {
             val routing = System.getProperty("eval.suite") == "routing"
             val evidenceFile = root.parent.resolve("evidence.json")
             val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else RouteEvidence.bundled
+            val baseline = root.parent.resolve("previous.json").let {
+                if (Files.exists(it)) gson.fromJson(Files.readString(it), Baseline::class.java) else null
+            }
             val tasks = gson.fromJson(Files.readString(root.parent.resolve("tasks.json")), Array<Task>::class.java)
             val source = tasks.flatMap { it.sources }.distinct().associateWith { Files.readString(root.resolve(it)) }
             val data = mutableMapOf<String, Any?>(
@@ -248,10 +268,16 @@ class Evaluation : ApplicationStarter {
                     // A focused editor owns its Document. Keep the same invariant in the headless runner.
                     val current = item.current?.let(::file)
                     val document = current?.let { readAction { checkNotNull(FileDocumentManager.getInstance().getDocument(it)) } }
-                    val policy = if (run.strategy == "fixed") RoutePolicy.ADAPTIVE else RoutePolicy.valueOf(run.strategy.uppercase())
                     var task: AssistantTask? = null
                     val failure = try {
-                        val choice = config.decide(RouteInput.from(edit, item.prompt, history, refs, current), pool, policy, evidence)
+                        val choice = when (run.strategy) {
+                            "before", "before_risk" -> checkNotNull(baseline).decisions.getValue(item.id)
+                                .route(e, pool, run.strategy == "before")
+                            else -> {
+                                val policy = if (run.strategy == "fixed") RoutePolicy.ADAPTIVE else RoutePolicy.valueOf(run.strategy.uppercase())
+                                config.decide(RouteInput.from(edit, item.prompt, history, refs, current), pool, policy, evidence)
+                            }
+                        }
                         check(choice.endpoint.model != AUTO_MODEL)
                         val priced = if (rates == null) choice else choice.copy(first = choice.first.copy(rates = rates))
                         task = AssistantTask(project, priced.endpoint, edit, newSession = history.isEmpty(),
