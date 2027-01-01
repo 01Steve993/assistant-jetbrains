@@ -71,6 +71,8 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     check(exact.hasUnverifiedCitation("$valid 和 `data/labels.py:2`"))
     check(exact.hasUnverifiedCitation("$valid 和 `app/labels.py:5`"))
     kotlinCitations(files, report)
+    scopedLookups(files, report)
+    ruleAndVersionChecks(files, report)
     val partialSearch = ProjectSearch(files, "列出 `notify` 的定义和所有调用行")
     partialSearch.execute(ToolCall("find_symbol", "notify"))
     check("Partial results" in partialSearch.execute(ToolCall("find_references", "notify")))
@@ -121,6 +123,25 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
     val last = task(true, 1).ask("Bad proposal")
     val unsafe = task(true)
     val denied = runCatching { unsafe.ask("Refuse unsafe") }
+    suspend fun batches() {
+        val normalized = task(false)
+        val normalizedResult = normalized.ask("Normalize batch aliases")
+        check(normalizedResult.complete && normalizedResult.text == "Verified" && normalizedResult.rounds == 2)
+        check(normalized.metrics().traces.first().repairs == mapOf(LocalRepair.DIRECTORY to 1, LocalRepair.IDENTIFIER to 2))
+        check(normalized.metrics().traces.map { it.kind } == listOf(RequestKind.INITIAL, RequestKind.CONTEXT))
+        for (cause in listOf("duplicate", "traversal", "excluded", "range")) {
+            val rejected = task(false)
+            val stopped = rejected.ask("Reject entire batch $cause")
+            check(stopped.text == "Stopped" && rejected.metrics().toolCalls == 0 && stopped.rounds == 2) { cause }
+            check(rejected.metrics().traces.last().kind == RequestKind.CORRECTION)
+        }
+        val codeOnlyReply = task(false)
+        check(codeOnlyReply.ask("Code block only").text.startsWith("```python") && codeOnlyReply.metrics().toolCalls == 0)
+        val envelope = task(true)
+        check(envelope.ask("Strict proposal title").title == "检查生成配置" && envelope.metrics().rounds == 1)
+        report.appendText("PASS deterministic alias normalization, strict non-execution of invalid batches and code examples\n")
+    }
+    batches()
     val fenced = task(true).ask("Fenced proposal")
     val citation = task(false).ask("Check citation")
     val billed = task(true)
@@ -183,6 +204,12 @@ suspend fun agentTest(project: Project, files: ProjectFiles, report: File) {
         val one = "class UserRepository:"
         val tight = ProjectSearch(files, "逐行说明").excerpt(checkNotNull(search.resolve("data/users.py")), 1, 1, Context.units(one))
         check(tight.endsWith("\n$one"))
+        check(numbered.hasUnverifiedCitation("参见 data/users.py:1"))
+        check(numbered.hasUnverifiedCitation("参见 `data/users.py:2-4`"))
+        check(numbered.hasUnverifiedCitation("`data/users.py#1`") && !numbered.hasUnverifiedCitation("`data/users.py#2-3`"))
+        check(!numbered.hasUnverifiedCitation("说明见 data/users.py:2。"))
+        check(numbered.hasUnverifiedCitation("参见 suspect/file.kt:5"))
+        check(!numbered.hasUnverifiedCitation("http://example.org:8080"))
         check(!numbered.hasUnverifiedCitation("`data/users.py:2`") && numbered.hasUnverifiedCitation("`data/users.py:1`"))
         report.appendText("PASS explicit citation lines preserve offsets, edit text and inspected ranges\n")
     }
@@ -368,4 +395,17 @@ private suspend fun upgradeChecks(project: Project, saved: Config, clarify: Assi
     check(runCatching { failedUpgrade.ask("Repeat bad anchor") }.isFailure)
     check(failedUpgrade.metrics().rounds == 4 && failedUpgrade.metrics().traces.count { it.upgrade != null } == 1)
     report.appendText("PASS self-repair before a single same-service upgrade, per-round billing and hard round cap\n")
+}
+
+private suspend fun scopedLookups(files: ProjectFiles, report: File) {
+    val scopedSearch = ProjectSearch(files)
+    check(scopedSearch.search("find_symbol", "shop.pay.payToll").map { it.location } == listOf("data/Toll.kt:2"))
+    check(scopedSearch.search("find_references", "shop.pay.payToll").filter { it.invocation }.map { it.location } ==
+        listOf("app/TollTest.kt:2"))
+    check(scopedSearch.search("find_references", "data.costs.item_cost").filter { it.invocation }.map { it.location }.toSet() ==
+        setOf("data/check_costs.py:3", "app/cost_tests.py:2"))
+    val javaHits = scopedSearch.execute(ToolCall("find_references", "billing.Tariff.sumFare"))
+    check("[method reference] app/FareTest.java:3 " in javaHits && "app/FareTest.java:4 " in javaHits) { javaHits }
+    check(scopedSearch.search("find_references", "sumFare").filter { it.invocation }.map { it.location } == listOf("app/FareTest.java:4"))
+    report.appendText("PASS disambiguated Kotlin packages and aliases, Python module aliases and relative import, Java method references\n")
 }

@@ -73,7 +73,9 @@ internal object McpProtocol {
 
     private suspend fun execute(project: Project, policy: Policy, call: ToolCall): Any {
         val search = ProjectSearch(ProjectFiles(project, policy, savedOnly = true))
-        val value = try { search.execute(call) } catch (_: ServiceProblem) {
+        val value = try {
+            search.execute(call).also { search.validateEvidence() }
+        } catch (_: ServiceProblem) {
             return content("文件不可读。", true)
         }
         // Never reuse the search's cached ignore rules across the response boundary.

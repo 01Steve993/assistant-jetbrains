@@ -43,6 +43,7 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
         val group = span("agent.round", root, start, end - start, r.finished && r.issue == null && r.tools.all { it.succeeded },
             mapOf("codetwill.round" to i + 1, "codetwill.issue" to r.issue?.name))
         span("model.request", group, r.offsetMs, r.durationMs, r.finished, mapOf(
+            "codetwill.purpose" to r.kind?.name, "codetwill.local_repairs" to r.repairs?.values?.sum(),
             "codetwill.first_token_ms" to r.firstTokenMs, "codetwill.upgrade" to r.upgrade?.name,
             "codetwill.effort" to r.effort?.name, "codetwill.cost" to r.charge?.amount?.toPlainString(),
             "codetwill.currency" to r.charge?.currency, "codetwill.cost_source" to r.charge?.source,

@@ -1,6 +1,5 @@
 package dev.luke.assistant
 
-import com.google.gson.JsonParser
 import com.intellij.diff.comparison.ComparisonManager
 import com.intellij.diff.comparison.ComparisonPolicy
 import com.intellij.openapi.progress.EmptyProgressIndicator
@@ -15,10 +14,8 @@ object Edits {
     // All offsets refer to the original snapshot. Reject the entire reply on any unknown field or ID.
     fun parse(raw: String, files: List<Editable>, ranges: Map<String, List<IntRange>>? = null): Map<String,String> {
         if (raw.length > 500000 || files.isEmpty() || files.map { it.id }.distinct().size != files.size) invalid()
-        val value = raw.trim()
-        val data = if (value.startsWith("```")) Suggestions.replacement(value) ?: invalid() else value
         try {
-            val root = JsonParser.parseString(data).asJsonObject
+            val root = actionObject(raw, proposals = true) ?: invalid()
             if (root.keySet() != setOf("edits")) invalid()
             val edits = root.getAsJsonArray("edits")
             if (edits.size() > 200) invalid()

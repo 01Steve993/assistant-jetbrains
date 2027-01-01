@@ -3,6 +3,10 @@ package dev.luke.assistant
 import java.math.BigDecimal
 
 data class ToolTrace(val name: String, val offsetMs: Long, val durationMs: Long, val succeeded: Boolean)
+enum class LocalRepair { PATH, DIRECTORY, IDENTIFIER, NUMBER, TITLE }
+enum class RequestKind(val label: String) {
+    INITIAL("首次"), CONTEXT("补充上下文"), CORRECTION("纠错"), EXPAND("扩容"), UPGRADE("升级"), SUMMARY("压缩")
+}
 enum class RoundIssue(val label: String) {
     TOOL_BATCH("检索列表格式或数量错误"), TOOL_ARGUMENTS("检索参数错误"), UNKNOWN_TOOL("未授权的工具"),
     EDIT_FORMAT("提案格式异常"), PROPOSAL_REJECTED("提案未通过校验"), CITATION("引用行未核实"),
@@ -14,7 +18,8 @@ data class RoundTrace(val offsetMs: Long, val durationMs: Long, val firstTokenMs
                       val finished: Boolean, val tools: MutableList<ToolTrace> = mutableListOf(),
                       val charge: Charge? = null, val issue: RoundIssue? = null, val cacheSavings: BigDecimal? = null,
                       val outputLimit: Int? = null, val model: String? = null, val effort: Effort? = null,
-                      val upgrade: RoundIssue? = null)
+                      val upgrade: RoundIssue? = null, val kind: RequestKind? = null,
+                      val repairs: Map<LocalRepair, Int>? = null)
 
 data class TaskMetrics(
     val outcome: String, val effort: Effort, val startedAtMs: Long, val durationMs: Long, val firstTokenMs: Long?,
@@ -66,6 +71,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
     private val requests = mutableListOf<RoundTrace>()
     private val initialTools = mutableListOf<ToolTrace>()
     val rounds get() = requests.size
+    val lastIssue get() = requests.lastOrNull()?.issue
     var duplicates = 0
     var outcome = "error"
 
@@ -73,7 +79,16 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
         requests[requests.lastIndex] = requests.last().copy(issue = issue)
     }
 
-    suspend fun request(turns: List<Turn>, outputLimit: Int, send: suspend (firstToken: () -> Unit) -> Reply): Reply {
+    fun repaired(changes: List<LocalRepair>) {
+        if (changes.isEmpty()) return
+        val last = requests.last()
+        val counts = last.repairs.orEmpty().toMutableMap()
+        for (repair in changes) counts[repair] = (counts[repair] ?: 0) + 1
+        requests[requests.lastIndex] = last.copy(repairs = counts)
+    }
+
+    suspend fun request(turns: List<Turn>, outputLimit: Int, kind: RequestKind = RequestKind.INITIAL,
+                        send: suspend (firstToken: () -> Unit) -> Reply): Reply {
         val shared = replay?.lookup(checkNotNull(model), effort, turns, outputLimit)
         val billing = budget.takeIf { shared == null }
         val quote = billing?.reserve(turns, outputLimit, tariff)
@@ -106,7 +121,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
             requests += RoundTrace(offset, elapsed() - offset, first, usage, reply?.finished == true,
                 tools = if (requests.isEmpty()) initialTools else mutableListOf(),
                 charge = charge, issue = failure?.issue, cacheSavings = savings, outputLimit = outputLimit,
-                model = model, effort = effort, upgrade = upgrade)
+                model = model, effort = effort, upgrade = upgrade, kind = kind)
             upgrade = null
         }
     }

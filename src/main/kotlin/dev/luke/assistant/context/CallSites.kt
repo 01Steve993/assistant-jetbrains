@@ -14,7 +14,13 @@ internal fun importedNames(code: String): Sequence<Pair<String, String>> = impor
 
 internal fun importedCallee(code: String): String? {
     val calls = Regex("""(?<![.\w])([a-zA-Z_]\w*)\s*\(""").findAll(code).map { it.groupValues[1] }.toSet()
-    return importedNames(code).filter { it.second in calls }.map { it.first }.distinct().singleOrNull()
+    val direct = importedNames(code).filter { it.second in calls }.map { it.first }
+    val moduleAliases = Regex("""(?m)^\s*import\s+([\w.]+)\s+as\s+(\w+)""").findAll(code)
+        .associate { it.groupValues[2] to it.groupValues[1] }
+    val qualified = Regex("""(?<![.\w])(\w+)\.(\w+)\s*\(""").findAll(code).mapNotNull { call ->
+        moduleAliases[call.groupValues[1]]?.let { "$it.${call.groupValues[2]}" }
+    }
+    return (direct + qualified).distinct().singleOrNull()
 }
 
 /** A call-site question can use stricter evidence than a literal text search. */
@@ -72,7 +78,7 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
     fun guidance(): String {
         val sites = required()
         return if (sites == null)
-            "Use find_symbol and find_references on the bare function name. Check aliases. Distinguish declarations and calls from imports, examples and non-call references."
+            "Use find_symbol and find_references on the function name. Qualify with package or module for ambiguous names. Check aliases. Distinguish declarations and calls from imports, examples and non-call references."
         else "Cross-check ${if (includeDeclarations) "declarations and " else ""}actual calls for $symbol. Cite each distinct source line once. " +
             "Exclude [import] and [non-call] rows. Expected distinct locations: ${sites.size}."
     }
@@ -81,7 +87,7 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
     fun expand(calls: List<ToolCall>, used: Set<ToolCall>, capacity: Int): List<ToolCall> {
         val result = calls.toMutableList()
         for (call in calls) {
-            if (call.name !in symbolTools || !identifier.matches(call.query)) continue
+            if (call.name !in symbolTools || !(identifier.matches(call.query) || ScopedSymbol.dotted.matches(call.query))) continue
             for (extra in pair(call.query)) {
                 if (result.size >= capacity) return result
                 if (extra !in used && extra !in result) result += extra
@@ -98,7 +104,7 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
         private val declaration = Regex("""定义|声明|\b(?:definitions?|declarations?)\b""", RegexOption.IGNORE_CASE)
         private val scoped = Regex("""(?:当前|这个|本|仅限)(?:文件|模块|目录|选区)|仅在|只在|只看|目录下|模块内|\b(?:within|only in|(?:this|current) (?:file|module|directory|selection))\b""", RegexOption.IGNORE_CASE)
         private val token = Regex("""(?<![\w.])(?:[a-zA-Z_]\w*\.)*([a-zA-Z_]\w{1,99})(?![\w.])""")
-        private val quoted = Regex("""`([a-zA-Z_]\w{0,99})(?:\(\))?`""")
+        private val quoted = Regex("""`((?:[a-zA-Z_]\w*\.)*[a-zA-Z_]\w{0,99})(?:\(\))?`""")
         private val fromFunction = Regex("""(?:从\s*`?([a-zA-Z_]\w*)`?\s*(?:函数|方法)|\bstarting from\s+`?([a-zA-Z_]\w*))""", RegexOption.IGNORE_CASE)
         private val sourceFile = Regex("""(?<![\w./-])[\w./-]+\.(?:kt|kts|java|py)(?![\w./-])""")
 
@@ -108,9 +114,10 @@ internal class CallSites private constructor(name: String?, val anchor: ToolCall
             if (!intent.containsMatchIn(prompt) || scoped.containsMatchIn(prompt)) return null
             // A single code-like spelling is a useful seed. Leave ambiguous names and prose to the model.
             val names = (quoted.findAll(prompt).map { it.groupValues[1] } +
-                token.findAll(prompt).map { it.groupValues[1] }.filter { word ->
+                token.findAll(prompt).filter { match ->
+                    val word = match.groupValues[1]
                     word.any(Char::isLowerCase) && ('_' in word || word.drop(1).any(Char::isUpperCase))
-                }).distinct().take(2).toList()
+                }.map { it.value }).filterNot(sourceFile::matches).distinct().take(2).toList()
             val start = fromFunction.findAll(prompt).singleOrNull()?.groupValues?.drop(1)?.firstOrNull { it.isNotEmpty() }
             val file = sourceFile.findAll(prompt).singleOrNull()?.value
             val anchor = when {

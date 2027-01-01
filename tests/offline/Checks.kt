@@ -120,6 +120,20 @@ private fun model() {
         verify("Updated decision" in second[1].content && second[second.lastIndex - 2].content == "change 5")
         val expanded = Messages(extended, e, false, 64000) { true }
         verify(expanded.plan("go", emptyList(), "rules").size == 2 * extended.size + 2 && !expanded.compressed)
+        val pinned = long.mapIndexed { i, item -> item.copy(prompt = when (i) {
+            12 -> "禁止修改计费规则"
+            22 -> "Keep the existing API signature"
+            17 -> "已拒绝删除旧入口"
+            else -> item.prompt
+        }) }
+        val keep = Messages(pinned, e, false, 4096) { true }
+        val memo = keep.plan("go", emptyList(), "rules") { _, _ -> "Hello" }[1].content
+        verify("禁止修改计费规则" in memo && "Keep the existing API signature" in memo && "已拒绝删除旧入口" in memo)
+        val localMemo = Messages(pinned.map { it.copy() }, e, false, 4096) { true }.plan("go", emptyList(), "rules")[1].content
+        verify("禁止修改计费规则" in localMemo && "已拒绝删除旧入口" in localMemo)
+        val revised = pinned.toMutableList().apply { this[12] = this[12].copy(prompt = "使用新接口") }
+        val refreshed = Messages(revised, e, false, 4096) { true }.plan("go", emptyList(), "rules") { _, _ -> "Updated" }
+        verify("Hello" !in refreshed[1].content)
         val cheapReplay = Tariff("USD", "manual") { _, _ -> TokenRates("0.1".toBigDecimal(), "50".toBigDecimal()) }
         val economic = Messages(long.map { it.copy() }, e, false, 4096) { true }
         val localNotes = economic.plan("go", emptyList(), "rules", tariff = cheapReplay) { _, _ ->
@@ -529,6 +543,15 @@ private fun editProtocol() {
         "$a," + b.replace("z = 3","x ="), a.replace("F1","F3"), "{", """{"id":"F1","before":1,"after":null}""")) {
         verify(runCatching { parse(bad) }.isFailure)
     }
+    for (payload in listOf(
+        """{"edits":[],"edits":[$a]}""",
+        """{"edits":[{"id":"F2","\u0069d":"F1","before":"x = 1","after":"changed"}]}""",
+        """{edits:[]}""", """{"edits":[]} {"edits":[]}""",
+        "```python\n{\"edits\":[]}\n```",
+        """{"edits":[{"id":"F1","before":"x = 1","after":"\uD800"}]}""",
+        """{"edits":[]}""" + "/* uneven */", "[".repeat(5000) + "]".repeat(5000)
+    )) verify(runCatching { Edits.parse(payload, sources) }.exceptionOrNull() is ServiceProblem)
+    verify(Edits.parse("```JSON\n{\"edits\":[$a]}\n```", sources) == parse(a))
     verify(runCatching { Edits.parse("{}", sources) }.isFailure)
     verify(runCatching { Edits.parse("unexpected response", sources) }.isFailure)
     verify(parse(a.replace("x = 100", ""))["F1"] == "\ny = 2\nz = 3\n")
@@ -555,6 +578,8 @@ private fun transcript() {
             print("---")
         ```
     """.trimIndent()
+    val plainLine = parseReply("参见 data/users.py:1").single() as ReplyBlock.Prose
+    verify(plainLine.spans.single().text == "参见 data/users.py:1")
     val blocks = parseReply(markdown)
     val text = blocks.filterIsInstance<ReplyBlock.Prose>()
     verify(text.first().heading > 0 && text.first().spans.first().code)

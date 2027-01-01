@@ -1,7 +1,5 @@
 package dev.luke.assistant
 
-import com.google.gson.JsonElement
-import com.google.gson.JsonParseException
 import com.intellij.ide.trustedProjects.TrustedProjects
 import com.intellij.openapi.Disposable
 import com.intellij.openapi.components.Service
@@ -103,10 +101,8 @@ class McpServer(private val project: Project) : Disposable {
         val bytes = requestBody.readNBytes(16385)
         if (bytes.size > 16384) return reply(413)
         val raw = try {
-            McpProtocol.json.fromJson(bytes.decodeToString(throwOnInvalidSequence = true), JsonElement::class.java)
+            strictPacket(bytes.decodeToString(throwOnInvalidSequence = true))
         } catch (_: CharacterCodingException) {
-            null
-        } catch (_: JsonParseException) {
             null
         } ?: return reply(400, McpProtocol.error(null, -32700, "Parse error"))
         val policy = project.policy().copy()

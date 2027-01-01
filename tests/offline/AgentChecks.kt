@@ -134,12 +134,40 @@ fun agentChecks(verify: (Boolean) -> Unit) {
         """{"tool":"search_code","query":"a","path":"src"}""",
         """{"tool":"terminal","query":"a"}"""
     )) verify(runCatching { fromModel(invalid) }.exceptionOrNull() is ToolArgumentProblem)
+    for ((tool, alias, q) in listOf(Triple("list_files", "directory", "src"),
+        Triple("find_symbol", "identifier", "fee"), Triple("find_references", "identifier", "order"))) {
+        val raw = """{"tool":"$tool","$alias":"$q"}"""
+        verify(fromModel(raw) == ToolCall(tool, q))
+        verify(runCatching { call(raw) }.isFailure)
+        for (bad in listOf("""{"tool":"$tool","query":"$q","$alias":"$q"}""",
+            """{"tool":"$tool","$alias":0}""", """{"tool":"$tool","$alias":null}""",
+            """{"tool":"$tool","$alias":"$q","path":"$q"}"""))
+            verify(runCatching { fromModel(bad) }.exceptionOrNull() is ToolArgumentProblem)
+    }
+    for (bad in listOf(
+        """{"tool":"find_references","directory":"wrong"}""",
+        """{"tool":"list_files","directory":"../tmp"}""",
+        """{"tool":"read_file","path":"one/../a.py"}""",
+        """{"tool":"read_file","query":"/Users/private.py"}""",
+        """{"tool":"read_file","query":"C:\\private.py"}""",
+        """{"tool":"read_file","query":"src//a.py"}""",
+        """{"tool":"read_file","query":"src/a.py","start":200000,"lines":2}""",
+        """{"tool":"search_code","identifier":"pay"}"""))
+        verify(runCatching { fromModel(bad) }.exceptionOrNull() is ToolArgumentProblem)
     val sites = checkNotNull(CallSites.from("找出 invoice_total 的声明与所有调用位置"))
     verify(sites.symbol == "invoice_total")
     verify(CallSites.from("整理 invoice_total 的异常处理") == null)
     verify(CallSites.from("只看当前文件中 invoice_total 的所有调用行") == null)
     verify(CallSites.from("List all call sites of invoice_total within this file") == null)
     verify(CallSites.from("Find all callers of `submit`")?.symbol == "submit")
+    val overloads = ScopedSymbol("Meter.amount")
+    val java = "package foo;\nclass Meter { int amount() { return amount(0); } }"
+    verify(overloads.pattern("foo/Meter.java", java, true)?.findAll(java)?.count() == 2)
+    verify(overloads.pattern("foo/Other.java", java, true) == null)
+    verify(CallSites.from("列出 `shop.pay.payToll` 的所有调用行")?.symbol == "shop.pay.payToll")
+    verify(CallSites.from("列出 `ui.FareTest.java` 中的调用位置")?.anchor == ToolCall("search_files", "ui.FareTest.java"))
+    verify(importedCallee("import data.costs as calc\ncalc.item_cost()") == "data.costs.item_cost")
+    verify(importedCallee("import data.costs as calc\ncalc.item_cost()\ncalc.item_tax()") == null)
     verify(CallSites.from("列出 getValue 和 setValue 的调用位置")?.symbol == null)
     verify(CallSites.from("从 render 函数追踪所用方法的声明和所有调用行")?.anchor == ToolCall("find_symbol", "render"))
     verify(CallSites.from("Panel.kt 所用函数的定义和所有调用行")?.anchor == ToolCall("search_files", "Panel.kt"))

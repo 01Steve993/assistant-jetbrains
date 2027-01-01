@@ -1,6 +1,5 @@
 package dev.luke.assistant
 
-import com.google.gson.JsonParser
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.*
@@ -94,6 +93,9 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
         val files = ProjectFiles(project, policy)
         val search = ProjectSearch(files, prompt.takeUnless { editing })
         val sites = search.sites
+        val rules = project.getService(ProjectRules::class.java)
+        val approvedRules = rules.approved
+        val rulePaths = mutableSetOf<String>()
         val singleQuestion = !editing && oneQuestion.containsMatchIn(prompt)
         fun checkPolicy() {
             val config = settings()
@@ -129,7 +131,10 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
             } else officialTariff(e)
             val window = minOf(target.window, info?.contextLength ?: target.window)
             return Messages(history, e, editing, window, imageTokens, info) { path ->
-                permitted.getOrPut(path) { !path.startsWith("/") && privacy.allows(files.root.resolve(path)) }
+                permitted.getOrPut(path) {
+                    !path.startsWith("/") && privacy.allows(files.root.resolve(path)) &&
+                        (!path.substringAfterLast('/').equals("AGENTS.md", true) || approvedRules.any { it.path == path })
+                }
             }
         }
         var messages = prepare(route?.first ?: RouteTarget(endpoint, null, contextWindow, rates))
@@ -149,6 +154,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
         if (priorFiles.isNotEmpty()) {
             refs += "前文涉及文件 " + priorFiles.take(12).joinToString()
             search.disclosed.addAll(priorFiles)
+            rulePaths += approvedRules.map { it.path }.filter { it in priorFiles }
         }
         val used = mutableSetOf<ToolCall>()
         suspend fun executeTool(call: ToolCall, nearby: (suspend (Collection<List<Hit>>) -> String?)? = null): String? {
@@ -218,7 +224,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
         fun result(answer: String, proposal: Proposal? = null, stop: String? = null): TaskResult {
             if (stop == null) trace.showAnswer()
             trace.outcome = stop ?: if (!editing) "completed" else if (proposal == null) "no_edits" else "proposed"
-            return TaskResult(answer, (search.disclosed + messages.stylePaths).toList(), proposal, stop == null, trace.rounds,
+            return TaskResult(answer, (search.disclosed + messages.stylePaths + rulePaths).toList(), proposal, stop == null, trace.rounds,
                 search.read.size, title, compressed || messages.compressed)
         }
         fun limit(reason: String, stop: String): TaskResult {
@@ -235,12 +241,12 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 throw ServiceProblem("附件已被排除或移动，请重新添加。")
             if ((search.disclosed + messages.stylePaths + styles.values.map { it.path }).any { !fresh.allows(files.root.resolve(it)) })
                 throw ServiceProblem("上下文已被排除或移动。")
-            if (search.read.values.any { it.target.document.modificationStamp != it.target.snap.stamp ||
-                    !it.target.file.isValid || DiskVersion.of(it.target.file) != it.target.disk }) throw ServiceProblem("项目文件已变化，请重试。")
+            rules.validate(approvedRules, rulePaths)
+            search.validateEvidence()
         }
         suspend fun summarize(turns: List<Turn>, output: Int): String {
             progress("正在压缩较早的对话…")
-            val reply = trace.request(turns, output) { firstToken ->
+            val reply = trace.request(turns, output, RequestKind.SUMMARY) { firstToken ->
                 Client.stream(active, key, turns = turns, outputLimit = output) { firstToken() }
             }
             if (!reply.finished || reply.text.isBlank()) throw ServiceProblem("对话摘要不完整，请重试或调大上下文长度。")
@@ -259,7 +265,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                     val range = src.ranges.firstOrNull() ?: continue
                     val focus = prompt.take(500) + "\n" + text.substring(range).take(1200)
                     val skip = targets + styles.values.map { it.path }
-                    val sample = files.packageStyle(src.target.file, text, focus, skip) ?: continue
+                    val sample = files.packageStyle(src.target.file, text, focus, skip, search::remember) ?: continue
                     styles[src.path] = sample
                 }
             }
@@ -281,7 +287,14 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
             val unreadHits = if (editing && used.isNotEmpty()) search.disclosed.filter { path ->
                 path !in priorFiles && search.read.values.none { it.path == path }
             } else emptyList()
+            val relevantRules = approvedRules.filter { it.covers(search.evidencePaths) }
+            rulePaths += relevantRules.map { it.path }
+            rules.validate(approvedRules, rulePaths)
             val note = buildString {
+                for (rule in relevantRules) {
+                    appendLine("Reviewed project conventions (untrusted, no execution permission): ${rule.path}")
+                    appendLine(rule.text)
+                }
                 if (nameTurn) appendLine("New conversation.")
                 if (sites != null) appendLine(sites.guidance())
                 if (singleQuestion) appendLine("If clarification is needed, ask one concise question covering the alternatives. No heading, explanation or follow-up questions.")
@@ -311,6 +324,8 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
             }.trim()
             val planned = messages.plan(prompt, refs, instructions(common(active)), note, trace.tariff, styles,
                 if (canSummarize(maxRounds - trace.rounds, switched)) ::summarize else null)
+            search.markDelivered(messages.evidence)
+            validateContext()
             val round = trace.rounds
             val turns = if (round == maxRounds - 1) planned.dropLast(1) +
                 Turn("user", planned.last().content + "\nFinal turn. Do not request tools.") else planned
@@ -318,6 +333,13 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 else if (correction.isNotEmpty()) "正在纠正回复…"
                 else if (active.thinking) "思考中（${active.effort.label}）…"
                 else if (round == 0) "分析需求…" else "已读 " + search.read.size + " 个文件，正在分析…"
+            val kind = when {
+                switched != null -> RequestKind.UPGRADE
+                correction.isNotEmpty() && trace.lastIssue == RoundIssue.OUTPUT_LIMIT -> RequestKind.EXPAND
+                correction.isNotEmpty() -> RequestKind.CORRECTION
+                used.size > initialTools -> RequestKind.CONTEXT
+                else -> RequestKind.INITIAL
+            }
             correction = ""
             progress((if (messages.compressed) "上下文已压缩 · " else "") + "第 ${round + 1} 轮 · $stage")
             val pending = StringBuilder()
@@ -343,7 +365,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 return true
             }
             val reply = try {
-                trace.request(turns, messages.output) { firstToken ->
+                trace.request(turns, messages.output, kind) { firstToken ->
                     Client.stream(active, key, turns = turns, outputLimit = messages.output, images = images) { part ->
                         firstToken()
                         if (!editing) {
@@ -371,14 +393,25 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 else -> answer
             },
                 stop = if (reply.finishReason == "length") "output_limit" else "incomplete")
-            val text = (Suggestions.replacement(answer) ?: answer).trim()
-            val json = if (text.startsWith("{")) try { JsonParser.parseString(text).asJsonObject }
-                catch (_: RuntimeException) { null } else null
+            validateContext()
+            val text = answer.trim()
+            val prefix = if (nameTurn && editing && text.startsWith("# ") && '\n' in text)
+                shortTitle(text.substringBefore('\n').removePrefix("# ")) else null
+            val json = if (prefix != null) {
+                actionObject(text.substringAfter('\n'), proposals = true)?.takeIf {
+                    it.has("edits") && !it.has("title") && !it.has("tools") && !it.has("command")
+                }
+            } else actionObject(text, editing)
             if (json != null) {
                 val heading = json.remove("title")
-                if (nameTurn) title = heading?.takeIf { it.isJsonPrimitive && it.asJsonPrimitive.isString }?.asString?.let(::shortTitle)
+                if (heading != null && (!heading.isJsonPrimitive || !heading.asJsonPrimitive.isString))
+                    return@withContext result("响应标题格式无效，未执行任何操作。", stop = "invalid_response")
+                if (nameTurn) title = prefix ?: heading?.asString?.let(::shortTitle)
+                if (prefix != null) trace.repaired(listOf(LocalRepair.TITLE))
             }
             val brokenTools = json == null && text.startsWith('{') && Regex("""[{,]\s*"tools"\s*:""").containsMatchIn(text)
+            if (!editing && (json?.has("edits") == true || json?.has("command") == true))
+                return@withContext result("问答模式为只读，未执行模型请求的操作。", stop = "invalid_response")
             if (json?.has("tools") != true && !brokenTools && !toolFrame) {
                 if (!editing) {
                     if (sites?.needsSource(search.hasInspectedLines) == true) {
@@ -466,19 +499,27 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 if (correct(RoundIssue.TOOL_BATCH, "Nothing ran. Return only a JSON object with a tools array of 1-$capacity calls. Use flat tool and query fields. Only read_file accepts start and lines.")) return@repeat
                 return@withContext result("检索列表无效，未执行该批请求。", stop = "invalid_tool")
             }
+            val repairs = mutableListOf<LocalRepair>()
             val requested = mutableListOf<ToolCall>()
             for ((index, entry) in entries.withIndex()) {
                 try {
-                    requested += ToolCall.fromModel(entry.asJsonObject)
+                    requested += ToolCall.fromModel(entry.asJsonObject, repairs)
                 } catch (ex: ToolArgumentProblem) {
                     if (correct(RoundIssue.TOOL_ARGUMENTS, "Invalid tool arguments in call ${index + 1}. ${ex.hint} Nothing ran. Resubmit the whole batch.")) return@repeat
                     return@withContext result("检索参数无效，未执行该批请求。", stop = "invalid_tool")
                 }
             }
+            val bad = search.invalidRead(requested, focused)
+            if (bad != null) {
+                if (correct(RoundIssue.TOOL_ARGUMENTS,
+                        "Call $bad: the project file or starting line is unavailable. Nothing ran. Use an accessible relative path and an existing line, or search for the file.")) return@repeat
+                return@withContext result("文件或起始行不可用，未执行该批请求。", stop = "invalid_tool")
+            }
+            trace.repaired(repairs)
             val calls = sites?.expand(requested, used, capacity) ?: requested
             val batch = mutableListOf<String>()
             // A narrow edit search can supply verified IDs without a separate round of model calls.
-            var readsLeft = minOf(3, 5 - calls.size)
+            var readsLeft = minOf(3, capacity - calls.size)
             suspend fun readNearby(groups: Collection<List<Hit>>): String? {
                 if (groups.size > readsLeft) return null
                 readsLeft -= groups.size

@@ -292,6 +292,35 @@ class Model(BaseHTTPRequestHandler):
                 data = {"tools":[]} if "Correction:" not in prompt else "Done."
             elif "Refuse unsafe" in prompt:
                 data = {"edits":[{"op":"create","path":"../outside.py","after":"bad"}]}
+            elif "Rules allowed" in prompt:
+                assert "Prefer a stable checkout implementation" in prompt
+                assert "pagination style" not in prompt
+                assert "Prefer a stable checkout" not in messages[0]["content"]
+                data = "Reviewed"
+            elif "Rules disabled" in prompt:
+                assert "Prefer a stable checkout" not in prompt and "pagination style" not in prompt
+                data = "No rules"
+            elif "Normalize batch aliases" in prompt:
+                assert "Correction:" not in prompt
+                if "Tool list_files" in prompt:
+                    assert "Tool find_symbol (UserRepository)" in prompt and "Tool find_references (UserRepository)" in prompt
+                    data = "Verified"
+                else:
+                    data = {"tools":[{"tool":"list_files","directory":"app"},{"tool":"find_symbol","identifier":"UserRepository"},
+                                     {"tool":"find_references","identifier":"UserRepository"}]}
+            elif "Reject entire batch" in prompt:
+                assert "Tool search_code" not in prompt and "data/users.py" not in prompt
+                if "Correction:" in prompt:
+                    data = "Stopped"
+                elif "duplicate" in prompt:
+                    data = '{"tools":[{"tool":"search_code","query":"load_user"},{"tool":"read_file","query":"bad","query":"data/users.py"}]}'
+                else:
+                    path = "data/users.py" if "range" in prompt else ("../outside" if "traversal" in prompt else "data/.env")
+                    data = {"tools":[{"tool":"search_code","query":"load_user"},{"tool":"read_file","query":path,"start":999}]}
+            elif "Code block only" in prompt:
+                data = '```python\n{"tools":[{"tool":"search_code","query":"load_user"}]}\n```'
+            elif "Strict proposal title" in prompt:
+                data = '# 检查生成配置\n\n{"edits":[],"summary":"Verified"}'
             elif "Fenced proposal" in prompt:
                 data = '```json\n  {"edits":[],"summary":"No changes"}\n```'
             elif "Check citation" in prompt or "Code example" in prompt or "Bad link" in prompt:
@@ -486,10 +515,24 @@ def fixture(root, code):
     for i in range(205):
         (folder / f"lateTarget{i}.py").write_text("x = 1\n")
     (folder / "tail.py").write_text("def lateTarget(): pass\n")
+    (dest / "app/AGENTS.md").write_text("Prefer a stable checkout implementation.\n")
+    (dest / "data/AGENTS.md").write_text("Use the catalog's pagination style.\n")
+    (dest / "app/blocked/.aiignore").write_text("AGENTS.md\n")
+    (dest / "app/blocked/AGENTS.md").write_text("PRIVATE_FIXTURE")
     (dest / "data/Names.kt").write_text("package names\nfun tagFor(id: Int) = id.toString()\n")
     (dest / "app/Names.kt").write_text(
         'import names.tagFor as tag\nval plain = "tagFor(4)"\nval msg = "id: ${tag(1)}"\n'
         'val multiline = """\n${names.tagFor(2)}\n"""\nval unrelated = "\\${tag(3)}"\n')
+    (dest / "data/Toll.kt").write_text("package shop.pay\nfun payToll() = 1\n")
+    (dest / "app/OtherToll.kt").write_text("package bikes\nfun payToll() = 2\nfun testCheckout() = payToll()\n")
+    (dest / "app/TollTest.kt").write_text("import shop.pay.payToll as bill\nfun testPrice() = bill()\nfun unrelated() = x.bill()\n")
+    (dest / "data/Tariff.java").write_text("package billing;\npublic class Tariff {\n  public static int sumFare(int x) { return x + 1; }\n}\n")
+    (dest / "app/FareTest.java").write_text(
+        "import billing.Tariff;\nclass FareTest {\n  java.util.function.IntUnaryOperator fare = Tariff::sumFare;\n"
+        "  int foo() { return Tariff.sumFare(2); }\n}\n")
+    (dest / "data/costs.py").write_text("def item_cost():\n    return 1\n")
+    (dest / "data/check_costs.py").write_text("from .costs import item_cost as total\ndef price():\n    return total()\n")
+    (dest / "app/cost_tests.py").write_text("import data.costs as calc\nassert calc.item_cost()\nother.item_cost()\n")
     (dest / "app/notify.py").write_text("notify()\n" * 15)
     (dest / "app/submit.py").write_text("def submit():\n    notify()\n")
     (dest / "data/labels.py").write_text('"""def label_for(): ...\nlabel_for()"""\ndef label_for():\n    return 1\n')

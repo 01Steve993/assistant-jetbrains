@@ -61,7 +61,17 @@ fun parseReply(body: String, streaming: Boolean = false,
             else inline(child, style)
         }
         if (node.type == GFMToken.CELL && spans.lastOrNull()?.text?.isBlank() == true) spans.removeLast()
-        return spans
+        // Markdown tokenizes the colon and hash of plain file references separately.
+        if (spans.size < 2 || spans.none { ':' in it.text || '#' in it.text || it.link != null }) return spans
+        return buildList {
+            var i = 0
+            while (i < spans.size) {
+                val start = i
+                val style = spans[i++]
+                while (!style.code && i < spans.size && spans[i].copy(text = style.text) == style) i++
+                add(if (i == start + 1) style else style.copy(text = spans.subList(start, i).joinToString("") { it.text }))
+            }
+        }
     }
 
     fun prose(node: ASTNode, heading: Int, quote: Boolean, marker: String, depth: Int) {

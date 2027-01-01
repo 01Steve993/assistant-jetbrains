@@ -22,7 +22,8 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
     val root = Path.of(project.basePath ?: throw ServiceProblem("请先打开本地项目。"))
     private val privacy = Privacy(root, policy.exclusions)
     fun relative(file: VirtualFile) = root.relativize(file.toNioPath()).toString().replace('\\', '/')
-    suspend fun allowed(file: VirtualFile) = inProject(file) && !file.fileType.isBinary
+    suspend fun allowed(file: VirtualFile) = !file.name.equals("AGENTS.md", ignoreCase = true) &&
+        inProject(file) && !file.fileType.isBinary
 
     internal suspend fun inProject(file: VirtualFile) = policy.enabled && file.isValid && file.isInLocalFileSystem &&
         !file.isDirectory && privacy.allows(file.toNioPath()) &&
@@ -50,11 +51,13 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
     }
 
     suspend fun packageStyle(current: VirtualFile, source: CharSequence, focus: String,
-                             skip: Set<String> = emptySet()): StyleExample? {
+                             skip: Set<String> = emptySet(),
+                             record: (suspend (VirtualFile, String) -> Unit)? = null): StyleExample? {
         val ext = current.extension ?: return null
         if (!policy.smart || ext !in setOf("py", "java", "kt", "kts") || !allowed(current)) return null
         val style = PackageStyle(current.nameWithoutExtension, ext, source, focus)
         var best: StyleExample? = null
+        var selected: Pair<VirtualFile, String>? = null
         var score = -1
         fun candidate(file: VirtualFile) = file != current && !file.isDirectory && file.extension == ext &&
             file.isInLocalFileSystem && file.length <= 192000 && relative(file) !in skip
@@ -70,6 +73,7 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
                 val (rank, code) = style.example(file.nameWithoutExtension, body) ?: continue
                 if (rank > score) {
                     best = StyleExample(path, code)
+                    if (record != null) selected = file to body
                     score = rank
                 }
             }
@@ -98,6 +102,7 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
             } catch (_: IndexNotReadyException) { emptyList() }
             consider(others)
         }
+        selected?.let { (file, body) -> record?.invoke(file, body) }
         return best
     }
 
