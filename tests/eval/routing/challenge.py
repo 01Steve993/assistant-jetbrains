@@ -263,4 +263,3 @@ migrate("java", 19, "stride-mix", "rawStride", "strideAt", "textStride", "iconSt
         "(x << 1) ^ y", "(y << 1) ^ x", "(5, x)",
         "Swap the two parameters of rawStride. Keep the class but expose only strideAt(x, y), returning (y << 1) ^ x. Adapt textStride and iconStride.",
         [("4",13),("2",1)], [("7,3",1),("0,1",2)])
-
