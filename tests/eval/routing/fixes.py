@@ -25,7 +25,8 @@ repair("py", 3, "spans", "covered_seconds", "(intervals)", "return sum(b-a for a
        "return sum(max(0, b-a) for a, b in intervals)",
        "将无序的半开时间区间合并后计算并集长度，忽略倒置和空区间，支持负时间。保留输入顺序。",
        [("[(8, 10), (1, 9), (2, 4), (10, 12)]", 11), ("[(-8,-6),(-7,-1),(1,0)]", 7),
-        ("[]", 0), ("[(0,0),(1,3),(5,6)]", 3)])
+        ("[]", 0), ("[(0,0),(1,3),(5,6)]", 3)],
+       effects="spans = [(8, 11), (2, 9), (5, 6)]\neq(@call(spans), 9)\neq(spans, [(8, 11), (2, 9), (5, 6)])")
 repair("py", 4, "headers", "header_value", "(rows, key)", "return dict(rows).get(key)",
        "for name, value in reversed(rows):\n    if name.casefold() == key.casefold():\n        return value\nreturn None",
        "return next((v for k, v in rows if k.casefold() == key.casefold()), None)",
@@ -75,15 +76,20 @@ repair("kt", 4, "merge-feed", "mergeIds", "(old: List<Int>, fresh: List<Int>, li
        "优先新列表再接旧列表，按首次出现去重后截到 limit，非正上限返回空列表。",
        [("listOf(2,1), listOf(3,3,2), 3", [3, 2, 1]), ("listOf(1), emptyList(), -2", []),
         ("listOf(3,4), listOf(4,1), 2", [4, 1])])
-repair("kt", 5, "defaults", "activeRoute", "(name: String?, fallback: String): String",
-       "= name ?: fallback", "= name?.trim()?.ifEmpty { fallback } ?: fallback",
-       "= name?.trim() ?: fallback", "用户输入先去除两端空白，null 或全空白用原始默认值。",
-       [('null," D "', " D "), ('"  ","default"', "default"), ('" x ","D"', "x")])
-repair("kt", 6, "week-index", "rotateSlot", "(slot: Int, delta: Int): Int",
-       "= (slot + delta) % 7", "= Math.floorMod(slot.toLong() + delta, 7L).toInt()",
-       "= Math.floorMod(slot + delta, 7)",
-       "七个位置从 0 编号，允许负偏移和超大 Int，按数学和对 7 取非负余数。",
-       [("0,-1", 6), ("6,2", 1), ("Int.MAX_VALUE,1", 2), ("Int.MIN_VALUE,-1", 4)])
+repair("kt", 5, "pickup-code", "validPickupCode", "(code: String): Boolean",
+       "= code.length == 6", "= code.length == 6 && code.all { it in '0'..'9' }",
+       "= code.length == 6 && code.all(Char::isDigit)",
+       "取件码只能包含六位 ASCII 数字，允许前导零，不能忽略空白。",
+       [('"001204"', True), ('"１２３４５６"', False), ('" 12345"', False), ('"201L48"', False),
+        ('"1234567"', False), ('""', False)])
+repair("kt", 6, "depth", "maxNesting", "(formula: String): Int",
+       "= formula.count { it == '(' }",
+       "{\n    var depth = 0\n    var peak = 0\n    for (c in formula) {\n        when (c) {\n"
+       "            '(' -> peak = maxOf(peak, ++depth)\n            ')' -> if (--depth < 0) return -1\n"
+       "        }\n    }\n    return if (depth == 0) peak else -1\n}",
+       "= if (formula.count { it == '(' } == formula.count { it == ')' }) formula.count { it == '(' } else -1",
+       "只看公式里的圆括号，返回最大嵌套层数。括号顺序错误或不成对返回 -1，无括号返回 0。",
+       [('"a*(b+c)+(d)"', 1), ('"((x)+(y*(z)))"', 3), ('")("', -1), ('"(()"', -1), ('"plain"', 0), ('""', 0)])
 repair("kt", 7, "round-minutes", "elapsedMinutes", "(start: Int, end: Int): Int",
        "= (end - start) / 60", "= ((end.toLong() - start).coerceAtLeast(0) + 59).div(60).toInt()",
        "= ((end - start).coerceAtLeast(0) + 59) / 60",

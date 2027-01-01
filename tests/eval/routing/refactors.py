@@ -2,7 +2,8 @@
 from routing.bank import Case, assertions, modify, sources
 
 
-def migrate(lang, slot, family, api, entry, operation, probes, *, old="", args="x", call="x", extra=(), goal=""):
+def migrate(lang, slot, family, api, entry, operation, probes, *, old="", args="x", call="x", extra=(), goal="",
+            java_return="int"):
     case = Case(lang, "refactor", slot, family, api if slot == 2 else old or entry)
     pkg = case.pkg
     data, app = "data." + pkg, "app." + pkg
@@ -19,7 +20,8 @@ def migrate(lang, slot, family, api, entry, operation, probes, *, old="", args="
             code = f"def {name}({parameters}):\n    return {expr}"
             return code if use is None else "from " + use.rsplit(".", 1)[0] + " import " + use.split(".")[-1] + "\n\n\n" + code
         if java:
-            code = (f"public final class {stem} {{\n    public static int {name}({parameters}) {{\n"
+            result = java_return if name == api else "int"
+            code = (f"public final class {stem} {{\n    public static {result} {name}({parameters}) {{\n"
                     f"        return {expr};\n    }}\n}}")
             return code if use is None else f"import static {use};\n\n" + code
         code = f"fun {name}({parameters}): Int = {expr}"
@@ -91,8 +93,19 @@ def migrate(lang, slot, family, api, entry, operation, probes, *, old="", args="
         edits.append(replace(path, data, method(stem, api, signature_x, operation)))
         prompt = f"{goal} 将 {old} 替换成 {api}，更新两个调用方。保留原类名和文件名，删除旧接口。"
         after = call
-    if actual:
+    if java_return == "long":
+        tests.extend(f"eq({actual}({arg}), {value}L);" for arg, value in extra)
+    elif actual:
         tests.append(assertions(lang, actual, extra or probes))
+    if slot in (4, 5, 7):
+        # Inspect the compiled API, not comments or old names in the file path.
+        if py:
+            tests.append(f'eq(hasattr({data}.{stem}, "{old}"), False)')
+        elif java:
+            tests.append(f'eq(java.util.Arrays.stream({data}.{stem}.class.getDeclaredMethods())'
+                         f'.anyMatch(m -> m.getName().equals("{old}")), false);')
+        else:
+            tests.append(f'eq(Class.forName("{data}.{stem}Kt").declaredMethods.any {{ it.name == "{old}" }}, false)')
 
     def consumer(name, before_expr, after_expr, expected):
         cls = owner(name)
@@ -161,6 +174,8 @@ migrate("py", 7, "api-meters", "distance_m", "distance_text", ("x * 3", "x * 300
 migrate("kt", 7, "api-index", "zeroIndex", "shownNumber", ("x + 1", "x"), [("5", 6), ("0", 1)],
         old="oneIndex", call="zeroIndex(x) + 1", extra=[("7", 7), ("0", 0)],
         goal="数据层改用零基下标，直接返回传入值。应用继续用一基编号。")
-migrate("java", 7, "api-cents", "priceCents", "priceLabel", ("x * 7", "x * 700"), [("4", 28), ("0", 0)],
-        old="priceDollars", call="priceCents(x) / 100", extra=[("5", 3500), ("0", 0)],
-        goal="单价七元，数据接口由元切换成分，应用端仍显示元。")
+migrate("java", 7, "api-cents", "priceCents", "priceLabel", ("x * 7", "x * 700L"),
+        [("4", 28), ("0", 0), ("4_000_000", 28_000_000), ("-4_000_000", -28_000_000)],
+        old="priceDollars", call="(int) (priceCents(x) / 100L)", java_return="long",
+        extra=[("5", 3500), ("0", 0), ("4_000_000", 2_800_000_000), ("Integer.MAX_VALUE", 1_503_238_552_900)],
+        goal="单价七元，数据接口由元切换成分，用 long 返回精确分值。应用端仍按原 int 语义显示元。")

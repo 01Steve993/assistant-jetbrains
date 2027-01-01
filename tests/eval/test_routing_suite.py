@@ -3,6 +3,7 @@ from collections import Counter
 from itertools import product
 import os
 from pathlib import Path
+import re
 import sys
 from tempfile import NamedTemporaryFile
 import unittest
@@ -30,6 +31,18 @@ class RoutingBank(unittest.TestCase):
         self.assertEqual(Counter(t["risk"] for t in pilot), dict(low=8, medium=8, high=8))
         self.assertEqual({(t["language"], t["group"]) for t in pilot}, cells)
         self.assertEqual(Counter(p for t in tasks for p in t["sources"]), dict.fromkeys(suite.sources, 1))
+
+    def test_kotlin_repair_pipelines_do_not_cross_splits(self):
+        # A renamed symbol, repeated numeric casts or a different null guard can hide the same repair.
+        pipelines = {"dev": {}, "holdout": {}}
+        for t in suite.cases.values():
+            if t["language"] != "kotlin" or t["group"] not in ("fix", "style", "recovery") or not t["edits"]:
+                continue
+            methods = re.findall(r"\.(\w+)\s*[(\{]", t["edits"][0]["after"])
+            calls = tuple(dict.fromkeys("ifBlank" if m == "ifEmpty" else m for m in methods if m != "orEmpty"))
+            if len(calls) >= 2:
+                pipelines[t["split"]][calls] = t["id"]
+        self.assertEqual(pipelines["dev"].keys() & pipelines["holdout"].keys(), set())
 
     def test_sources_and_marked_locations(self):
         for key, t in suite.cases.items():
@@ -92,6 +105,34 @@ class RoutingBank(unittest.TestCase):
 class RoutingBehavior(unittest.TestCase):
     def test_all_positive_and_negative_controls(self):
         checks.preflight(list(suite.cases.values()))
+
+    def test_interval_union_must_not_sort_input_in_place(self):
+        key = "py-spans"
+        path, = suite.cases[key]["sources"]
+        files = checks._apply(suite.cases[key]["edits"])
+        files[path] = files[path].replace("(intervals):", "(intervals):\n    intervals.sort()", 1)
+        self.assertEqual(checks.grade(key, files, "")[0], "test_failure")
+
+    def test_currency_migration_catches_intermediate_overflow(self):
+        key = "java-api-cents"
+        files = checks._apply(suite.cases[key]["edits"])
+        price = next(p for p in files if p.startswith("data/"))
+        files[price] = files[price].replace("x * 700L", "x * 700")
+        self.assertEqual(checks.grade(key, files, "")[0], "test_failure")
+
+    def test_migration_rejects_an_old_api_left_alongside_the_new_one(self):
+        for key in ("py-config-step", "kt-config-quota", "java-config-order"):
+            with self.subTest(key=key):
+                files = checks._apply(suite.cases[key]["edits"])
+                path = next(p for p in files if p.startswith("data/"))
+                original = suite.sources[path]
+                if key.startswith("java"):
+                    files[path] = files[path].rstrip()[:-1] + original.split("{", 1)[1]
+                elif key.startswith("kt"):
+                    files[path] += original.split("\n\n", 1)[1]
+                else:
+                    files[path] += "\n" + original
+                self.assertEqual(checks.grade(key, files, "")[0], "test_failure")
 
     def test_alternative_solutions_are_sandboxed(self):
         key = "py-chunks"
