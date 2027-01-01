@@ -230,6 +230,34 @@ def select_models(args, models):
     args.models = list(dict.fromkeys(models[int(i)-1]["id"] for i in selected))
 
 
+def frozen_catalog(proof, args, protocol, plugin_sha):
+    lock = proof["freeze"]
+    profiles = proof["profiles"]
+    effort = args.effort or ("none" if args.live == "deepseek" else "default")
+    backend = "compatible" if args.live == "openai" else args.live
+    dev = [t for t in args.bank.cases.values() if t["split"] == "dev"]
+    suite = protocol.copy()
+    for name in sorted({p for task in dev for p in task["sources"]}):
+        suite.update(args.bank.sources[name].encode("utf-8"))
+    if (type(proof["version"]) is not int or proof["version"] != 1 or proof["split"] != "dev"
+            or proof["suite"] != suite.hexdigest() or lock["protocol"] != protocol.hexdigest()
+            or lock["backend"] != args.live or not isinstance(lock["base"], str) or not lock["base"].strip()
+            or lock["pluginSha256"] != plugin_sha or lock["maxRounds"] != args.max_rounds or args.max_rounds != 6
+            or lock["effort"] != effort or len(set(args.models)) < 2
+            or [m["id"] for m in lock["catalog"]] != args.models):
+        raise ValueError("冻结配置不一致")
+    required = {(model, t["group"]) for model in args.models for t in dev}
+    if (len(profiles) != len(required) or {(p["model"], p["kind"]) for p in profiles} != required
+            or len({p["trials"] for p in profiles}) != 1):
+        raise ValueError("校准分组不完整或重复次数不一致")
+    for p in profiles:
+        if (p["backend"] != backend or p["base"] != lock["base"] or p["effort"] != effort
+                or type(p["count"]) is not int or p["count"] != 12
+                or type(p["trials"]) is not int or p["trials"] not in (1, 3)):
+            raise ValueError("校准样本与冻结配置不一致")
+    return lock
+
+
 def run(args, root, stack):
     env = os.environ.copy()
     key = env.pop("CODETWILL_EVAL_KEY", "").strip()
@@ -328,13 +356,9 @@ def run(args, root, stack):
         protocol = suite.hexdigest()
         if args.evidence:
             frozen_bytes = args.evidence.read_bytes()
-            proof = json.loads(frozen_bytes)
-            lock = proof.get("freeze", {})
-            if (proof.get("split") != "dev" or not proof.get("profiles") or
-                    lock.get("backend") != args.live or lock.get("protocol") != protocol or
-                    lock.get("pluginSha256") != hashlib.sha256(lib.read_bytes()).hexdigest() or
-                    lock.get("maxRounds") != args.max_rounds or lock.get("effort") != (args.effort or "default") or
-                    [m["id"] for m in lock.get("catalog", [])] != args.models):
+            try:
+                lock = frozen_catalog(json.loads(frozen_bytes), args, suite, hashlib.sha256(lib.read_bytes()).hexdigest())
+            except (KeyError, TypeError, ValueError):
                 sys.exit("冻结的开发卷、插件、策略或候选与本批不符，未发起推理。")
             (root / "evidence.json").write_bytes(frozen_bytes)
             (root / "frozen-catalog.json").write_text(json.dumps({"base": lock["base"], "catalog": lock["catalog"]}))

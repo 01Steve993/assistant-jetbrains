@@ -1,17 +1,48 @@
 """Reject comparisons that could turn an incomplete, leaked or simulated run into a claim."""
 import sys
 import unittest
+from copy import deepcopy
 from decimal import Decimal
+from hashlib import sha256
 from pathlib import Path
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
+import eval as runner
 import routing_report as rr
+import routing_suite
 
 
 def sample(i, trial, ok, risk="high", cost="0.1"):
     metrics = dict(rounds=1, cost=Decimal(cost), durationMs=500, firstTokenMs=10, firstVisibleMs=100,
                    traces=[dict(model="test", effort="DEFAULT", tools=[], usage=dict(input=32, output=16))])
     return dict(id=str(i), group="fix", trial=trial, passed=ok, risk=risk, family=str(i), metrics=metrics)
+
+
+def batch(split="dev", repeat=1, models=("model-a", "model-b")):
+    """Synthetic records for exercising the live-report gates, never sent to a provider."""
+    tasks = [t for t in routing_suite.cases.values() if t["split"] == split]
+    groups = [(name, "fixed") for name in models]
+    if split == "holdout":
+        groups.extend(("auto-" + s, s) for s in ("legacy", "risk", "adaptive"))
+    runs = []
+    for name, strategy in groups:
+        cases = []
+        for t in tasks:
+            for trial in range(1, repeat + 1):
+                c = sample(t["id"], trial, True, cost="0.08" if strategy == "adaptive" else "0.1")
+                c.update(group=t["group"], family=t["family"], language=t["language"], risk=t["risk"])
+                m = c["metrics"]
+                m["outcome"] = "proposed" if t["mode"] == "edit" else "completed"
+                model = name if strategy == "fixed" else models[0]
+                m["traces"][0].update(model=model, charge=dict(currency="USD", amount=m["cost"], source="reported"))
+                cases.append(c)
+        runs.append(dict(model=name, strategy=strategy, effort="default", cases=cases))
+    return dict(runs=runs, mode="live", split=split, planned=[t["id"] for t in tasks], repeat=repeat, maxRounds=6,
+                backend="openrouter", base="https://openrouter.ai/api/v1",
+                evidenceVersion="bundled" if split == "dev" else "frozen",
+                suiteVersion="suite", protocol="suite-code", pluginSha256="plugin", pricingVersion="price",
+                currency="USD", catalog=[dict(id=name) for name in models])
 
 
 class RoutingReport(unittest.TestCase):
@@ -58,23 +89,8 @@ class RoutingReport(unittest.TestCase):
             rr.validate_route(run, m, {"test", "other"})
 
     def test_complete_dev_contract(self):
-        import routing_suite
-        dev = [c for c in routing_suite.cases.values() if c["split"] == "dev"]
-        runs = []
-        for name in ("model-a", "model-b"):
-            cases = []
-            for t in dev:
-                c = sample(t["id"], 1, True)
-                c.update(group=t["group"], family=t["family"], language=t["language"], risk=t["risk"])
-                m = c["metrics"]
-                m["outcome"] = "proposed" if t["mode"] == "edit" else "completed"
-                m["traces"][0].update(model=name, charge=dict(currency="USD", amount=m["cost"], source="reported"))
-                cases.append(c)
-            runs.append(dict(model=name, strategy="fixed", effort="default", cases=cases))
-        data = dict(runs=runs, mode="live", split="dev", planned=[t["id"] for t in dev], repeat=1, maxRounds=6,
-                    backend="openrouter", base="https://openrouter.ai/api/v1", evidenceVersion="bundled",
-                    suiteVersion="suite", protocol="suite-code", pluginSha256="plugin", pricingVersion="price",
-                    currency="USD", catalog=[dict(id=r["model"]) for r in runs])
+        data = batch()
+        runs = data["runs"]
         self.assertIn("未满足", rr.render(data))
         profiles = rr.evidence(data)["profiles"]
         self.assertEqual(len(profiles), 12)
@@ -88,3 +104,101 @@ class RoutingReport(unittest.TestCase):
         del runs[0]["cases"][0]["metrics"]["cost"]
         with self.assertRaises(ValueError):
             rr.evidence(data)
+
+    def test_billed_interruptions_block_calibration_and_comparison(self):
+        for outcome, issue in (("request_error", "STREAM_ERROR"), ("request_error", "STREAM_INCOMPLETE"),
+                               ("request_error", None), ("cancelled", None), ("error", None), ("incomplete", None)):
+            with self.subTest(outcome=outcome, issue=issue):
+                dev, holdout = batch(), batch("holdout", 3)
+                for data in (dev, holdout):
+                    c = data["runs"][0]["cases"][0]
+                    c.update(passed=False, reason="service_problem")
+                    c["metrics"]["outcome"] = outcome
+                    if issue:
+                        c["metrics"]["traces"][0]["issue"] = issue
+                text = rr.render(holdout)
+                self.assertIn("未满足", text)
+                self.assertNotIn("达到数值门槛", text)
+                self.assertNotIn("费用差", text)
+                self.assertIn("reported 21.600000", text)
+                with self.assertRaises(ValueError):
+                    rr.evidence(dev)
+
+    def test_billed_empty_response_counts_as_model_failure(self):
+        for data in (batch(), batch("holdout", 3)):
+            c = data["runs"][0]["cases"][0]
+            c.update(passed=False, reason="service_problem")
+            c["metrics"]["outcome"] = "request_error"
+            c["metrics"]["traces"][0]["issue"] = "EMPTY_RESPONSE"
+            if data["split"] == "dev":
+                p = rr.evidence(data)["profiles"][0]
+                self.assertEqual((p["successes"], p["issues"]["EMPTY_RESPONSE"]), (11, 1))
+            else:
+                self.assertIn("达到数值门槛", rr.render(data))
+
+    def test_holdout_requires_official_ids_labels_and_multiple_candidates(self):
+        self.assertIn("达到数值门槛", rr.render(batch("holdout", 3)))
+        self.assertIn("未满足", rr.render(batch("holdout", 3, ("model-a",))))
+        for field in ("id", "group", "language", "family", "risk"):
+            with self.subTest(field=field):
+                data = batch("holdout", 3)
+                if field == "id":
+                    data["planned"][0] = "other"
+                for run in data["runs"]:
+                    rows = run["cases"]
+                    other = next(i for i, c in enumerate(rows) if c[field] != rows[0][field])
+                    for c, d in zip(rows[:3], rows[other:other + 3]):
+                        if field == "id":
+                            c[field] = "other"
+                        else:
+                            c[field], d[field] = d[field], c[field]
+                self.assertIn("未满足", rr.render(data))
+
+
+class FrozenEvidence(unittest.TestCase):
+    def setUp(self):
+        data = batch()
+        self.protocol = sha256(b"test-protocol")
+        dev = self.protocol.copy()
+        sources = {p for key in data["planned"] for p in routing_suite.cases[key]["sources"]}
+        for name in sorted(sources):
+            dev.update(routing_suite.sources[name].encode())
+        data.update(protocol=self.protocol.hexdigest(), suiteVersion=dev.hexdigest())
+        self.args = SimpleNamespace(live=data["backend"], models=[r["id"] for r in data["catalog"]],
+                                    max_rounds=6, effort=None, bank=routing_suite)
+        self.proof = rr.evidence(data)
+
+    def check_lock(self, proof):
+        return runner.frozen_catalog(proof, self.args, self.protocol, "plugin")
+
+    def test_complete_profiles_and_effective_default_effort(self):
+        proof = self.proof
+        self.assertEqual(self.check_lock(proof), proof["freeze"])
+        for backend, effort in (("deepseek", "none"), ("openai", "default")):
+            self.args.live = backend
+            proof["freeze"].update(backend=backend, effort=effort)
+            for p in proof["profiles"]:
+                p.update(backend="compatible" if backend == "openai" else backend, effort=effort)
+            self.assertEqual(self.check_lock(proof), proof["freeze"])
+
+    def test_profiles_must_exactly_match_the_frozen_candidates(self):
+        rows = self.proof["profiles"]
+        for profiles in (rows[:-1], rows + [rows[0]], rows[:-1] + [rows[0]]):
+            with self.assertRaises(ValueError):
+                self.check_lock(dict(self.proof, profiles=profiles))
+        for field, value in (("model", "other"), ("kind", "other"), ("base", "other"), ("backend", "other"),
+                             ("effort", "high"), ("count", 11), ("trials", 2), ("trials", 3), ("trials", True)):
+            with self.subTest(field=field, value=value), self.assertRaises(ValueError):
+                self.check_lock(dict(self.proof, profiles=[dict(rows[0], **{field: value}), *rows[1:]]))
+        for field in ("version", "split", "suite"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.check_lock(dict(self.proof, **{field: "other"}))
+        for field in ("backend", "base", "effort", "protocol", "pluginSha256", "maxRounds"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.check_lock(dict(self.proof, freeze=dict(self.proof["freeze"], **{field: "other"})))
+        only = deepcopy(self.proof)
+        only["freeze"]["catalog"].pop()
+        only["profiles"] = rows[:6]
+        self.args.models.pop()
+        with self.assertRaises(ValueError):
+            self.check_lock(only)

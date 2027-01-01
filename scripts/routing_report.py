@@ -6,6 +6,45 @@ from random import Random
 import json
 
 ALLOWED = {"TOOL_BATCH", "TOOL_ARGUMENTS", "EDIT_FORMAT", "EDIT_ANCHOR", "JAVA_DIAGNOSTIC", "PYTHON_IMPORT"}
+MODEL_OUTCOMES = {"completed", "proposed", "no_edits", "output_limit", "invalid_tool", "invalid_proposal",
+                  "invalid_response", "missing_source", "invalid_citation", "missing_references",
+                  "round_limit", "no_progress"}
+
+
+def interruption(report):
+    if report.get("stopReason"):
+        return report["stopReason"]
+    for run in report["runs"]:
+        for case in run["cases"]:
+            m = case["metrics"]
+            traces = m["traces"]
+            if (not traces or case.get("reason") == "timeout" or
+                    any(t.get("issue") in ("STREAM_ERROR", "STREAM_INCOMPLETE") for t in traces)):
+                return "存在服务中断或环境错误"
+            # A billed final response with no text is a failed model attempt.
+            if (m["outcome"] == "request_error" and not case["passed"] and m.get("cost") is not None
+                    and traces[-1].get("issue") == "EMPTY_RESPONSE"):
+                continue
+            if m["outcome"] not in MODEL_OUTCOMES:
+                return "存在服务中断、取消或环境错误"
+
+
+def matches_split(report):
+    from pathlib import Path
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/eval"))
+    from routing_suite import cases
+    required = {t["id"]: t for t in cases.values() if t["split"] == report["split"]}
+    if len(required) != 72 or len(report["planned"]) != 72 or set(report["planned"]) != required.keys():
+        return False
+    expected = {(key, i) for key in required for i in range(1, report["repeat"] + 1)}
+    for run in report["runs"]:
+        rows = run["cases"]
+        if len(rows) != len(expected) or {(c["id"], c["trial"]) for c in rows} != expected:
+            return False
+        if any(c[k] != required[c["id"]][k] for c in rows for k in ("risk", "group", "language", "family")):
+            return False
+    return True
 
 
 def validate_route(run, metrics, pool):
@@ -79,15 +118,10 @@ def paired(old, new, cases):
 
 
 def evidence(report):
-    if report["mode"] != "live" or report["split"] != "dev" or report.get("stopReason"):
+    if report["mode"] != "live" or report["split"] != "dev" or interruption(report):
         raise ValueError("仅完整真实开发卷可校准")
-    from pathlib import Path
-    import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests/eval"))
-    from routing_suite import cases
-    required = {t["id"] for t in cases.values() if t["split"] == "dev"}
     trials = report["repeat"]
-    if (len(required) != 72 or set(report["planned"]) != required or trials not in (1, 3)
+    if (trials not in (1, 3) or not matches_split(report)
             or report["maxRounds"] != 6 or report["evidenceVersion"] != "bundled"):
         raise ValueError("需要完整 72 道开发题、1 或 3 轮复测及标准配置")
     backend = {"openai": "compatible"}.get(report["backend"], report["backend"])
@@ -98,12 +132,9 @@ def evidence(report):
         rows = defaultdict(list)
         for c in run["cases"]:
             m = c["metrics"]
-            interrupted = (m["outcome"] == "request_error" and
-                           not any(t.get("issue") == "EMPTY_RESPONSE" for t in m["traces"]))
-            if (not m["rounds"] or m.get("cost") is None or m["outcome"] == "cancelled" or interrupted
-                    or any(t["effort"].lower() != run["effort"] for t in m["traces"])):
-                raise ValueError("存在服务中断、费用缺失或推理档位不一致")
-            rows[cases[c["id"]]["group"]].append(c)
+            if m.get("cost") is None or any(t["effort"].lower() != run["effort"] for t in m["traces"]):
+                raise ValueError("费用缺失或推理档位不一致")
+            rows[c["group"]].append(c)
         for kind, items in rows.items():
             if len(items) != 12 * trials or len({c["id"] for c in items}) != 12:
                 raise ValueError("同类样本不完整")
@@ -128,7 +159,8 @@ def evidence(report):
 
 def render(report):
     repeat, unit = report["repeat"], report["currency"]
-    complete = not report.get("stopReason")
+    stop = interruption(report)
+    complete = not stop
     pool = {row["id"] for row in report["catalog"]}
     raw, stats = {}, {}
     labels = {}
@@ -141,7 +173,7 @@ def render(report):
              "", "|组别|成功次数|多数通过|稳定通过|高风险多数 / 稳定|总费用|每次成功|耗时 P95 毫秒|",
              "|---|---:|---:|---:|---:|---:|---:|---:|"]
     if not complete:
-        lines.insert(3, f'**批次未完成**　{report["stopReason"]}，只列已记录结果。')
+        lines.insert(3, f'**批次未完成**　{stop}，只列已记录结果。')
 
     def money(value):
         return f"{value:.6f}" if value is not None else "未知"
@@ -202,10 +234,10 @@ def render(report):
                 details.append(f'- {c["id"]} 第 {c["trial"]} 次　{c["reason"]} {issues}')
         details.append("")
     lines.append("")
-    comparable = (complete and live and report["split"] == "holdout" and repeat == 3 and
-                  len(labels) == 72 and Counter(v[0] for v in labels.values()) == dict(low=24, medium=24, high=24)
+    fixed = {run["model"] for run in report["runs"] if run["strategy"] == "fixed"}
+    comparable = (complete and live and report["split"] == "holdout" and repeat == 3 and matches_split(report)
                   and len(pool) >= 2 and {"legacy", "risk", "adaptive"} <= stats.keys()
-                  and len(stats.keys() & pool) >= 2 and report["maxRounds"] == 6
+                  and fixed == pool and report["maxRounds"] == 6
                   and report.get("evidenceVersion") not in (None, "bundled")
                   and all(a["unit"] is not None for a in stats.values()))
     if not comparable:
@@ -268,7 +300,7 @@ def compare(reports, args):
         print("Markdown", args.markdown)
     else:
         print(text, end="")
-    if data.get("stopReason"):
+    if interruption(data):
         return 3
     old, *rest = (run["cases"] for run in data["runs"])
     baseline = {(c["id"], c["trial"]) for c in old if c["passed"]}

@@ -1,6 +1,12 @@
 package dev.luke.assistant
 
 fun routingChecks(check: (Boolean) -> Unit) {
+    for (issue in listOf(RoundIssue.TOOL_BATCH, RoundIssue.TOOL_ARGUMENTS)) {
+        check(!canSummarize(6 - 4, issue))
+        check(canSummarize(6 - 3, issue))
+    }
+    check(canSummarize(2, RoundIssue.EDIT_ANCHOR))
+    check(canSummarize(2, null) && !canSummarize(1, null))
     val c = Config(chat = Profile(Backend.COMPATIBLE, "https://routing.test/v1", AUTO_MODEL))
     val models = listOf(ModelInfo("small", contextLength = 4096), ModelInfo("coder", contextLength = 16384))
     val task = RouteInput(true, "修改登录验证", files = 1)

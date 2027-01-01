@@ -9,6 +9,14 @@ import java.nio.file.Files
 data class TaskResult(val text: String, val files: List<String>, val proposal: Proposal?, val complete: Boolean,
                       val rounds: Int = 0, val reads: Int = 0, val title: String? = null, val compressed: Boolean = false)
 
+// A corrected tool batch still needs a separate final answer.
+private fun replyRounds(issue: RoundIssue?) = when (issue) {
+    RoundIssue.TOOL_BATCH, RoundIssue.TOOL_ARGUMENTS -> 2
+    else -> 1
+}
+
+internal fun canSummarize(remaining: Int, upgrade: RoundIssue?) = remaining > replyRounds(upgrade)
+
 class AssistantTask(private val project: Project, private val endpoint: Endpoint, private val editing: Boolean,
                     private val newSession: Boolean = false, private val rates: TokenRates? = null,
                     private val maxRounds: Int = 6, private val budget: RequestBudget? = null,
@@ -182,9 +190,8 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 if (!progressed) return false
                 secondCorrectionUsed = true
             }
-            val tool = issue == RoundIssue.TOOL_BATCH || issue == RoundIssue.TOOL_ARGUMENTS
             if (active == endpoint && !trace.visible && route?.risk == Risk.HIGH && route.reason != null &&
-                issue in upgradeIssues && issue in route.upgrades && (!tool || trace.rounds + 2 <= maxRounds)) {
+                issue in upgradeIssues && issue in route.upgrades && trace.rounds + replyRounds(issue) <= maxRounds) {
                 upgrade = issue
             }
             // Keep rejected model text out of correction instructions.
@@ -283,7 +290,7 @@ Use only the F-IDs supplied by the IDE. Use project-relative paths. Each "before
                 }
             }.trim()
             val planned = messages.plan(prompt, refs, instructions(common(active)), note, trace.tariff, styles,
-                if (trace.rounds < maxRounds - 1) ::summarize else null)
+                if (canSummarize(maxRounds - trace.rounds, switched)) ::summarize else null)
             val round = trace.rounds
             val turns = if (round == maxRounds - 1) planned.dropLast(1) +
                 Turn("user", planned.last().content + "\nFinal turn. Do not request tools.") else planned
