@@ -15,7 +15,7 @@ import com.intellij.util.Processor
 import kotlinx.coroutines.*
 
 data class Hit(val file: VirtualFile, val path: String, val line: Int = 1, val excerpt: String = "",
-               val invocation: Boolean = false, val methodReference: Boolean = false) {
+               val invocation: Boolean = false, val methodReference: Boolean = false, val unconfirmed: Boolean = false) {
     val location get() = "$path:$line"
 }
 data class Attachment(val file: VirtualFile, val range: IntRange? = null, val version: Long? = null,
@@ -121,7 +121,10 @@ data class ToolCall(val name: String, val query: String, val start: Int = 1, val
     }
 }
 
-class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
+class ProjectSearch(private val files: ProjectFiles, prompt: String? = null, private val request: String? = prompt) {
+    private data class Results(val hits: List<Hit>, val partial: Boolean, val note: String = "")
+    private data class Declaration(val path: String, val offset: Int)
+    private val selections = mutableMapOf<String, IntRange>()
     internal val sites = if (prompt != null && files.policy.smart) CallSites.from(prompt) else null
     private val numbered = prompt != null && lineNumbers.containsMatchIn(prompt)
     private val project = files.project
@@ -193,6 +196,35 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
     }
 
     internal val evidencePaths: Set<String> get() = evidence.keys
+    internal fun snapshot(path: String): String? = evidence[path]?.snap?.text
+
+    internal suspend fun priorCallers(file: VirtualFile, prompt: String): String? {
+        val edits = project.getServiceIfCreated(NextEdits::class.java) ?: return null
+        val plan = edits.impact(file, prompt) ?: return null
+        val declaration = plan.origin
+        if (!files.allowed(declaration.file)) return null
+        remember(declaration.file, declaration.snap.text)
+        val path = files.relative(declaration.file)
+        disclosed += path
+        val callers = plan.sites.take(12).map { candidate ->
+            if (!readAction { plan.allowed(project, candidate) }) changed()
+            val site = candidate.site
+            val target = site.target
+            remember(target.file, target.snap.text)
+            disclosed += site.path
+            val header = "[prior reference, verify] ${site.path}:${site.line} "
+            val snippet = target.snap.text.lineSequence().elementAt(site.line - 1).trim().take(200)
+            excerpts += Excerpt(site.path, header, snippet, site.line)
+            header + snippet
+        }
+        val signature = plan.signature
+        return buildString {
+            appendLine("IDE prior declaration: $path · ${signature.before.name} → ${signature.after.name}.")
+            appendLine("References resolved before the signature changed. Recheck each before editing. Ask for missing business values.")
+            append(callers.joinToString("\n"))
+            if (callers.size < plan.sites.size) append("\nPartial results. More references were found.")
+        }
+    }
     internal val hasInspectedLines get() = inspected.isNotEmpty()
 
     // A path returned by a filename search alone does not establish any source line.
@@ -251,9 +283,10 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
             val file = if (call.query == "@current") focused else resolve(call.query)
             return if (file == null) "文件不存在或无权读取" else excerpt(file, call.start, call.lines, 2400)
         }
-        val (hits, partial) = scan(call.name, call.query, 12, false)
+        val (hits, partial, note) = scan(call.name, call.query, 12, false, focused)
         sites?.record(call, hits, partial)
         val notice = when {
+            note.isNotEmpty() -> "\n$note"
             indexUnavailable -> "\nPartial results: IDE indexes unavailable. Only locally scanned files are shown."
             partial -> "\nPartial results: search limit reached. Narrow the query before claiming all sites."
             else -> ""
@@ -261,7 +294,8 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
         if (hits.isEmpty() && partial) return notice.trim()
         if (hits.isEmpty()) return "无匹配"
         val byName = call.name == "list_files" || call.name == "search_files"
-        if (!byName && readNearby != null && hits.none { hit -> read.values.any { it.path == hit.path } }) {
+        if (!byName && readNearby != null && !(partial && call.name == "find_references") &&
+            hits.none { hit -> read.values.any { it.path == hit.path } }) {
             val groups = hits.groupBy { it.path }.values
             if (groups.all { it.last().line - it.first().line <= 12 }) readNearby(groups)?.let { return it + notice }
         }
@@ -277,7 +311,8 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
                 else -> ""
             }
             val text = if (shown.add(hit.location to hit.excerpt)) hit.excerpt else "[see earlier line]"
-            val header = "$kind${hit.location} "
+            val certainty = if (hit.unconfirmed) "[text candidate] " else ""
+            val header = "$certainty$kind${hit.location} "
             if (text == hit.excerpt) excerpts += Excerpt(hit.path, header, text, hit.line)
             header + text
         } + notice
@@ -318,9 +353,11 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
     }
 
     suspend fun search(tool: String, query: String, limit: Int = 12, partialSymbol: Boolean = false): List<Hit> =
-        scan(tool, query, limit, partialSymbol).first
+        scan(tool, query, limit, partialSymbol).hits
 
-    private suspend fun scan(tool: String, query: String, limit: Int, partialSymbol: Boolean) = withContext(Dispatchers.IO) {
+    private suspend fun scan(tool: String, query: String, limit: Int, partialSymbol: Boolean,
+                             focused: VirtualFile? = null) = withContext(Dispatchers.IO) {
+        indexUnavailable = false
         val byName = tool == "list_files" || tool == "search_files"
         val q = if (byName) query.trim().removePrefix("./").trimEnd('/').let { if (it == ".") "" else it } else query
         val symbolSearch = tool == "find_references" || tool == "find_symbol"
@@ -330,13 +367,26 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
             partialSymbol -> Regex(Regex.escape(q), RegexOption.IGNORE_CASE)
             else -> Regex("""(?<![\p{L}\p{N}_$])${Regex.escape(q)}(?![\p{L}\p{N}_$])""")
         }
+        val name = scoped?.name ?: q
+        val exact = symbolSearch && !partialSymbol && files.policy.smart && identifier.matches(name)
+        val references = exact && tool == "find_references"
+        val parameters = if (exact) typedParameters(request, name) else null
+        val declarations = mutableListOf<Declaration>()
+        val anchor = if (focused == null) read.values.singleOrNull()?.target else evidence[files.relative(focused)]
+        val ranking = if (!partialSymbol && anchor != null && files.policy.smart && identifier.matches(name))
+            LocalRanking(files.relative(anchor.file), anchor.snap.text, name) else null
+        val scores = mutableMapOf<String, Int>()
         val followAliases = tool == "find_references" && !partialSymbol && identifier.matches(q)
         val extensions = mutableSetOf<String>()
         val receiverCalls = mutableMapOf<Hit, String>()
         val groups = mutableListOf<List<Hit>>()
         val candidates = if (byName) paths() else {
             val word = Regex("""[\p{L}\d_]+""").findAll(q).maxByOrNull { it.value.length }?.value.orEmpty()
-            (indexed(word) + paths().sortedByDescending { it.name.contains(word, true) }).distinct()
+            val indexed = indexed(word)
+            val prioritized = if (ranking == null) indexed else indexed.sortedByDescending { ranking.pathScore(files.relative(it)) }
+            val anchors = if (references) selections.keys.mapNotNull { evidence[it]?.file } +
+                listOfNotNull(focused?.takeIf { parameters != null }) else emptyList()
+            (anchors + prioritized + paths().sortedByDescending { it.name.contains(word, true) }).distinct()
         }
         val fileLimit = if (partialSymbol) 260 else 1024
         var examined = 0
@@ -376,16 +426,25 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
                         withAliases(symbol, q, code)
                     else -> symbol
                 }
+                val possibleDeclaration = references && (scoped == null || scoped.pattern(path, code, true) != null)
+                val initialCount = declarations.size
                 val original = body.lineSequence().iterator()
+                var offset = 0
                 var pending = 0
                 val matches = mutableListOf<Hit>()
                 for ((i, line) in code.lineSequence().withIndex()) {
                     val raw = original.next()
+                    val startOffset = offset
+                    offset += raw.length + 1
                     var invocation = false
                     var methodReference = false
                     var pos = if (local == null) line.indexOf(q, ignoreCase = true) else -1
                     if (local != null) for (match in local.findAll(line)) {
-                        if (isDeclaration(line, match.range, file.extension) != (tool == "find_symbol")) continue
+                        val declaration = isDeclaration(line, match.range, file.extension)
+                        if (declaration && parameters != null && !matchesParameters(code, startOffset + match.range.last + 1, parameters)) continue
+                        if (possibleDeclaration && declaration && match.value == name && declarations.size < 25)
+                            declarations += Declaration(path, startOffset + match.range.first)
+                        if (declaration != (tool == "find_symbol")) continue
                         if (pos < 0) pos = match.range.first
                         if (tool == "find_symbol") break
                         if ("::" in match.value || line.take(match.range.first).trimEnd().endsWith("::")) {
@@ -408,15 +467,17 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
                     }
                     if (pos < 0) continue
                     val start = (pos - 70).coerceIn(0, (raw.length - 190).coerceAtLeast(0))
-                    matches += Hit(file, path, i + 1, raw.drop(start).take(190).trim(), invocation, methodReference && !invocation)
+                    matches += Hit(file, path, i + 1, raw.drop(start).take(190).trim(), invocation,
+                        methodReference && !invocation, unconfirmed = tool == "find_references")
                     if (receiverOwner != null) {
                         receiverCalls[matches.last()] = receiverOwner
                         pending++
                     }
                     if (matches.size - pending > limit) break
                 }
+                if (matches.isNotEmpty() || declarations.size != initialCount) remember(file, body)
                 if (matches.isNotEmpty()) {
-                    remember(file, body)
+                    if (ranking != null) scores[path] = ranking.score(path, code)
                     groups += matches
                 }
             }
@@ -429,16 +490,77 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
         val resolved = if (receiverCalls.isEmpty()) groups else groups.map { group ->
             group.filter { hit -> receiverCalls[hit]?.let { it in extensions } ?: true }
         }
+        val ranked = if (ranking == null) resolved else resolved.sortedByDescending { scores[it.firstOrNull()?.path] ?: 0 }
+        val text = rows(ranked, limit, partial)
+        if (!references || indexUnavailable) return@withContext text
+        val selected = declarations.filter { d -> selections[d.path]?.contains(d.offset) == true }
+            .ifEmpty { declarations.filter { parameters != null && focused != null && evidence[it.path]?.file == focused } }
+        val chosen = selected.ifEmpty { declarations }
+        when {
+            partial && selected.isEmpty() -> text.copy(note = "Partial results: search limit reached. Text candidates only.")
+            chosen.isEmpty() -> if (text.partial) text else text.copy(note = "Text candidates only. No matching declaration identified.")
+            chosen.size != 1 -> text.copy(partial = true,
+                note = "Partial results: Ambiguous declaration. Select the declaration or qualify the name. Text candidates only.")
+            else -> referenceRows(chosen.single(), text, limit, scoped != null, selected.isNotEmpty() || parameters != null)
+        }
+    }
+
+    private suspend fun referenceRows(declaration: Declaration, text: Results, limit: Int,
+                                      qualified: Boolean, pinned: Boolean): Results {
+        val target = evidence.getValue(declaration.path)
+        val result = files.referencesAt(target.file, declaration.offset, target.snap.stamp, (limit * 3).coerceIn(1, 128))
+        if (result.stale) {
+            validateEvidence()
+            return text.copy(partial = true, note = "Partial results: IDE document changed or uncommitted. Text candidates only.")
+        }
+        if (result.declaration == null && !result.ambiguous)
+            return text.copy(partial = true, note = "Partial results: ${result.reason}. Text candidates only.")
+        if (result.declaration == null || !pinned && result.references.isEmpty() && !result.partial && text.hits.isNotEmpty())
+            return if (text.partial) text else text.copy(note = "Text candidates only. IDE could not confirm these references.")
+        val groups = result.references.groupBy { it.path }.values.map { sites ->
+            val first = sites.first()
+            remember(first.target.file, first.target.snap.text)
+            sites.groupBy { it.line }.values.map { line ->
+                val site = line.firstOrNull { it.invocation } ?: line.firstOrNull { it.methodReference } ?: line.first()
+                val body = site.target.snap.text
+                val pos = site.range.first
+                val start = body.lastIndexOf('\n', pos) + 1
+                val end = body.indexOf('\n', pos).let { if (it < 0) body.length else it }
+                val from = (pos - 70).coerceIn(start, (end - 190).coerceAtLeast(start))
+                Hit(site.target.file, site.path, site.line, body.substring(from, minOf(end, from + 190)).trim(),
+                    site.invocation, site.methodReference)
+            }
+        }
+        val rows = rows(groups, limit, result.partial)
+        // A missing Java target type or Python source root can prevent partial resolution.
+        // Preserve qualified text candidates separately, never as evidence for a pinned overload.
+        if (qualified && !pinned && rows.hits.size < limit) {
+            val candidates = text.hits.filter { hit ->
+                when {
+                    hit.methodReference && result.ambiguous -> rows.hits.none { it.location == hit.location }
+                    hit.invocation && hit.file.extension == "py" && target.file.extension == "py" ->
+                        hit.path != declaration.path && result.references.none { it.path == hit.path }
+                    else -> false
+                }
+            }
+            if (candidates.isNotEmpty()) return Results(
+                rows.hits + candidates.take(limit - rows.hits.size), true,
+                "Partial results: [text candidate] rows could not be confirmed by the IDE.")
+        }
+        return if (result.reason == null) rows else rows.copy(note = "Partial results: ${result.reason}.")
+    }
+
+    private fun rows(resolved: List<List<Hit>>, limit: Int, partial: Boolean): Results {
         // Give each caller file a slot before a heavily used file gets a second one.
         val hits = mutableListOf<Hit>()
         for (row in 0 until (resolved.maxOfOrNull { it.size } ?: 0)) {
             for (group in resolved) {
                 val hit = group.getOrNull(row) ?: continue
-                if (hits.size == limit) return@withContext hits to true
+                if (hits.size == limit) return Results(hits, true)
                 hits += hit
             }
         }
-        hits to partial
+        return Results(hits, partial)
     }
 
     suspend fun resolve(name: String): VirtualFile? {
@@ -471,6 +593,7 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
         val area = ref?.range
         if (area != null && (snap.stamp != ref.version || area.last >= snap.text.length))
             throw ServiceProblem("选区已变更，请重新添加。")
+        if (area != null) selections[path] = area
         // Keep imports and method endings together when a smart search hit fits its existing budget.
         val whole = nearby && area == null && Context.units(snap.text) <= budget && snap.text.count { it == '\n' } < 250
         val start = if (whole) 0 else area?.first ?: snap.text.lineSequence().take(first - 1).sumOf { it.length + 1 }
@@ -519,7 +642,7 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
         private val lineNumbers = Regex("""(?i)行号|逐行|line numbers?|line[- ]by[- ]line""")
         private val identifier = Regex("""[\p{L}_$][\p{L}\p{N}_$]*""")
         private val aliasLanguages = setOf("py", "kt", "kts")
-        private val callStart = Regex("""\s*(?:<[^<>{}();]+>\s*)?[(\{]""")
+        internal val callStart = Regex("""\s*(?:<[^<>{}();]+>\s*)?[(\{]""")
 
         private fun withAliases(symbol: Regex, name: String, code: String): Regex {
             val aliases = importedNames(code).filter { (original, local) -> original == name && local != name }
@@ -527,13 +650,13 @@ class ProjectSearch(private val files: ProjectFiles, prompt: String? = null) {
             if (aliases.isEmpty()) return symbol
             return Regex(symbol.pattern + """|(?<![.\p{L}\p{N}_$])(?:${aliases.joinToString("|")})(?![\p{L}\p{N}_$])""")
         }
-        private val citation = Regex("""([\p{L}\w./ -]+\.\w+)[:#](\d+)(?:-(\d+))?""")
+        internal val citation = Regex("""([\p{L}\w./ -]+\.\w+)[:#](\d+)(?:-(\d+))?""")
         private val inlineCitation = Regex("""(?<![\w./:-])([\w./-]+\.\w+)[:#](\d+)(?:-(\d+))?""")
-        private val importLine = Regex("""^(?:import\s|from\s+\S+\s+import\s)""")
+        internal val importLine = Regex("""^(?:import\s|from\s+\S+\s+import\s)""")
         private val declarationPrefix = Regex("""\b(class|record|object|interface|def|fun|val|var|enum|type|typealias|function)\s+(?:<[^>]*>\s*)?(?:\w+\.)?$""")
         private val javaMember = Regex("""(?:[\w$<>?,.\[\]]+\s+)+""")
 
-        private fun isDeclaration(line: String, range: IntRange, extension: String?): Boolean {
+        internal fun isDeclaration(line: String, range: IntRange, extension: String?): Boolean {
             val before = line.take(range.first)
             if (declarationPrefix.containsMatchIn(before)) return true
             val after = line.drop(range.last + 1).trimStart()

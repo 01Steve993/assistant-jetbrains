@@ -7,7 +7,9 @@ from copy import deepcopy
 from decimal import Decimal
 from hashlib import sha256
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from types import SimpleNamespace
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 import eval as runner
@@ -257,6 +259,30 @@ class FrozenEvidence(unittest.TestCase):
         data["runs"][0]["cases"][0]["metrics"]["traces"][0]["effort"] = "DEFAULT"
         with self.assertRaises(ValueError):
             rr.evidence(data)
+
+    def test_direct_matrices_and_resume_are_bound_to_the_official_service(self):
+        for backend, base, key in (("openai", "https://api.openai.com/v1", "compatible"),
+                                   ("deepseek", "https://api.deepseek.com", "deepseek")):
+            data = self.matrix()
+            data.update(backend=backend, base=base)
+            self.args.live = backend
+            with TemporaryDirectory() as temp:
+                path = Path(temp) / "efforts.json"
+                path.write_text(json.dumps(data["matrix"]))
+                with patch.object(sys, "argv", ["eval.py", "--live", backend, "--suite", "routing",
+                        "--split", "dev", "--model", ",".join(self.args.models), "--repeat", "3",
+                        "--budget", "1", "--effort-map", str(path), "--resume", "prior.json"]):
+                    self.assertEqual(runner.arguments().levels, data["matrix"])
+            proof = rr.evidence(data)
+            self.assertEqual(self.check_lock(proof)["base"], base)
+            self.assertEqual({p["backend"] for p in proof["profiles"]}, {key})
+            with self.assertRaises(ValueError):
+                rr.evidence(dict(data, base="https://proxy.test/v1"))
+            proof["freeze"]["base"] = "https://proxy.test/v1"
+            for row in proof["profiles"]:
+                row["base"] = proof["freeze"]["base"]
+            with self.assertRaises(ValueError):
+                self.check_lock(proof)
 
     def test_resume_reuses_only_matching_paid_attempts(self):
         prior = self.matrix()

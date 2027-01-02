@@ -11,6 +11,7 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
     fun instant(ms: Long) = ((startedAtMs + ms) * 1_000_000L).toString()
     fun attribute(key: String, value: Any) = mapOf("key" to key, "value" to when (value) {
         is Int, is Long -> mapOf("intValue" to value.toString())
+        is Boolean -> mapOf("boolValue" to value)
         else -> mapOf("stringValue" to value.toString())
     })
     fun span(name: String, parent: String?, start: Long, duration: Long, ok: Boolean,
@@ -54,11 +55,15 @@ fun TaskMetrics.otlpJson(editing: Boolean): String {
         span("model.request", group, r.offsetMs, r.durationMs, r.finished, mapOf(
             "codetwill.purpose" to r.kind?.name, "codetwill.local_repairs" to r.repairs?.values?.sum(),
             "codetwill.first_token_ms" to r.firstTokenMs, "codetwill.upgrade" to r.upgrade?.name,
+            "codetwill.upgrade_eligible" to r.upgradeEligible,
             "codetwill.effort" to r.effort?.name, "codetwill.cost" to r.charge?.amount?.toPlainString(),
             "codetwill.currency" to r.charge?.currency, "codetwill.cost_source" to r.charge?.source,
             "gen_ai.request.max_tokens" to r.outputLimit,
             "gen_ai.usage.input_tokens" to r.usage?.input, "gen_ai.usage.output_tokens" to r.usage?.output,
-            "gen_ai.usage.cache_read.input_tokens" to r.usage?.cachedInput
+            "gen_ai.usage.cache_read.input_tokens" to r.usage?.cachedInput,
+            "gen_ai.usage.cache_creation.input_tokens" to r.usage?.cacheWrite,
+            "codetwill.cache_write.30m" to r.usage?.cacheWrite30m,
+            "codetwill.cache_write.12h" to r.usage?.cacheWrite12h
         ))
         for (tool in r.tools) {
             span("tool." + tool.name, group, tool.offsetMs, tool.durationMs, tool.succeeded)

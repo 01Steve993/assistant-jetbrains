@@ -171,4 +171,6 @@ suspend fun multiTest(project: Project, editor: Editor, root: Path, report: File
         check(java.nio.file.Files.readString(path).startsWith("# changed externally"))
         report.appendText("PASS external change preserved, whole batch declined\n")
     }
+    // Consume the simulated external write now. A delayed refresh would cancel an unrelated preview.
+    targets[1].refresh(false, false)
 }

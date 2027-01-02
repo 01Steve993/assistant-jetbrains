@@ -16,6 +16,7 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.roots.ProjectRootModificationTracker
 import com.intellij.openapi.vfs.VirtualFile
 import kotlinx.coroutines.*
+import kotlinx.coroutines.selects.select
 import java.lang.ref.WeakReference
 
 internal data class InlineSource(
@@ -59,11 +60,13 @@ internal data class InlineInput(
 internal data class InlineAnswer(
     val text: String?, val status: String, val sources: List<InlineSource>, val reusable: Boolean
 )
+internal data class InlinePrefix(val text: String, val sources: List<InlineSource>)
 
 internal fun invalidateInlineSessions() {
     if (ApplicationManager.getApplication() == null) return
     ProjectManager.getInstanceIfCreated()?.openProjects?.forEach {
         it.getServiceIfCreated(InlineState::class.java)?.invalidateVisible()
+        it.getServiceIfCreated(NextEdits::class.java)?.invalidate()
     }
 }
 
@@ -82,20 +85,27 @@ class InlineState(project: Project, private val scope: CoroutineScope) {
         val editor = session.editor
         // The platform handles typing and partial acceptance in the completion document.
         if (editor.document === changed) return
-        fun dismiss() {
+        dismiss(session)
+    }
+
+    internal fun dismiss(session: InlineCompletionSession) {
+        val editor = session.editor
+        fun cancelIfCurrent() {
             if (!editor.isDisposed && InlineCompletionSession.getOrNull(editor) === session)
                 InlineCompletion.getHandlerOrNull(editor)?.cancel()
             if (visible?.get() === session) visible = null
         }
-        if (ApplicationManager.getApplication().isDispatchThread) dismiss()
-        else scope.launch(Dispatchers.EDT) { dismiss() }
+        if (ApplicationManager.getApplication().isDispatchThread) cancelIfCurrent()
+        else scope.launch(Dispatchers.EDT) { cancelIfCurrent() }
     }
 
     private data class Entry(val editor: WeakReference<Editor>, val input: InlineInput, val value: InlineAnswer, val at: Long)
     @Volatile private var recent: Entry? = null
     private var expiry: Job? = null
-    private class Work(val input: InlineInput, val request: Deferred<InlineAnswer?>, var subscribers: Int = 0)
+    private class Work(val input: InlineInput, val prefix: Deferred<InlinePrefix>, val request: Deferred<InlineAnswer?>,
+                       var subscribers: Int = 0)
     private val pending = mutableMapOf<Editor, Work>()
+    internal fun busy(editor: Editor) = synchronized(pending) { editor in pending }
 
     init {
         val versions = project.service<ProjectChanges>().version
@@ -137,18 +147,27 @@ class InlineState(project: Project, private val scope: CoroutineScope) {
 
     // A variant's collector can disappear while the IDE is still requesting an equivalent variant.
     internal suspend fun shared(editor: Editor, input: InlineInput, valid: suspend (List<InlineSource>) -> Boolean,
-                                run: suspend () -> InlineAnswer?): InlineAnswer? {
+                               preview: suspend (String) -> Unit,
+                               run: suspend (CompletableDeferred<InlinePrefix>) -> InlineAnswer?): InlineAnswer? {
         val work = synchronized(pending) {
             val current = pending[editor]
             val selected = if (current != null && current.input == input && !current.request.isCancelled) current
             else {
                 current?.request?.cancel()
-                Work(input, scope.async(Dispatchers.IO, start = CoroutineStart.LAZY) { run() }).also { pending[editor] = it }
+                val prefix = CompletableDeferred<InlinePrefix>()
+                Work(input, prefix, scope.async(Dispatchers.IO, start = CoroutineStart.LAZY) { run(prefix) })
+                    .also { pending[editor] = it }
             }
             selected.subscribers++
             selected
         }
         try {
+            // Only the subscriber coroutine may emit into its IntelliJ suggestion flow.
+            val early = select<InlinePrefix?> {
+                work.request.onAwait { null }
+                work.prefix.onAwait { it }
+            }
+            if (early != null && valid(early.sources) && !work.request.isCompleted) preview(early.text)
             val answer = work.request.await() ?: return null
             if (!valid(answer.sources)) return null
             currentCoroutineContext().ensureActive()

@@ -65,6 +65,11 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
                 refresh.doClick(0)
                 return
             }
+            if (visible) {
+                // Keep the native wheel/trackpad handler active without painting over the capability icons.
+                val pane = SwingUtilities.getAncestorOfClass(JScrollPane::class.java, popup?.list) as? JScrollPane
+                pane?.verticalScrollBar?.preferredSize = java.awt.Dimension()
+            }
             super.setPopupVisible(visible)
         }
     }
@@ -139,7 +144,7 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
         combo.toolTipText = when {
             item == null -> null
             !fill -> item.description()
-            item.chatFill -> "${item.id} · 通过对话接口补全光标前后的代码"
+            item.chatFill -> "${item.id} · 通过对话接口补全光标前后的代码" + if (item.publicCatalog) " · 公共目录，权限未核实" else ""
             item.fim == true -> "${item.id} · 原生前后缀补全"
             else -> "${item.id} · 前后缀补全能力未验证"
         }
@@ -149,9 +154,10 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
         val items = entries.filter { it.id != AUTO_MODEL && (!fill || it.canFill) }
         available = items
         val automatic = ModelInfo(AUTO_MODEL, "自动")
-        val menu = if (!fill && items.isNotEmpty()) listOf(automatic) + items else items
+        val public = entries.any { it.publicCatalog }
+        val menu = if (!fill && !public && items.isNotEmpty()) listOf(automatic) + items else items
         val selected = menu.find { it.id == preferred } ?: when {
-            accountOnly && preferred.isNotBlank() -> null
+            public || accountOnly && preferred.isNotBlank() -> null
             !fill && preferred == AUTO_MODEL && preserve -> automatic
             preserve && preferred.isNotBlank() && entries.none { it.id == preferred } -> ModelInfo(preferred)
             else -> items.firstOrNull()
@@ -198,8 +204,10 @@ class ModelPicker(private val fill: Boolean) : JPanel(BorderLayout(4, 0)) {
                     models.isEmpty() && accountOnly -> "OpenRouter 目录中没有聊天模型。"
                     models.isEmpty() -> "服务返回了空列表，请核对模型权限。"
                     fill && count == 0 -> "当前目录无可用补全模型。"
+                    models.first().publicCatalog -> "公共目录，账号权限未核实。请手动选模型。"
                     accountOnly && id.isBlank() -> "原模型不在当前账号可选目录，请重新选择。"
                     preserve && id.isNotBlank() && id != AUTO_MODEL && models.none { it.id == id } -> "已配置的模型未列出，请核对。"
+                    accountOnly && fill -> "账号目录包含 $count 个对话式补全模型"
                     accountOnly -> "目录包含 $count 个聊天模型，实际权限以调用为准"
                     fill -> "可选 $count 个补全模型"
                     else -> "已获取 $count 个模型"

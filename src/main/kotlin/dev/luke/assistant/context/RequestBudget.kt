@@ -14,22 +14,27 @@ class RequestBudget(val limit: BigDecimal, val currency: String) {
     @Synchronized
     fun reserve(turns: List<Turn>, outputLimit: Int, tariff: Tariff?): BigDecimal? {
         if (stopped != null) return null
-        // Allow room for chat framing, assume no cache hits and the full output allowance.
+        // Include framing and reserve the highest applicable input rate, including cache writes.
         val input = 64 + turns.sumOf { it.content.toByteArray().size + 32 }
-        val quote = tariff?.estimate(Usage(input, outputLimit, 0), System.currentTimeMillis())
-        if (quote == null || quote.currency != currency) stopped = "price_unknown"
-        else if (spent + reserved + quote.amount > limit) stopped = "budget_limit"
+        val quote = tariff?.rates(input, System.currentTimeMillis())?.reserve(input, outputLimit)
+        if (quote == null || tariff.currency != currency) stopped = "price_unknown"
+        else if (spent + reserved + quote > limit) stopped = "budget_limit"
         else {
-            reserved += quote.amount
-            return quote.amount
+            reserved += quote
+            return quote
         }
         return null
     }
 
     @Synchronized
-    fun record(quote: BigDecimal, charge: Charge?) {
+    fun release(quote: BigDecimal) {
         reserved -= quote
         check(reserved.signum() >= 0)
+    }
+
+    @Synchronized
+    fun record(quote: BigDecimal, charge: Charge?) {
+        release(quote)
         if (charge == null || charge.currency != currency) {
             stopped = "cost_unknown"
             return

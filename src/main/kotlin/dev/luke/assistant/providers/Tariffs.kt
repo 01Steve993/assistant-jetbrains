@@ -32,9 +32,12 @@ fun openRouterTariff(value: JsonElement?): Tariff? {
     if (listOf("request", "internal_reasoning").any { price.has(it) && price[it].amount()?.signum() != 0 }) return null
     fun rates(p: JsonObject): TokenRates? {
         fun rate(k: String) = (p[k] ?: price[k]).amount()?.movePointRight(6)
-        val cached = rate("input_cache_read")
-        if (cached == null && (p.has("input_cache_read") || price.has("input_cache_read"))) return null
-        return TokenRates(rate("prompt") ?: return null, rate("completion") ?: return null, cached)
+        for (k in listOf("input_cache_read", "input_cache_write", "input_cache_write_1h")) {
+            if ((p.has(k) || price.has(k)) && rate(k) == null) return null
+        }
+        // The client does not request Anthropic's optional 1h TTL. Never reuse that price for a 12h write.
+        return TokenRates(rate("prompt") ?: return null, rate("completion") ?: return null,
+            rate("input_cache_read"), rate("input_cache_write"))
     }
     val base = rates(price) ?: return null
     val steps = sortedMapOf(0 to base)
@@ -63,14 +66,15 @@ fun openRouterTariff(value: JsonElement?): Tariff? {
             }
         } else {
             val threshold = int("min_prompt_tokens")?.takeIf { it in 1 until Int.MAX_VALUE } ?: return null
-            if (windows.isNotEmpty() || steps.put(threshold, tier) != null) return null
+            // min_prompt_tokens is exclusive. The threshold itself is still billed at the previous rate.
+            if (windows.isNotEmpty() || steps.put(threshold + 1, tier) != null) return null
         }
     }
     return Tariff("USD", "catalog") { input, ms ->
         if (windows.isEmpty()) steps.entries.last { it.key <= input }.value
         else {
             val minute = ((ms / 60000) % 1440).toInt()
-            windows.singleOrNull { minute in it.first }?.second
+            windows.lastOrNull { minute in it.first }?.second ?: base
         }
     }
 }
@@ -158,14 +162,15 @@ fun officialTariff(e: Endpoint): Tariff? {
         }
     }
     if (!e.officialOpenAI) return null
-    val standard = when (e.model.replace(Regex("""-\d{4}-\d{2}-\d{2}$"""), "")) {
+    val family = e.model.replace(Regex("""-\d{4}-\d{2}-\d{2}$"""), "")
+    val standard = when (family) {
         "gpt-6.3-astra", "gpt-6.2-astra" -> rates("8", "40", "0.40")
         "gpt-6.2-sol", "gpt-6.1-sol" -> rates("2", "10", "0.10")
         "gpt-6.1-terra" -> rates("1", "5", "0.05")
         "gpt-6-luna" -> rates("0.10", "0.50", "0.01")
         "gpt-6-astra" -> rates("10", "50", "1")
         "gpt-6-sol" -> rates("2", "10", "0.20")
-        "gpt-5.6-sol", "gpt-5.5" -> rates("5", "30", "0.50")
+        "gpt-5.6", "gpt-5.6-sol", "gpt-5.5" -> rates("5", "30", "0.50")
         "gpt-5.6-terra" -> rates("2", "12", "0.20")
         "gpt-5.6-luna" -> rates("0.20", "1.20", "0.02")
         "gpt-5.2-pro" -> rates("21", "168", null)
@@ -176,5 +181,14 @@ fun officialTariff(e: Endpoint): Tariff? {
         "gpt-5.4-nano" -> rates("0.20", "1.25", "0.02")
         else -> return null
     }
-    return Tariff("USD", "reference") { input, _ -> standard.takeIf { input <= 272000 } }
+    val writes = family.startsWith("gpt-6") || family.startsWith("gpt-5.6")
+    val short = if (writes) standard.copy(cacheWrite = standard.input * "1.25".toBigDecimal(),
+        cacheWrite12h = standard.input * "2.5".toBigDecimal()) else standard
+    // Standard long-context prices apply to the entire request, including output and cached input.
+    val long = if (writes || family in setOf("gpt-5.4", "gpt-5.4-pro", "gpt-5.5", "gpt-5.5-pro")) {
+        val twice = 2.toBigDecimal()
+        TokenRates(short.input * twice, short.output * "1.5".toBigDecimal(), short.cachedInput?.times(twice),
+            short.cacheWrite?.times(twice), short.cacheWrite12h?.times(twice))
+    } else null
+    return Tariff("USD", "reference") { input, _ -> if (input <= 272000) short else long }
 }

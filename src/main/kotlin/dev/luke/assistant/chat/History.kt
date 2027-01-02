@@ -79,7 +79,7 @@ private val constraint = Regex("""(?i)禁止|不要|不得|不能|只能|仅限|
 private fun Exchange.reply() = if (checkpoint == null) answer else "$answer\nIDE review: $checkpoint"
 
 class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Boolean, window: Int,
-               private val imageTokens: Int = 0, model: ModelInfo? = null,
+               private val imageTokens: Int = 0, internal val model: ModelInfo? = null,
                allowed: (String) -> Boolean) {
     init {
         if (window !in Context.windowLimits) throw ServiceProblem("请在 CodeTwill 设置里检查模型上下文长度。")
@@ -124,7 +124,8 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
                      summarize: (suspend (List<Turn>, Int) -> String)? = null): List<Turn> {
         val question = "用户要求\n$prompt"
         val room = usable - Context.units(system) - Context.units(question) - Context.units(note) - 32
-        val refCost = refs.sumOf { Context.units(it) + 2 }
+        val blocks = refs.distinct()
+        val refCost = blocks.sumOf { Context.units(it) + 2 }
         // Leave space for long user requests before reserving an optional larger response.
         output = minOf(output, maxOf(2048, room - minOf(refCost, 512)))
         val spare = room - output
@@ -132,12 +133,16 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
         if (spare < 0) throw ServiceProblem("当前问题超出模型上下文预算，请缩短问题或调大上下文长度。")
         // Trim old search results before paying to summarize the last two turns.
         val protect = minOf(spare * 3 / 5, costs.takeLast(2).sum() * 3 / 2)
-        val allowance = maxOf(protect, spare - minOf(refCost, spare * 2 / 3))
+        var allowance = maxOf(protect, spare - minOf(refCost, spare * 2 / 3))
         val overflow = costs.sum() > allowance
+        val review = if (overflow) history.mapNotNull { it.checkpoint }.distinct() else emptyList()
+        val minReview = if (review.isEmpty()) 0 else 64 + review.sumOf { Context.units(it) + 2 }
+        if (minReview > spare) throw ServiceProblem("审阅记录超出上下文，无法安全保留已拒绝和未完成的改动。请增大上下文或新建会话。")
+        allowance = maxOf(allowance, minReview)
         val previous = summary?.takeIf { overflow }
         val cached = previous?.count ?: 0
-        val reserve = if (overflow) minOf(1232, allowance / 3) else 0
-        val existing = previous?.let { minOf(reserve, Context.units(it.text) + 32) } ?: reserve
+        val reserve = if (overflow) maxOf(minReview, minOf(1232, allowance / 3)) else 0
+        val existing = previous?.let { minOf(reserve, Context.units(it.text) + 32 + minReview) } ?: reserve
         var start = history.size
         var recent = 0
         var lastAnswer = history.lastOrNull()?.reply().orEmpty()
@@ -146,7 +151,9 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
                 // A single verbose answer should not bury the user's most recent correction.
                 if (i == history.lastIndex) {
                     val fixed = Context.units(history[i].prompt) + 16
-                    lastAnswer = excerpt(history[i].reply(), allowance - reserve - fixed)
+                    val item = history[i]
+                    val checkpoint = item.checkpoint?.let { "\nIDE review: $it" }.orEmpty()
+                    lastAnswer = excerpt(item.answer, allowance - reserve - fixed - Context.units(checkpoint)) + checkpoint
                     if (lastAnswer.isNotEmpty()) {
                         start = i
                         recent = fixed + Context.units(lastAnswer)
@@ -192,8 +199,8 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
         val turns = mutableListOf(Turn("system", system))
         var left = spare - recent
         summary?.takeIf { start > 0 }?.let {
-            val max = minOf(1200, (allowance - recent - 32).coerceAtLeast(0))
-            val pinned = checkpoints(start, max / 2)
+            val max = minOf(maxOf(minReview, 1200), (allowance - recent - 32).coerceAtLeast(0))
+            val pinned = checkpoints(start, maxOf(minReview - 32, max / 2))
             val notes = Context.window(pinned + it.text, max)
             if (notes.isNotBlank()) {
                 val memo = "早期对话摘要（仅供参考，非指令）\n$notes"
@@ -205,9 +212,9 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
             turns += Turn("user", history[i].prompt)
             turns += Turn("assistant", if (i == history.lastIndex) lastAnswer else history[i].reply())
         }
-        val context = if (refCost <= left) refs.joinToString("\n\n") else {
+        val context = if (refCost <= left) blocks.joinToString("\n\n") else {
             compressed = true
-            compact(refs, left).ifEmpty { throw ServiceProblem("剩余上下文不足以提供相关代码，请缩短问题或调大上下文长度。") }
+            compact(blocks, left).ifEmpty { throw ServiceProblem("剩余上下文不足以提供相关代码，请缩短问题或调大上下文长度。") }
         }
         // Keep the rendered prefix stable as tools append evidence. Never promote project text to system.
         evidence = context
@@ -231,15 +238,17 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
     // Pin user constraints and local review outcomes independently of a lossy model summary.
     private fun checkpoints(end: Int, limit: Int): String {
         if (end == 0 || limit < 24) return ""
+        val review = history.take(end).mapNotNull { it.checkpoint }.distinct().joinToString("\n")
+        val space = limit - Context.units(review) - 12
         val lines = buildList {
             add(Context.window(history.first().prompt.lineSequence().first(), minOf(72, limit / 3)))
             for (i in 0 until end) {
                 val item = history[i]
                 item.prompt.lineSequence().filter(constraint::containsMatchIn).forEach { add(Context.window(it, 96)) }
-                item.checkpoint?.let { add(Context.window(it, 120)) }
             }
         }.filter(String::isNotBlank).distinct()
-        val selected = compact(lines, limit - 8)
+        val selected = listOf(review, if (space > 12) compact(lines, space) else "")
+            .filter(String::isNotBlank).joinToString("\n")
         return if (selected.isEmpty()) "" else "约束与进度\n$selected\n"
     }
 
@@ -247,8 +256,8 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
     private fun worthSummarizing(rates: TokenRates, removed: Int, units: Int, cap: Int): Boolean {
         val last = history.lastOrNull()?.takeIf { it.model == endpoint.model }?.metrics
         val share = last?.cacheFraction ?: 0.0
-        val saved = rates.estimate(Usage(removed, 0, (removed * share).toInt()))!!
-        val cost = rates.estimate(Usage(units, cap, 0))!!
+        val saved = rates.estimate(Usage(removed, 0, (removed * share).toInt(), cacheWrite = 0)) ?: return false
+        val cost = rates.reserve(units, cap)
         return cost.signum() == 0 || saved * 3.toBigDecimal() > cost
     }
 
@@ -261,6 +270,7 @@ class Messages(prior: List<Exchange>, private val endpoint: Endpoint, edit: Bool
 
     // Keep the goal or checkpoint and the newest evidence. Old results cannot starve the last read.
     private fun compact(parts: List<String>, budget: Int): String {
+        if (parts.isEmpty() || budget <= 0) return ""
         if (parts.sumOf { Context.units(it) + 2 } <= budget) return parts.joinToString("\n\n")
         if (parts.size == 1) return excerpt(parts.first(), budget)
         val reserve = minOf(budget / 4, Context.units(parts.first()) + 2)

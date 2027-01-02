@@ -41,8 +41,16 @@ class SharedFailure(unittest.TestCase):
             with self.assertRaises(ValueError):
                 check_timing(policy, r)
         traces[0]["issue"] = "EDIT_ANCHOR"
+        self.assertEqual(check_timing("delayed", r), 2)
+        traces[0]["issue"] = "PROPOSAL_REJECTED"
         with self.assertRaises(ValueError):
             check_timing("delayed", r)
+        gap = record("aaab", 0)
+        gap["metrics"]["traces"][2]["issue"] = gap["metrics"]["traces"][3]["upgrade"] = "TOOL_ARGUMENTS"
+        with self.assertRaises(ValueError):
+            check_timing("delayed", gap)
+        gap["metrics"]["traces"][0]["issue"] = "TOOL_ARGUMENTS"
+        self.assertEqual(check_timing("delayed", gap), 3)
         r = record("ab", 1)
         r["metrics"]["traces"][1]["upgrade"] = "EDIT_FORMAT"
         self.assertEqual(check_timing("immediate", r), 1)

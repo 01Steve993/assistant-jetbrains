@@ -2,6 +2,7 @@ package dev.luke.assistant
 
 import com.intellij.codeInsight.inline.completion.*
 import com.intellij.codeInsight.inline.completion.elements.InlineCompletionGrayTextElement
+import com.intellij.codeInsight.inline.completion.session.InlineCompletionSession
 import com.intellij.codeInsight.inline.completion.suggestion.InlineCompletionSingleSuggestion
 import com.intellij.codeInsight.inline.completion.suggestion.InlineCompletionSuggestion
 import com.intellij.openapi.actionSystem.IdeActions
@@ -57,6 +58,7 @@ class InlineProvider : InlineCompletionProvider {
         if (!config.canSendCode() || !config.enabled) return InlineCompletionSuggestion.Empty
         val policy = project.policy()
         val state = project.service<InlineState>()
+        project.getServiceIfCreated(NextEdits::class.java)?.ordinaryCompletion()
         if (config.fillTokenLimit !in Context.fillLimits) {
             state.last = "请在设置中将行内补全 Token 上限设为 1–4096。"
             return InlineCompletionSuggestion.Empty
@@ -72,6 +74,9 @@ class InlineProvider : InlineCompletionProvider {
             valid
         }
         return InlineCompletionSingleSuggestion.build { _ ->
+            var earlySession: InlineCompletionSession? = null
+            var delivered = ""
+            var firstUsable = 0L
             try {
                 val automatic = request.event is InlineCompletionEvent.DocumentChange
                 // Overlap local index work with the end of the pause. Keep 250 ms of quiet before network I/O.
@@ -106,7 +111,16 @@ class InlineProvider : InlineCompletionProvider {
                         return@build
                     }
                 }
-                val answer = state.shared(editor, snapshot, ::valid) {
+                val answer = state.shared(editor, snapshot, ::valid, preview = { line ->
+                    if (current()) {
+                        earlySession = withContext(Dispatchers.EDT) {
+                            InlineCompletionSession.getOrNull(editor)?.takeIf { it.provider is InlineProvider }
+                        }
+                        firstUsable = ms()
+                        delivered = line
+                        emit(InlineCompletionGrayTextElement(line))
+                    }
+                }) { prefix ->
                     val files = ProjectFiles(project, policy)
                     val dependencies = linkedMapOf<String, InlineSource>()
                     suspend fun record(peer: VirtualFile, body: String) {
@@ -118,11 +132,23 @@ class InlineProvider : InlineCompletionProvider {
                     val fill = Context.build(before, snapshot.suffix, hints, file.extension == "py",
                         maxTokens = snapshot.limit, adaptive = snapshot.adaptive, style = style)
                     val sources = dependencies.values.toList()
-                    if (automatic) delay(250L - ms())
-                    if (!valid(sources)) return@shared null
-                    val prepared = ms()
+                    if (automatic) {
+                        // On macOS a single long timer can wake ~10 ms late. Recheck the quiet
+                        // period with a short final timer, without spinning or dispatching early.
+                        delay(244L - ms())
+                        delay(250L - ms())
+                    }
+                    var prepared = 0L
                     var first = 0L
-                    val response = Client.stream(endpoint, key, fill = fill) { if (first == 0L) first = ms() }
+                    val line = InlineFirstLine(fill.suffix)
+                    // Catalog discovery may suspend. Re-check files and consent at dispatch time.
+                    val response = Client.stream(endpoint, key, fill = fill, beforeDispatch = {
+                        if (!valid(sources)) throw CancellationException()
+                        prepared = ms()
+                    }) { piece ->
+                        if (first == 0L) first = ms()
+                        line.add(piece)?.let { prefix.complete(InlinePrefix(it, sources)) }
+                    }
                     val capped = response.finishReason == "length"
                     if (!response.finished && !capped)
                         return@shared InlineAnswer(null, "模型没有正常结束本次补全，已丢弃。", sources, false)
@@ -137,10 +163,15 @@ class InlineProvider : InlineCompletionProvider {
                 } ?: return@build
                 state.last = answer.status
                 val text = answer.text ?: return@build
-                emit(InlineCompletionGrayTextElement(text))
+                if (!text.startsWith(delivered)) return@build
+                val remaining = text.substring(delivered.length)
+                if (remaining.isNotEmpty()) emit(InlineCompletionGrayTextElement(remaining))
+                earlySession = null
+                state.last = answer.status + " · 首条可用 " + (if (delivered.isEmpty()) ms() else firstUsable) + "ms"
             } catch (ex: CancellationException) { throw ex }
             catch (ex: ProcessCanceledException) { throw ex }
             catch (ex: Exception) { if (current()) state.last = problem(ex) }
+            finally { earlySession?.let { state.dismiss(it) } }
         }
     }
 }

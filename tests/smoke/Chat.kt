@@ -299,6 +299,59 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
         val saved = History(project).load().first()
         check(saved.items.first().uploads == 2 && "iVBOR" !in com.google.gson.Gson().toJson(saved))
         report.appendText("PASS both images and file text sent through the sidebar, no image in subsequent question or history\n")
+        button("新建会话").doClick()
+        for (editing in listOf(false, true)) {
+            if (editing) {
+                mode("编辑")
+                button("新建会话").doClick()
+            }
+            input.text = "Steer running"
+            button("发送").doClick()
+            withTimeout(4000) {
+                while (!button("补充本轮").isEnabled) delay(10)
+                while (History(project).load().firstOrNull()?.items?.lastOrNull()?.checkpoint?.contains("未恢复") != true)
+                    delay(20)
+            }
+            val snapshot = History(project).load().first().items.last()
+            check(snapshot.prompt == "Steer running" && !snapshot.complete && snapshot.execution == null)
+            input.text = "keep signature"
+            button("补充本轮").doClick()
+            check(input.text.isEmpty())
+            if (!editing) {
+                input.text = "Waiting FIFO one"
+                button("排队").doClick()
+                input.text = "Waiting FIFO two"
+                input.actionMap["send"].actionPerformed(null)
+                check(input.text.isEmpty() && button("取回").text.contains("2"))
+                promptChecks(panel, report, "active-queue", "补充本轮")
+            }
+            ready()
+            withTimeout(8000) {
+                while (History(project).load().first().items.last().complete != true) delay(50)
+            }
+            val journal = History(project).load().first().items
+            val amended = journal.first()
+            check(amended.prompt.endsWith("keep signature") && amended.rounds == 2 && amended.complete)
+            check(amended.metrics!!.traces.first().issue == dev.luke.assistant.RoundIssue.AMENDED)
+            check(amended.answer == if (editing) "Revised edit" else "Revised answer")
+            check(amended.metrics!!.checks.isNullOrEmpty() && "discard this" !in shown())
+            if (!editing) check(journal.drop(1).map { it.prompt } == listOf("Waiting FIFO one", "Waiting FIFO two"))
+        }
+        mode("问答")
+        input.text = "Steer running"
+        button("发送").doClick()
+        withTimeout(3000) { while (!button("补充本轮").isEnabled) delay(10) }
+        input.text = "Waiting FIFO paused"
+        button("排队").doClick()
+        button("停止").doClick()
+        ready()
+        button("取回").doClick()
+        check(input.text == "Waiting FIFO paused")
+        input.text = ""
+        delay(300)
+        check(History(project).load().first().items.none { it.prompt == "Waiting FIFO paused" })
+        report.appendText("PASS live checkpoints, amend before stale command, FIFO sends, no resumed approvals or queue after stop\n")
+        button("新建会话").doClick()
         if (!GraphicsEnvironment.isHeadless()) {
             val note = File(report.parentFile, "outside-sample.txt")
             check(root.parentFile == note.parentFile && note.createNewFile())
@@ -382,20 +435,41 @@ suspend fun chatTest(project: Project, editor: Editor, report: File) = withConte
                     delay(150)
                     val suffix = if (theme.isDark) "dark" else "light"
                     dialog("任务用量与耗时", "cache-$suffix", { button("任务用量与耗时").doClick() }) { controls ->
-                        val detail = controls.filterIsInstance<JLabel>().joinToString { it.text.orEmpty() }
+                        val detail = controls.filterIsInstance<JLabel>().joinToString { it.text.orEmpty() } +
+                            controls.filterIsInstance<JTextArea>().joinToString { it.text.orEmpty() }
                         check(listOf("20.0%", "0.00001", "自动路由", "未命中 80", "低风险", "首段正文", "首个 Token").all { it in detail }) { detail }
                     }
-                    picker.setChoices(catalog, AUTO_MODEL, accountOnly = true)
-                    check(selector.itemCount == 6 && picker.acceptsImages == true)
+                    val longCatalog = catalog + (1..16).map { catalog.first().copy(id = "model-$it", name = "Model $it") }
+                    picker.setChoices(longCatalog, AUTO_MODEL, accountOnly = true)
+                    check(selector.itemCount == longCatalog.size + 1 && picker.acceptsImages == true)
                     selector.showPopup()
                     delay(150)
                     val list = java.awt.Window.getWindows().filter { it.isShowing }.flatMap(::walk)
-                        .filterIsInstance<JList<*>>().first { it.isShowing && it.model.size == 6 &&
+                        .filterIsInstance<JList<*>>().first { it.isShowing && it.model.size == selector.itemCount &&
                             it.model.getElementAt(0).toString() == "自动" }
-                    val picture = java.awt.image.BufferedImage(list.width, list.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
-                    val g = picture.createGraphics()
-                    try { list.paint(g) } finally { g.dispose(); selector.hidePopup() }
-                    javax.imageio.ImageIO.write(picture, "png", File(report.parentFile, "routing-$suffix.png"))
+                    val pane = SwingUtilities.getAncestorOfClass(JScrollPane::class.java, list) as JScrollPane
+                    try {
+                        val picture = java.awt.image.BufferedImage(pane.width, pane.height, java.awt.image.BufferedImage.TYPE_INT_RGB)
+                        val g = picture.createGraphics()
+                        try { pane.paint(g) } finally { g.dispose() }
+                        javax.imageio.ImageIO.write(picture, "png", File(report.parentFile, "routing-$suffix.png"))
+                        val bar = pane.verticalScrollBar
+                        check(list.height > pane.viewport.height && (!bar.isVisible || bar.width == 0)) {
+                            "Model popup ${pane.javaClass.name} scrollbar covers ${bar.width}px"
+                        }
+                        pane.dispatchEvent(java.awt.event.MouseWheelEvent(pane, java.awt.event.MouseEvent.MOUSE_WHEEL,
+                            System.currentTimeMillis(), 0, 40, 40, 0, false, java.awt.event.MouseWheelEvent.WHEEL_UNIT_SCROLL, 2, 1))
+                        withTimeout(2000) { while (pane.viewport.viewPosition.y == 0) delay(20) }
+                        val down = checkNotNull(selector.getActionForKeyStroke(KeyStroke.getKeyStroke("DOWN"))) {
+                            "Missing combo Down action: ${selector.registeredKeyStrokes.toList()}"
+                        }
+                        repeat(selector.itemCount - 1) {
+                            down.actionPerformed(java.awt.event.ActionEvent(selector, java.awt.event.ActionEvent.ACTION_PERFORMED, "down"))
+                        }
+                        check(list.selectedIndex == list.model.size - 1 && list.lastVisibleIndex == list.selectedIndex) {
+                            "Combo Down moved to ${list.selectedIndex}, last visible ${list.lastVisibleIndex}"
+                        }
+                    } finally { selector.hidePopup() }
                 }
                 selector.selectedIndex = 1
                 check(settings().target(true).model == catalog.first().id)

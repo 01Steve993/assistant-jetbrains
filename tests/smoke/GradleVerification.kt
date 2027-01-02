@@ -57,4 +57,5 @@ suspend fun gradleVerificationTest(report: File) {
     check(success.state == CheckState.PASSED && success.tests == 2) { success }
     check(fixture.resolve("app/build").notExists() && fixture.resolve(path).readText().endsWith("true\n"))
     report.appendText("PASS offline Gradle multi-module Kotlin failure then two Java JUnit tests without writing to source\n")
+    moduleGradleTest(report, sdk, installed)
 }

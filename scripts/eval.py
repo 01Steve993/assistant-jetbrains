@@ -24,6 +24,9 @@ from smoke import ide_command, modules
 sys.path.insert(0, str(Path("tests/eval").resolve()))
 import suite as standard
 
+MATRIX_BASES = {"openrouter": "https://openrouter.ai/api/v1",
+                "openai": "https://api.openai.com/v1", "deepseek": "https://api.deepseek.com"}
+
 
 def routing_reply(prompt, task, faulty):
     from routing_checks import replay
@@ -58,8 +61,9 @@ def scripted(prompt, faulty, suite):
         calls.extend({"tool": "find_references", "query": alias} for alias in task.get("aliases", []))
         return {"title": "工程检索", "tools": calls}
     if task["group"] in ("locate", "retrieval"):
-        # Only use lines returned by the IDE. Imports carry a separate [import] prefix.
-        refs = list(dict.fromkeys(re.findall(r"(?m)^([\w./-]+:\d+) ", prompt)))
+        # Lexical rows can be annotated even when the IDE cannot resolve a symbol.
+        # Keep excluding imports, non-calls and method references, including nested labels.
+        refs = list(dict.fromkeys(re.findall(r"(?m)^(?:\[text candidate\] )?([\w./-]+:\d+) ", prompt)))
         if not refs:
             return "未找到声明或调用位置。"
         if faulty:
@@ -125,7 +129,7 @@ def valid_id(name):
     return re.fullmatch(r"~?[a-zA-Z0-9][a-zA-Z0-9_/.:+-]{0,150}", name) and not name.startswith("sk-")
 
 
-def arguments():
+def arguments(argv=None, *, acceptance=False):
     parser = argparse.ArgumentParser(description="默认离线回放。--live 使用指定服务，可能产生费用。")
     parser.add_argument("--live", choices=["deepseek", "openai", "ollama", "bailian", "openrouter"])
     parser.add_argument("--model", action="append", help="同平台模型 ID，可重复传入或逗号分隔。省略后交互选择")
@@ -135,7 +139,7 @@ def arguments():
     parser.add_argument("--replay", choices=["scripted", "mirror", "alternative", "faulty", "unmetered", "dropped", "dropped-first"], action="append",
                         help="离线回放正确、故意错误或缺失用量的响应。可重复传入")
     parser.add_argument("--effort", choices="default none minimal low medium high xhigh max".split())
-    parser.add_argument("--effort-map", type=Path, help="OpenRouter 开发卷固定模型档位，JSON 对象中每个模型对应一组档位")
+    parser.add_argument("--effort-map", type=Path, help="OpenAI、DeepSeek 或 OpenRouter 开发卷，每个模型对应一组档位")
     parser.add_argument("--resume", type=Path, help="沿用相同配置的已计费记录，预算含已完成部分")
     parser.add_argument("--parallel", type=int, choices=range(1, 17), default=1, help="路由评测同时在途的任务数，默认 1")
     parser.add_argument("--max-rounds", type=int, choices=range(1, 7), default=6)
@@ -155,7 +159,11 @@ def arguments():
     for kind in ("input", "output", "cached"):
         parser.add_argument(f"--{kind}-rate", help="手动覆盖每百万 token 单价，仅用于单模型")
     parser.add_argument("--output", type=Path, help="build/eval/ 下的新 .json 文件，自动生成同名 .md 报告")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
+    # Only the 1.1 controller can supply a verified block. No public flag bypasses the legacy comparison guards.
+    args.acceptance = acceptance
+    if acceptance and (not args.compare_auto or args.suite != "routing" or args.split != "release" or not args.compare_trial):
+        parser.error("1.1 对照仅接受完整的 release 试次")
     folder = Path("build/eval")
     if args.output is None:
         args.output = folder / datetime.now().strftime("results-%Y%m%d-%H%M%S-%f.json")
@@ -171,8 +179,8 @@ def arguments():
     if args.suite != "routing" and (args.split or args.strategy or args.evidence or args.parallel > 1 and not args.compare_auto
                                     or args.effort_map or args.resume):
         parser.error("分卷、策略和校准数据只用于 routing")
-    if args.save_catalog and (not args.list_models or args.live != "openrouter" or not args.model or args.budget):
-        parser.error("保存目录仅用于 --live openrouter --list-models --model，无推理预算")
+    if args.save_catalog and (not args.list_models or args.live not in MATRIX_BASES or not args.model or args.budget):
+        parser.error("保存目录仅用于 OpenRouter、OpenAI 或 DeepSeek 的 --list-models --model，无推理预算")
     if args.catalog_lock and not (args.compare_auto and args.live):
         parser.error("候选目录锁仅用于版本实测")
     if args.compare_trial is not None and not args.compare_auto:
@@ -180,8 +188,9 @@ def arguments():
     if args.split == "release" and (not args.compare_auto or args.case or args.repeat != 1 or args.max_rounds != 6):
         parser.error("验收卷需完整双组、六轮上限，每次执行一个完整试次")
     if args.compare_auto:
-        if ((args.suite == "routing" and args.split != "release") or args.live not in (None, "openrouter")
-                or args.strategy or args.effort or args.input_rate or args.verify_models or args.list_models
+        providers = (None, *MATRIX_BASES) if acceptance else (None, "openrouter")
+        if ((args.suite == "routing" and args.split != "release") or args.live not in providers
+                or args.strategy or (args.effort and not acceptance) or args.input_rate or args.verify_models or args.list_models
                 or args.evidence or args.resume or args.live and (not args.catalog_lock or not args.budget)):
             parser.error("--compare-auto 只用于普通卷及 release 卷，默认档、冻结 OpenRouter 目录与预算或离线回放")
         args.strategy = ["fixed", "adaptive"]
@@ -245,13 +254,13 @@ def arguments():
         parser.error("预算必须为正十进制数，最多八位小数")
     args.levels = None
     if args.effort_map:
-        if (args.split != "dev" or args.strategy != ["fixed"] or args.live != "openrouter" or args.effort
+        if (args.split != "dev" or args.strategy != ["fixed"] or args.live not in MATRIX_BASES or args.effort
                 or args.input_rate or args.list_models or args.verify_models or not args.models):
-            parser.error("档位组合仅用于已选定模型、按目录计价的 OpenRouter 固定模型开发卷")
+            parser.error("档位组合仅用于已选定模型、自动计价的 OpenAI、DeepSeek 或 OpenRouter 固定模型开发卷")
         args.levels = json.loads(args.effort_map.read_text())
         if not valid_levels(args.levels, args.models):
             parser.error("档位组合需匹配所选模型并使用非重复的明确档位")
-    if args.resume and (args.live != "openrouter" or not (args.levels or args.evidence) or not args.budget or args.case):
+    if args.resume and (args.live not in MATRIX_BASES or not (args.levels or args.evidence) or not args.budget or args.case):
         parser.error("续跑需指定整卷、总预算以及开发档位或封存配置")
     if not args.live and args.input_rate is None:
         args.input_rate, args.output_rate, args.cached_rate = "1", "2", "0.5"
@@ -284,9 +293,15 @@ def select_models(args, models):
             sys.exit("当前目录没有可选的文本模型，请检查服务权限并刷新。")
         sys.exit("没有可用文本模型。")
     if args.models and not args.list_models:
-        allowed = {entry["id"] for entry in models}
+        allowed = {entry["id"]: entry for entry in models}
         if any(model not in allowed for model in args.models):
-            sys.exit("有模型不在当前 OpenRouter 目录中，整批未发起推理。请刷新列表并核对模型 ID。")
+            sys.exit("有模型不在当前服务目录中，整批未发起推理。请刷新列表并核对模型 ID。")
+        if args.levels:
+            for model, levels in args.levels.items():
+                item = allowed[model]
+                if (item["base"] != MATRIX_BASES[args.live] or
+                        not set(levels) <= {x.lower() for x in item["features"]["efforts"]}):
+                    sys.exit("候选地址或思考档位与当前目录不符，整批未发起推理。")
         return
     print("当前时段、1024 个输入 Token 所属档位 · 每百万 Token 输入 / 输出单价")
     for number, entry in enumerate(models, 1):
@@ -344,7 +359,8 @@ def frozen_catalog(proof, args, protocol, plugin_sha):
     levels = {m: [effort] for m in args.models}
     if "matrix" in lock:
         levels = lock["matrix"]
-        if (args.live != "openrouter" or args.effort or not valid_levels(levels, args.models)
+        if (args.live not in MATRIX_BASES or lock["base"] != MATRIX_BASES[args.live]
+                or args.effort or not valid_levels(levels, args.models)
                 or set(lock["selected"]) != set(args.models)
                 or any(lock["selected"][m] not in levels[m] for m in args.models)
                 or any(p["trials"] != 3 for p in profiles)
@@ -462,9 +478,34 @@ def run_count(args):
     return sum(fixed if s == "fixed" else 1 for s in args.strategy)
 
 
-def run(args, root, stack):
+def suite_hash(bank, name, comparison, paired):
+    suite = hashlib.sha256(Path("tests/eval/Evaluation.kt").read_bytes())
+    suite.update(Path(bank.__file__).read_bytes())
+    if comparison:
+        suite.update(Path("tests/eval/BudgetProbe.java").read_bytes())
+    if name in ("engineering", "context"):
+        suite.update(Path("tests/eval/java_checks.py").read_bytes())
+    if name == "context":
+        suite.update(Path("tests/eval/context_checks.py").read_bytes())
+    if name == "routing":
+        for path in sorted(Path("tests/eval/routing").glob("*.py")) + [
+                Path("tests/eval/routing_checks.py"), Path("tests/eval/context_checks.py"), Path("tests/eval/java_checks.py")]:
+            suite.update(path.read_bytes())
+        for path in (Path("scripts/eval.py"), Path("scripts/compare-evals.py"), Path("scripts/routing_report.py")):
+            suite.update(path.read_bytes())
+        if paired:
+            suite.update(Path("tests/eval/Paired.kt").read_bytes())
+            suite.update(Path("scripts/paired_report.py").read_bytes())
+    return suite
+
+
+def run(args, root, stack, *, credential=None):
     env = os.environ.copy()
-    key = env.pop("CODETWILL_EVAL_KEY", "").strip()
+    if args.acceptance:
+        env.pop("CODETWILL_EVAL_KEY", None)
+        key = credential or ""
+    else:
+        key = env.pop("CODETWILL_EVAL_KEY", "").strip()
     config = {"backend": args.live or "scripted", "workspace": args.workspace}
     props = [f"-Deval.{k}={v}" for k, v in config.items() if v is not None]
     bank = args.bank
@@ -486,7 +527,10 @@ def run(args, root, stack):
         routing_checks.preflight(tasks)
         if args.split == "paired" and args.live:
             props.append("-Deval.paired=true")
-        props += ["-Deval.suite=routing", "-Deval.strategies=" + ",".join(args.strategy)]
+        strategies = args.strategy + (["keep"] if args.acceptance else [])
+        props += ["-Deval.suite=routing", "-Deval.strategies=" + ",".join(strategies)]
+        if args.acceptance:
+            props.append("-Deval.acceptance=true")
     if args.compare_auto:
         probe = Path(env["EVAL_RUNNER"]).resolve().with_name("probe.jar")
         props += ["-Deval.comparison=true", f"-Deval.trial={args.compare_trial or 1}", f"-javaagent:{probe}"]
@@ -508,7 +552,7 @@ def run(args, root, stack):
         if not args.models and not args.list_models and not args.verify_models and not sys.stdin.isatty():
             sys.exit("请指定 --model 或在交互终端选择模型。")
         if args.live != "ollama":
-            if not key and sys.stdin.isatty():
+            if not key and sys.stdin.isatty() and not args.acceptance:
                 key = getpass.getpass(f"{args.live} API Key: ").strip()
             if not key:
                 sys.exit("缺少 CODETWILL_EVAL_KEY，未请求模型。")
@@ -525,7 +569,8 @@ def run(args, root, stack):
             available = catalog(env, props)
             if args.save_catalog:
                 rows = {row["id"]: row for row in available}
-                if not args.models or any(m not in rows or "input" not in rows[m] or "output" not in rows[m] for m in args.models):
+                if not args.models or any(m not in rows or "input" not in rows[m] or "output" not in rows[m]
+                                          or rows[m]["features"].get("publicCatalog") for m in args.models):
                     sys.exit("候选不在目录或无法计价，未请求推理。")
                 snapshot = dict(base=rows[args.models[0]]["base"], catalog=[rows[m]["features"] for m in args.models])
                 with args.output.open("x") as out:
@@ -544,7 +589,8 @@ def run(args, root, stack):
         if args.split == "paired":
             # Three independent continuations per eligible failure, with a shared prefix.
             total *= 3
-        print(f"{args.live} · {', '.join(args.models)} · {total} 项任务 · 最多 {total * args.max_rounds} 次模型请求", flush=True)
+        maximum = total * args.max_rounds + (len(tasks) * (args.max_rounds - 2) if args.acceptance else 0)
+        print(f"{args.live} · {', '.join(args.models)} · {total} 项任务 · 最多 {maximum} 次模型请求", flush=True)
         if args.live != "ollama" and not args.budget:
             if not sys.stdin.isatty():
                 sys.exit("非交互批量实测请用 --budget 指定预算，未请求推理。")
@@ -570,23 +616,8 @@ def run(args, root, stack):
         folder.mkdir(parents=True)
         shutil.copy(jar, folder)
     sample = root / "sample"
-    suite = hashlib.sha256(Path("tests/eval/Evaluation.kt").read_bytes())
-    suite.update(Path(bank.__file__).read_bytes())
-    if args.compare_auto:
-        suite.update(Path("tests/eval/BudgetProbe.java").read_bytes())
-    if export_edits:
-        suite.update(Path("tests/eval/java_checks.py").read_bytes())
-    if args.suite == "context":
-        suite.update(Path("tests/eval/context_checks.py").read_bytes())
+    suite = suite_hash(bank, args.suite, args.compare_auto, args.split == "paired" or args.acceptance)
     if routing:
-        for path in sorted(Path("tests/eval/routing").glob("*.py")) + [
-                Path("tests/eval/routing_checks.py"), Path("tests/eval/context_checks.py"), Path("tests/eval/java_checks.py")]:
-            suite.update(path.read_bytes())
-        for path in (Path("scripts/eval.py"), Path("scripts/compare-evals.py"), Path("scripts/routing_report.py")):
-            suite.update(path.read_bytes())
-        if args.split == "paired":
-            suite.update(Path("tests/eval/Paired.kt").read_bytes())
-            suite.update(Path("scripts/paired_report.py").read_bytes())
         protocol = suite.hexdigest()
         if args.evidence:
             frozen_bytes = args.evidence.read_bytes()
@@ -727,6 +758,11 @@ def run(args, root, stack):
         data["evidenceVersion"] = "bundled"
         data["comparisonTrial"] = args.compare_trial or 1
         data["parallel"] = args.parallel
+        if args.acceptance:
+            branch = data["runs"].pop()
+            if branch["strategy"] != "keep":
+                raise ValueError("缺少原模型分支")
+            data["branches"] = branch["cases"]
     data["suiteVersion"] = suite.hexdigest()
     data["pluginSha256"] = hashlib.sha256((root / "plugins/Assistant/lib/assistant.jar").read_bytes()).hexdigest()
     return data

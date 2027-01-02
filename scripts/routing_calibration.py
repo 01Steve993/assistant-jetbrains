@@ -6,6 +6,7 @@ import hashlib
 import json
 from pathlib import Path
 
+import direct_calibration as direct
 import routing_report
 
 
@@ -36,9 +37,19 @@ def resource(data):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--write", action="store_true", help="Regenerate the resource from the pinned matrix")
+    parser.add_argument("--direct-raw", type=Path, help="Optionally reproduce the direct source from the two pinned private reports")
+    args = parser.parse_args()
     expected = resource(gzip.decompress(DEV.read_bytes()))
-    if parser.parse_args().write:
+    source = direct.compact(args.direct_raw) if args.direct_raw else gzip.decompress(direct.SOURCE.read_bytes())
+    measured = direct.resource(source)
+    if args.write:
         BUNDLE.write_bytes(expected)
+        if args.direct_raw:
+            direct.SOURCE.write_bytes(gzip.compress(source, mtime=0))
+        direct.BUNDLE.write_bytes(measured)
     if BUNDLE.read_bytes() != expected:
         raise SystemExit("Routing profiles differ from the approved matrix")
+    if direct.BUNDLE.read_bytes() != measured or gzip.decompress(direct.SOURCE.read_bytes()) != source:
+        raise SystemExit("Direct profiles differ from the approved matrix")
     print("Verified 72 profiles from 2,592 fixed development attempts", hashlib.sha256(expected).hexdigest())
+    print("Verified 24 direct profiles from 864 fixed development attempts", hashlib.sha256(measured).hexdigest())

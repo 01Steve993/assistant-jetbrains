@@ -3,6 +3,7 @@ import os
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
@@ -16,6 +17,15 @@ class LocationReplay(unittest.TestCase):
         self.assertEqual(runner.scripted(prompt + hits, False, runner.standard), "`other.py:13`")
         self.assertNotIn("`", runner.scripted(prompt + "无匹配", False, runner.standard))
 
+    def test_cites_lexical_calls_but_not_imports_or_non_calls(self):
+        prompt = "用户要求\n" + runner.standard.cases["locate"]["prompt"] + "\n\nTool find_symbol (shipping_fee)\n"
+        hits = ("data/pricing.py:1 def shipping_fee(total):\nTool find_references (shipping_fee)\n"
+                "[text candidate] [import] app/checkout.py:1 from data.pricing import shipping_fee\n"
+                "[text candidate] [non-call] app/checkout.py:3 fee = shipping_fee\n"
+                "[text candidate] app/checkout.py:5 return total + shipping_fee(total)")
+        self.assertEqual(runner.scripted(prompt + hits, False, runner.standard),
+                         "`data/pricing.py:1` 和 `app/checkout.py:5`")
+
 
 class AccountCatalog(unittest.TestCase):
     def run_cli(self, *options):
@@ -28,6 +38,15 @@ class AccountCatalog(unittest.TestCase):
         with patch.object(runner, "catalog") as get, self.assertRaisesRegex(SystemExit, "缺少"):
             self.run_cli("--list-models")
         get.assert_not_called()
+
+    def test_direct_preflight_checks_endpoint_and_every_effort(self):
+        args = SimpleNamespace(live="openai", list_models=False, models=["gpt-5.3-codex"],
+                               levels={"gpt-5.3-codex": ["medium"]})
+        model = dict(id=args.models[0], base="https://api.openai.com/v1", features=dict(efforts=["LOW", "MEDIUM"]))
+        runner.select_models(args, [model])
+        for invalid in (dict(base="https://proxy.test/v1"), dict(features=dict(efforts=["LOW"]))):
+            with self.assertRaisesRegex(SystemExit, "未发起推理"):
+                runner.select_models(args, [dict(model, **invalid)])
 
     @patch.dict(os.environ, {"CODETWILL_EVAL_KEY": "synthetic"})
     def test_explicit_batch_rejects_missing_model_before_inference(self):

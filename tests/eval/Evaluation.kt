@@ -89,15 +89,18 @@ private fun features(e: Endpoint, m: ModelInfo, rates: TokenRates?, canonical: B
     val tariff = m.tariff ?: officialTariff(e)
     // The service can return the same supported levels in a different order on successive GETs.
     // Normalize the snapshot only, keeping the policy and historical calibration format untouched.
-    val levels = m.effortLevels.ifEmpty { e.efforts }
+    val levels = if (e.officialOpenAI || e.backend == Backend.DEEPSEEK) e.chatEfforts(m)
+        else m.effortLevels.ifEmpty { e.efforts }
     return mapOf("id" to m.id, "rates" to (rates ?: tariff?.rates(1024, System.currentTimeMillis())),
         "context" to m.contextLength, "outputLimit" to m.maxCompletionTokens,
         "efforts" to if (canonical) levels.sortedBy { it.name } else levels, "parameters" to m.parameters?.sorted(),
-        "inputs" to m.inputs?.sorted(), "specialty" to m.specialty)
+        "inputs" to m.inputs?.sorted(), "specialty" to m.specialty,
+        "publicCatalog" to m.publicCatalog.takeIf { it })
 }
 
-// Observe the payload at the point of dispatch, after context budgeting. Never replay a comparison response.
-private class Observation(private val lines: Map<String, List<String>>) {
+// Observe dispatch after context budgeting. Replayed prefixes make no reservation and incur no new charge.
+private class Observation(private val lines: Map<String, List<String>>, attest: Boolean) {
+    val requests = if (attest) mutableListOf<String>() else null
     val seen = mutableSetOf<String>()
 
     var reservations = 0
@@ -109,6 +112,8 @@ private class Observation(private val lines: Map<String, List<String>>) {
             return
         }
         reservations++
+        requests?.add(java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256")
+            .digest(Gson().toJson(payload).toByteArray())))
         if (lines.isEmpty()) return
         val input = (payload.last() as Turn).content.lines()
         for ((index, text) in input.withIndex()) {
@@ -173,7 +178,8 @@ private fun export(result: TaskResult, candidate: Path, observation: Observation
 }
 
 private data class Record(val id: String, val group: String, val trial: Int, val passed: Boolean,
-                          val reason: String?, val metrics: TaskMetrics, val proof: Proof? = null)
+                          val reason: String?, val metrics: TaskMetrics, val proof: Proof? = null,
+                          val requestDigests: List<String>? = null)
 // For paired trials only the previous decision is frozen. Requests, upgrades, grading and costs are live.
 private data class Pick(val model: String, val effort: Effort, val window: Int)
 private data class Previous(val first: Pick, val kind: String, val risk: Risk, val reason: String?,
@@ -215,6 +221,7 @@ class Evaluation : ApplicationStarter {
             val currency = bases.first().target(true).currency
             val previous = System.getProperty("eval.previous", "0").toBigDecimal()
             val comparison = System.getProperty("eval.comparison") == "true"
+            val acceptance = System.getProperty("eval.acceptance") == "true"
             val limit = System.getProperty("eval.budget")?.toBigDecimal()
                 ?: if (comparison && provider == "scripted") 100.toBigDecimal() else null
             val budget = limit?.let { RequestBudget(it - previous, currency) }
@@ -232,7 +239,9 @@ class Evaluation : ApplicationStarter {
                 }
             }
             val evidenceFile = root.parent.resolve("evidence.json")
-            val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else RouteEvidence.bundled
+            // An explicit matrix overrides provisional backups. Let the plugin load its own evidence just as the sidebar does.
+            val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else null
+            if (acceptance) check(evidence == null)
             val baseline = root.parent.resolve("previous.json").let {
                 if (Files.exists(it)) gson.fromJson(Files.readString(it), Baseline::class.java) else null
             }
@@ -256,7 +265,7 @@ class Evaluation : ApplicationStarter {
                 val matrix = root.parent.resolve("levels.json").let {
                     if (Files.exists(it)) com.google.gson.JsonParser.parseString(Files.readString(it)).asJsonObject else null
                 }
-                val configs = bases.flatMap { c ->
+                val configs = (if (acceptance) bases.take(1) else bases).flatMap { c ->
                     val info = pool.find { it.id == c.chat.model }
                     val levels = matrix?.getAsJsonArray(c.chat.model)?.map { it.asString }
                         ?: listOfNotNull(System.getProperty("eval.effort"))
@@ -269,6 +278,11 @@ class Evaluation : ApplicationStarter {
                 val runs = System.getProperty("eval.strategies", "fixed").split(",").flatMap { strategy ->
                     if (strategy == "fixed") fixed.map { Run(it.chat.model, it.target(true).effort.name.lowercase(), strategy) }
                     else listOf(Run("auto-" + strategy, "auto", strategy))
+                }
+                if (acceptance) {
+                    check(comparison && routing && rounds == 6 && repeats == 1 && tasks.size == 72 && skip.isEmpty())
+                    check(runs.map { it.strategy } == listOf("fixed", "adaptive", "keep"))
+                    check(pool.none { it.publicCatalog })
                 }
                 data["runs"] = runs
                 fun snapshot(models: List<ModelInfo>) = models.map { m ->
@@ -297,8 +311,13 @@ class Evaluation : ApplicationStarter {
                 val active = ThreadLocal<Observation>()
                 if (comparison) {
                     val sink = java.util.function.Consumer<Any?> { value ->
-                        if (value is List<*> && halted.get() != null) throw ServiceProblem("对照已停止。")
-                        if (provider != "scripted" && value is Charge && value.source != "reported") halt("cost_unknown")
+                        if (value is List<*>) {
+                            // Direct DeepSeek tariffs can change between the catalog refresh and the next turn.
+                            if (acceptance && provider == "deepseek" && snapshot(pool) != data["catalog"]) halt("catalog_changed")
+                            if (halted.get() != null) throw ServiceProblem("对照已停止。")
+                        }
+                        val source = if (acceptance && provider in listOf("openai", "deepseek")) "reference" else "reported"
+                        if (provider != "scripted" && value is Charge && value.source != source) halt("cost_unknown")
                         checkNotNull(active.get()).observe(value)
                     }
                     RequestBudget::class.java.getField("evalSink").set(checkNotNull(budget), sink)
@@ -319,7 +338,7 @@ class Evaluation : ApplicationStarter {
                 var checkedAt = System.nanoTime()
                 suspend fun eligible(): Boolean = catalogGate.withLock {
                     if (stopped() != null) return@withLock false
-                    if ((!routing && !comparison) || provider != "openrouter") return@withLock true
+                    if ((!routing && !comparison) || provider !in listOf("openrouter", "openai", "deepseek")) return@withLock true
                     // One fresh snapshot per block, then recheck after 32 starts or two minutes.
                     if (comparison && started++ < 32 && System.nanoTime() - checkedAt < 120_000_000_000L)
                         return@withLock true
@@ -349,11 +368,11 @@ class Evaluation : ApplicationStarter {
                     val current = item.current?.let(::file)
                     val document = current?.let { readAction { checkNotNull(FileDocumentManager.getInstance().getDocument(it)) } }
                     var task: AssistantTask? = null
-                    val observation = if (comparison) Observation(if (edit) emptyMap() else lines) else null
+                    val observation = if (comparison) Observation(if (edit) emptyMap() else lines, acceptance) else null
                     val failure = try {
                         val choice = when (run.strategy) {
                             "delayed", "immediate", "keep" -> {
-                                check(paired && tape != null && edit)
+                                check(tape != null && (paired && edit || acceptance && run.strategy == "keep"))
                                 val timing = if (run.strategy == "keep") UpgradeTiming.NEVER
                                     else UpgradeTiming.valueOf(run.strategy.uppercase())
                                 config.decide(RouteInput.from(edit, item.prompt, history, refs, current), pool,
@@ -367,6 +386,10 @@ class Evaluation : ApplicationStarter {
                             }
                         }
                         check(choice.endpoint.model != AUTO_MODEL)
+                        if (acceptance && run.strategy == "fixed") {
+                            check(choice.endpoint.model == run.model && choice.endpoint.effort.name.lowercase() == run.effort &&
+                                choice.upgrades.isEmpty() && choice.reason == null)
+                        }
                         val priced = if (rates == null) choice else choice.copy(first = choice.first.copy(rates = rates))
                         task = AssistantTask(project, priced.endpoint, edit, newSession = history.isEmpty(),
                             maxRounds = rounds, budget = budget, route = priced, keyProvider = { key })
@@ -383,8 +406,10 @@ class Evaluation : ApplicationStarter {
                     java.lang.ref.Reference.reachabilityFence(document)
                     val metrics = task?.metrics() ?: TaskMetrics("route_unavailable", e.effort, System.currentTimeMillis(),
                         0, null, 0, 0, 0, null, null, null, emptyList())
+                    val proof = tape?.proof()
                     if (comparison && stopped() == null) {
-                        if (observation?.reservations != metrics.rounds || observation.settlements != metrics.rounds)
+                        val billed = metrics.rounds - (proof?.reused ?: 0)
+                        if (observation?.reservations != billed || observation.settlements != billed)
                             halt("observation_error")
                         else if (metrics.outcome == "incomplete" || metrics.traces.any {
                                 it.issue == RoundIssue.STREAM_INCOMPLETE || it.issue == RoundIssue.STREAM_ERROR
@@ -394,12 +419,19 @@ class Evaluation : ApplicationStarter {
                     }
                     if ((routing || comparison) && metrics.rounds == 0 && stopped() == null) halt("preflight_error")
                     if (metrics.rounds != 0 || stopped() == null) {
-                        val record = Record(item.id, item.group, trial, failure == null, failure, metrics, tape?.proof())
+                        val record = Record(item.id, item.group, trial, failure == null, failure, metrics, proof, observation?.requests)
                         run.cases += record
                         if (routing) Files.writeString(journal, gson.toJson(listOf(i, record)) + "\n",
                             StandardOpenOption.CREATE, StandardOpenOption.APPEND)
                         if (!routing || ++completed % 64 == 0) checkpoint()
-                        if (tape == null || i != 0 || budget?.stopped != null) return
+                        if (tape == null || stopped() != null) return
+                        if (acceptance) {
+                            // Only compare a realized switch with continuing the very same failed prefix.
+                            val changed = metrics.traces.indexOfFirst { it.upgrade != null }
+                            if (run.strategy == "adaptive" && changed > 0) attempt(2, trial, item, tape.fork(changed))
+                            return
+                        }
+                        if (i != 0) return
                         val first = tape.opportunity ?: return
                         // Keep and delayed are identical through the second verified failure.
                         val change = metrics.traces.indexOfFirst { it.upgrade != null }
@@ -411,16 +443,19 @@ class Evaluation : ApplicationStarter {
                     }
                 }
                 // Interleave the arms, offsetting tasks so concurrent requests do not share the same prefix by design.
+                val arms = if (acceptance) 2 else runs.size
                 checkpoint()
                 kotlinx.coroutines.coroutineScope {
                     if (paired) {
                         check(runs.map { it.strategy } == listOf("delayed", "immediate", "keep") && skip.isEmpty())
                         for (trial in 1..repeats) for (item in tasks)
                             launch { gate.withPermit { attempt(0, trial, item, Tape()) } }
-                    } else for (trial in 1..repeats) for (pos in tasks.indices) for (step in runs.indices) {
-                        val i = (step + pos + trial - 1 + offset) % runs.size
+                    } else for (trial in 1..repeats) for (pos in tasks.indices) for (step in 0 until arms) {
+                        val i = (step + pos + trial - 1 + offset) % arms
                         val item = tasks[(pos + if (routing || comparison) i * 5 else 0) % tasks.size]
-                        if ("$i $trial ${item.id}" !in skip) launch { gate.withPermit { attempt(i, trial, item) } }
+                        if ("$i $trial ${item.id}" !in skip) launch {
+                            gate.withPermit { attempt(i, trial, item, if (acceptance && i == 1) Tape() else null) }
+                        }
                     }
                 }
                 checkpoint()

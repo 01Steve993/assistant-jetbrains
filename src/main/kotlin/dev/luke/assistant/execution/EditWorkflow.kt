@@ -10,6 +10,7 @@ internal interface EditInteraction {
     suspend fun plan(plan: EditPlan): EditPlan
     suspend fun configure(origin: String): RunCommand?
     suspend fun approve(request: RunPreview, purpose: String): RunApproval
+    suspend fun external(preview: ExternalPreview): Boolean
     suspend fun save(paths: List<String>): Boolean
 }
 
@@ -48,6 +49,7 @@ internal class EditWorkflow(
     private var scopeReviewed: String? = null
     private val failures = mutableSetOf<String>()
     private var checked = 0
+    private var externalData = false
     private lateinit var prompt: String
     private lateinit var risk: Risk
     private var progress: (String) -> Unit = {}
@@ -64,6 +66,18 @@ internal class EditWorkflow(
         plan = if (draft.review) review(draft) else draft
     }
 
+    suspend fun amend(text: String) {
+        lastCandidate?.invalidate()
+        lastCandidate = null
+        scopeReviewed = null
+        test = null
+        verifier.revoke()
+        prompt = text
+        val previous = checkNotNull(plan)
+        val draft = editPlan(text, risk, preference)
+        plan = if (previous.review || draft.review) review(draft.copy(review = true)) else draft
+    }
+
     private suspend fun review(draft: EditPlan): EditPlan {
         progress("等待确认编辑计划")
         val at = System.nanoTime()
@@ -76,11 +90,18 @@ internal class EditWorkflow(
         } finally { waitMs += (System.nanoTime() - at) / 1_000_000L }
     }
 
+    suspend fun external(preview: ExternalPreview): Boolean {
+        progress(if (preview.result == null) "等待授权本机工具" else "等待确认发送工具结果")
+        val accepted = ui.external(preview)
+        if (accepted && preview.result != null) externalData = true
+        return accepted
+    }
+
     suspend fun run(command: RunCommand, site: RunSite, proposal: Proposal?, purpose: String): CheckResult {
         if (site == RunSite.CURRENT && (proposal == null || proposal.count != 0 || proposal.accepted == 0))
             throw ServiceProblem("仅能验证已审阅并采纳的文件。")
         progress("准备${site.label}验证…")
-        val result = verifier.verify(command, site, proposal, ui::save) { preview ->
+        val result = verifier.verify(command, site, proposal, ui::save, allowReuse = !externalData) { preview ->
             progress("等待运行授权")
             val decision = ui.approve(preview.copy(candidate = proposal), purpose)
             currentCoroutineContext().ensureActive()

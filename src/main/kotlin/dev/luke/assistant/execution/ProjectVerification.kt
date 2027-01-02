@@ -24,6 +24,9 @@ internal data class TestSuggestion(val command: RunCommand?, val origin: String)
 internal fun matchingGradleTask(suggestion: RunCommand, name: String): Boolean =
     name == suggestion.gradleTask || ":$name" == suggestion.gradleTask
 
+private fun Proposal.affected() = files.filter { it.pending.isNotEmpty() || it.parts.any { p -> p.decision == Decision.ACCEPTED } }
+private fun List<FileChange>.paths() = flatMap { listOf(it.path, it.destination) }.filter { it.isNotBlank() }.distinct()
+
 private data class DirtyFile(val file: VirtualFile, val doc: Document, val stamp: Long, val path: String)
 private fun VirtualFile.encoded(text: String): ByteArray {
     if (!charset.newEncoder().canEncode(text)) throw ServiceProblem("文档编码无法表示修改内容。")
@@ -41,15 +44,29 @@ internal class ProjectVerification(private val project: Project) : Disposable {
     override fun dispose() = revoke()
     fun residuals() = RunDirectory.leftovers(cache)
 
-    private suspend fun indexed(files: ProjectFiles) = readAction {
-        val paths = hashSetOf<String>()
-        if (!ProjectFileIndex.getInstance(project).iterateContent { file ->
-                if (file.isInLocalFileSystem && !file.isDirectory && file.toNioPath().startsWith(files.root))
-                    paths += files.relative(file)
-                paths.size <= 40_000
-            }) throw ServiceProblem("项目文件过多，请缩小验证范围。")
-        paths
-    }
+    private data class Index(val paths: Set<String>, val large: Boolean)
+
+    private suspend fun indexed(files: ProjectFiles, include: (String) -> Boolean): Index = withTimeoutOrNull(30_000) {
+        val context = currentCoroutineContext()
+        readAction {
+            val paths = hashSetOf<String>()
+            var count = 0
+            var bytes = 0L
+            if (!ProjectFileIndex.getInstance(project).iterateContent { file ->
+                    context.ensureActive()
+                    if (file.isInLocalFileSystem && !file.isDirectory && file.toNioPath().startsWith(files.root)) {
+                        val path = files.relative(file)
+                        if (!exceedsImageLimit(count, bytes)) {
+                            count++
+                            bytes += file.length
+                        }
+                        if (include(path)) paths += path
+                    }
+                    paths.size <= 40_000
+                }) throw ImageLimit()
+            Index(paths, exceedsImageLimit(count, bytes))
+        }
+    } ?: throw ServiceProblem("收集验证文件超时，请缩小项目范围。")
 
     private suspend fun dirty(files: ProjectFiles): List<DirtyFile> {
         val unsaved = readAction {
@@ -68,21 +85,28 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         if (!files.policy.enabled || !TrustedProjects.isProjectTrusted(project))
             return@withContext TestSuggestion(null, "安全模式下无法运行验证")
         val privacy = Privacy(files.root, files.policy.exclusions)
-        val changed = proposal.files.filter { it.pending.isNotEmpty() || it.parts.any { p -> p.decision == Decision.ACCEPTED } }
-        val paths = indexed(files).filterTo(hashSetOf()) { path ->
+        val changed = proposal.affected()
+        val affected = changed.paths()
+        val jvm = affected.any { it.endsWith(".java") || it.endsWith(".kt") || it.endsWith(".kts") }
+        val markers = gradleScripts + setOf("gradlew", "gradle-wrapper.properties", "mvnw", "pom.xml",
+            "pytest.ini", "AndroidManifest.xml")
+        val modules = affected.mapTo(hashSetOf()) { it.substringBefore("/src/", "") }
+        val index = indexed(files) { path ->
             val name = path.substringAfterLast('/')
-            (name.endsWith(".py") || name in setOf("gradlew", "gradle-wrapper.properties", "mvnw", "pom.xml",
-                "build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts", "pytest.ini",
-                "AndroidManifest.xml")) && privacy.allows(files.root.resolve(path))
+            name in markers || !jvm && name.endsWith(".py") ||
+                jvm && modules.size > 1 && "/src/test/" in path && path.substringBefore("/src/test/") in modules &&
+                (name.endsWith(".kt") || name.endsWith(".java"))
         }
+        val paths = index.paths.filterTo(hashSetOf()) { privacy.allows(files.root.resolve(it)) }
         for (change in changed) {
             paths.remove(change.path)
             if (change.op != Operation.DELETE) paths.add(change.destination)
         }
         val installed = localGradle(files)
         if (installed != null) paths.remove("gradlew")
-        val affected = changed.flatMap { listOf(it.path, it.destination) }.filter { it.isNotBlank() }.distinct()
-        val command = selectChecks(paths, affected)
+        val initial = selectChecks(paths, affected)
+        val command = if (index.large && initial?.gradleTask == "test" && proposal.count > 0)
+            gradleModuleTests(paths, affected) ?: initial else initial
         val configuration = selectedTest(files.root, command)
         if (configuration?.command != null) return@withContext configuration
         TestSuggestion(command, when {
@@ -150,6 +174,7 @@ internal class ProjectVerification(private val project: Project) : Disposable {
     suspend fun verify(
         command: RunCommand, site: RunSite, proposal: Proposal? = null,
         confirmSave: suspend (List<String>) -> Boolean = { false },
+        allowReuse: Boolean = true,
         authorize: suspend (RunPreview) -> RunApproval
     ): CheckResult = withContext(Dispatchers.IO) {
         val policy = project.policy().copy()
@@ -192,11 +217,11 @@ internal class ProjectVerification(private val project: Project) : Disposable {
         val tools = environment()
         runner.run(command, site, {
             if (environment() != tools) throw ServiceProblem("项目工具链已变化，请重新确认命令。")
-            capture(ProjectFiles(project, policy), proposal, site)
-        }, ::allowed, tools, authorize)
+            capture(ProjectFiles(project, policy), proposal, site, command)
+        }, ::allowed, tools, allowReuse, authorize)
     }
 
-    private suspend fun capture(files: ProjectFiles, proposal: Proposal?, site: RunSite): ProjectImage {
+    private suspend fun capture(files: ProjectFiles, proposal: Proposal?, site: RunSite, command: RunCommand): ProjectImage {
         val pending = dirty(files)
         val buffers = readAction {
             pending.associate { file ->
@@ -204,21 +229,21 @@ internal class ProjectVerification(private val project: Project) : Disposable {
                 file.path to file.file.encoded(file.doc.text)
             }
         }
-        val visible = indexed(files)
+        val current = if (site == RunSite.CURRENT) indexed(files) { true }.paths else null
         val changes = linkedMapOf<String, ByteArray?>()
         val moves = mutableMapOf<String, String>()
         if (proposal != null) {
             if (!proposal.active) throw ServiceProblem("提案已失效，请重新生成。")
             val privacy = Privacy(files.root, files.policy.exclusions)
             for (change in proposal.files) {
-                if (site == RunSite.CURRENT) {
+                if (current != null) {
                     if (change.parts.none { it.decision == Decision.ACCEPTED }) continue
                     val original = files.root.resolve(change.path)
                     val dest = files.root.resolve(change.destination)
                     if (change.op != Operation.MODIFY && change.op != Operation.CREATE &&
                         !Files.notExists(original, java.nio.file.LinkOption.NOFOLLOW_LINKS))
                         throw ServiceProblem("已采纳的路径发生变化。")
-                    if (change.op != Operation.DELETE && (!privacy.allows(dest) || change.destination !in visible ||
+                    if (change.op != Operation.DELETE && (!privacy.allows(dest) || change.destination !in current ||
                             Files.size(dest) > 2_000_000 ||
                             Files.readString(dest, change.target?.file?.charset ?: Charsets.UTF_8)
                                 .removePrefix("\uFEFF").replace("\r\n", "\n") != change.content()))
@@ -230,7 +255,7 @@ internal class ProjectVerification(private val project: Project) : Disposable {
                 if (target != null) {
                     readAction { target.conflict(project, change.stamp, change.content()) }
                         ?.let { throw ServiceProblem(it) }
-                    if (change.path !in visible) throw ServiceProblem("验证文件不在当前项目中。")
+                    if (!files.inProject(target.file)) throw ServiceProblem("验证文件不在当前项目中。")
                 }
                 if (change.op != Operation.MODIFY && change.op != Operation.DELETE &&
                     !readAction { destination(project, privacy, change.destination) })
@@ -243,10 +268,9 @@ internal class ProjectVerification(private val project: Project) : Disposable {
                 }
             }
         }
-        val real = files.root.toRealPath()
         val job = currentCoroutineContext()
-        return ProjectImage.capture(real, files.policy.exclusions, buffers, changes, moves, included = {
-            real.relativize(it).joinToString("/") in visible
-        }, checkActive = { job.ensureActive() })
+        return verificationImage(files.root, command, site, files.policy.exclusions, buffers, changes, moves,
+            proposal?.affected()?.paths()?.toSet().orEmpty(), indexed = { current ?: indexed(files, it).paths },
+            checkActive = { job.ensureActive() })
     }
 }

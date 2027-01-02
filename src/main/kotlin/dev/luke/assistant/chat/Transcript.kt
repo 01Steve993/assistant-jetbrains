@@ -235,8 +235,8 @@ private fun compactLinks(spans: List<Span>, link: Regex?): List<Span> {
     }
 }
 
-internal fun Stack.question(project: Project, prompt: String, edit: Boolean, files: List<String>, jump: (String, Int) -> Unit,
-                            uploads: Int = 0) {
+internal fun questionBubble(project: Project, prompt: String, edit: Boolean, files: List<String>, jump: (String, Int) -> Unit,
+                            uploads: Int): JPanel {
     val blocks = if ('|' in prompt && "---" in prompt) parseReply(prompt) else emptyList()
     val body = if (blocks.any { it is ReplyBlock.TableRow })
         ReplyView(project, files, jump).apply { show(blocks) }.panel
@@ -260,12 +260,12 @@ internal fun Stack.question(project: Project, prompt: String, edit: Boolean, fil
     val metrics = bubble.getFontMetrics(UIUtil.getLabelFont())
     val preferred = if (body is JTextPane) body.text.lineSequence().maxOf { metrics.stringWidth(it) } + JBUI.scale(30)
         else Int.MAX_VALUE
-    row(object : JPanel(BorderLayout()) {
+    return object : JPanel(BorderLayout()) {
         override fun getInsets(): Insets = Insets(0, maxOf(JBUI.scale(26), width - maxOf(preferred, JBUI.scale(88))), 0, 0)
     }.apply {
         isOpaque = false
         add(bubble)
-    }, if (componentCount == 0) 6 else 21)
+    }
 }
 
 internal fun Stack.assistant(model: String, complete: Boolean = true): JLabel {

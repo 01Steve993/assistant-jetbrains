@@ -12,7 +12,7 @@ import javax.swing.*
 
 private fun noticeText(completion: Boolean) =
     "问答和编辑会发送问题、会话历史、相对路径和相关代码。长对话可能调用所选模型生成摘要。" +
-        (if (completion) "行内补全会在输入时自动发送代码。" else "") +
+        (if (completion) "行内补全会在输入时自动发送代码。智能预测下一处编辑优先在本地处理，每天最多额外请求 20 次。" else "") +
         "授权适用于所有项目，可在设置中撤回或按项目禁用。模型使用可能计费。"
 
 internal fun dataNotice(completion: Boolean) = JBTextArea(noticeText(completion)).apply {
@@ -42,10 +42,10 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
             confirm.isEnabled = false
             val p = profile("")
             val key = String(field.password).trim()
-            if (p.backend == Backend.OPENROUTER) chat.reset("")
+            chat.reset("")
+            fill.reset("")
             if (p.backend != Backend.OLLAMA && key.isEmpty()) {
                 result.text = "输入密钥会向所选地址请求模型列表。"
-                chat.reset(""); fill.reset("")
                 return
             }
             job = scope.launch {
@@ -55,9 +55,10 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
                     val choices = Catalog.list(p.endpoint("chat"), key, force)
                     ensureActive()
                     chat.setChoices(choices, p.backend.defaultModel, accountOnly = p.backend == Backend.OPENROUTER)
-                    val completions = fill.setChoices(choices, p.backend.defaultModel)
+                    val completions = fill.setChoices(choices, p.backend.defaultModel, accountOnly = p.backend == Backend.OPENROUTER)
                     result.text = when {
-                        choices.isEmpty() && p.backend == Backend.OPENROUTER -> "当前账号没有可选的聊天模型"
+                        choices.isEmpty() && p.backend == Backend.OPENROUTER -> "OpenRouter 目录没有聊天模型"
+                        choices.firstOrNull()?.publicCatalog == true -> "公共目录，权限未核实。请手动选模型。"
                         choices.isEmpty() -> "当前服务没有可用模型"
                         fill.id.isEmpty() -> "仅启用对话和编辑，可在设置中另配补全"
                         else -> "对话 ${choices.size} 个模型 · 补全 $completions 个"
@@ -99,7 +100,7 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
         base.document.onChange { field.text = ""; load() }
         provider.addActionListener {
             val option = provider.selectedItem as ServiceOption
-            val supportsFill = option != ServiceOption.BAILIAN && option != ServiceOption.OPENROUTER
+            val supportsFill = option != ServiceOption.BAILIAN
             chat.verify.isVisible = option == ServiceOption.OPENROUTER
             option.configure(base)
             field.text = ""
@@ -114,6 +115,7 @@ class QuickSetup(scope: CoroutineScope, status: (String) -> Unit) : JPanel(Borde
             form.revalidate()
             form.repaint()
         }
+        chat.onPick = { confirm.isEnabled = true }
         for (picker in listOf(chat, fill)) picker.refresh.addActionListener { load(true) }
         chat.verify.addActionListener {
             chat.verifyModels(scope, profile("").endpoint("chat"), String(field.password).trim()) { load(true) }

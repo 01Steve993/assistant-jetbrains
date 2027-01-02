@@ -1,0 +1,4033 @@
+{
+  "zipSha256": "531b40bd21a8eb6ed1bc55498331585bea09ed5feb7100f5837c384b17adc760",
+  "mode": "offline",
+  "models": {
+    "deepseek": {
+      "standard/locate": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/email-sites": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/stock-sites": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/expiry-sites": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/cost-sites": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/cursor-sites": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/retry-sites": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/port-sites": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/rename": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/rename-email": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/rename-availability": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/rename-expiry": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/rename-cursor": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/rename-port": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/boundary": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/email-case": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/handle-length": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/login-limit": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/reserved-stock": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/low-stock": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/subtotal": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/expired": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/seconds": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/free-limit": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/pagination": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/retry-count": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/milliseconds": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/last-port": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/test": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/test-login": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/test-restock": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/test-ttl": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/rename-module": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/move-module": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "standard/email-and-handle": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "standard/retry-policy": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "engineering/billing-anchor": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "engineering/atomic-stock": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "engineering/cent-allocation": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "engineering/stable-cursor": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "engineering/saturating-delay": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "engineering/journal-reversal": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "engineering/freight-migration": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "engineering/tenant-key": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "engineering/business-day": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "engineering/safety-stock": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "engineering/lane-fee": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "engineering/lane-eta": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/dense-freight": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/docstring-audit": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/recursive-queue": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/long-port": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "context/alias-address": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "context/alias-badge": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "context/quota-overloads": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "context/same-basename": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/java-clean": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/java-format": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/java-time": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/py-slug": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/py-totals": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/py-first": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/kt-fallback": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "context/kt-pipeline": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-columns": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-sniff-record": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-duration": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-caption-wrap": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-platform-gap": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-preview-set": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-fixture-graph": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-expiry": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-dsl-escape": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-peek-loop": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-wire-headers": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-negative-tag": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-ordered-prune": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-null-override": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-period-sign": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-url-empty-parts": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-wide-decimal": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-range-clamp": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-union-flag": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-mark-bounds": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-utf-offset": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-centered-pairs": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-word-boundary": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-suppressed": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-folded-keys": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-queue-capacity": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-cursor-groups": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-nested-views": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-overlap-tail": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-builder-alias": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-strict-pass": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-merge-collision": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-boxed-remove": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-duration-parts": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-alias-write": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-quota-merge": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-decorated-jobs": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-resource-scope": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-computed-key": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-yield-chain": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-receiver-clash": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-annotation-value": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-token-fallback": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-lazy-description": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-handler-catch": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-nested-codec": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-future-copy": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-branch-fallback": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-equal-keys": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-cheap-slots": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-money-round": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-guard-index": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-grouped-letters": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-error-spans": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-bucket-load": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/kt-base-grants": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-partial-future": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-nested-join": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-stock-snapshot": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/java-masked-bits": {
+        "first": "deepseek-flash",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "deepseek-v4-pro",
+        "backups": {}
+      },
+      "release/py-named-increment": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-decoded-pairs": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-counter-input": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/py-tenant-view": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-event-pair": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-resize-threshold": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-risk-sum": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/kt-signed-action": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-ext-opt": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-direction-flag": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-value-bounds": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      },
+      "release/java-overdraw-hook": {
+        "first": "deepseek-v4-pro",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "deepseek-flash",
+        "backups": {
+          "EDIT_FORMAT": "deepseek-flash",
+          "EDIT_ANCHOR": "deepseek-flash",
+          "JAVA_DIAGNOSTIC": "deepseek-flash",
+          "PYTHON_IMPORT": "deepseek-flash",
+          "TOOL_ARGUMENTS": "deepseek-flash",
+          "TOOL_BATCH": "deepseek-flash"
+        }
+      }
+    },
+    "openai": {
+      "standard/locate": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/email-sites": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/stock-sites": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/expiry-sites": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/cost-sites": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/cursor-sites": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/retry-sites": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/port-sites": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/rename": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/rename-email": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/rename-availability": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/rename-expiry": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/rename-cursor": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/rename-port": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/boundary": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/email-case": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/handle-length": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/login-limit": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/reserved-stock": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/low-stock": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/subtotal": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/expired": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/seconds": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/free-limit": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/pagination": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/retry-count": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/milliseconds": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/last-port": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/test": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/test-login": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/test-restock": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/test-ttl": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/rename-module": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/move-module": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "standard/email-and-handle": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "standard/retry-policy": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/billing-anchor": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "engineering/atomic-stock": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/cent-allocation": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/stable-cursor": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "engineering/saturating-delay": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/journal-reversal": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "engineering/freight-migration": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/tenant-key": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/business-day": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/safety-stock": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "engineering/lane-fee": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "engineering/lane-eta": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/dense-freight": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/docstring-audit": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/recursive-queue": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/long-port": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "context/alias-address": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "context/alias-badge": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "context/quota-overloads": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "context/same-basename": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/java-clean": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/java-format": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/java-time": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/py-slug": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/py-totals": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/py-first": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/kt-fallback": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "context/kt-pipeline": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-columns": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-sniff-record": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-duration": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-caption-wrap": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-platform-gap": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-preview-set": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-fixture-graph": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-expiry": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-dsl-escape": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-peek-loop": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-wire-headers": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-negative-tag": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-ordered-prune": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-null-override": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-period-sign": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-url-empty-parts": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-wide-decimal": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-range-clamp": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-union-flag": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-mark-bounds": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-utf-offset": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-centered-pairs": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-word-boundary": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-suppressed": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-folded-keys": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-queue-capacity": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-cursor-groups": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-nested-views": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-overlap-tail": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-builder-alias": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-strict-pass": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-merge-collision": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-boxed-remove": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-duration-parts": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-alias-write": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-quota-merge": {
+        "first": "gpt-5.4-mini",
+        "effort": "MEDIUM",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-decorated-jobs": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-resource-scope": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-computed-key": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-yield-chain": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-receiver-clash": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-annotation-value": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-token-fallback": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-lazy-description": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-handler-catch": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-nested-codec": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-future-copy": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-branch-fallback": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-equal-keys": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-cheap-slots": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-money-round": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-guard-index": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-grouped-letters": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-error-spans": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-bucket-load": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/kt-base-grants": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-partial-future": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-nested-join": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-stock-snapshot": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/java-masked-bits": {
+        "first": "gpt-5.4-mini",
+        "effort": "LOW",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "gpt-5.3-codex",
+        "backups": {}
+      },
+      "release/py-named-increment": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-decoded-pairs": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-counter-input": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/py-tenant-view": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-event-pair": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-resize-threshold": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-risk-sum": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/kt-signed-action": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-ext-opt": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-direction-flag": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-value-bounds": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      },
+      "release/java-overdraw-hook": {
+        "first": "gpt-5.3-codex",
+        "effort": "MEDIUM",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "gpt-5.4-mini",
+        "backups": {
+          "EDIT_FORMAT": "gpt-5.4-mini",
+          "EDIT_ANCHOR": "gpt-5.4-mini",
+          "JAVA_DIAGNOSTIC": "gpt-5.4-mini",
+          "PYTHON_IMPORT": "gpt-5.4-mini",
+          "TOOL_ARGUMENTS": "gpt-5.4-mini",
+          "TOOL_BATCH": "gpt-5.4-mini"
+        }
+      }
+    },
+    "openrouter": {
+      "standard/locate": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/email-sites": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/stock-sites": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/expiry-sites": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/cost-sites": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/cursor-sites": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/retry-sites": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/port-sites": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/rename": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/rename-email": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/rename-availability": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/rename-expiry": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/rename-cursor": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/rename-port": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/boundary": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/email-case": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/handle-length": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/login-limit": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "standard/reserved-stock": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "standard/low-stock": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/subtotal": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "standard/expired": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/seconds": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/free-limit": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/pagination": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/retry-count": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/milliseconds": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/last-port": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/test": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/test-login": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "standard/test-restock": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/test-ttl": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/rename-module": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/move-module": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "standard/email-and-handle": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "standard/retry-policy": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "engineering/billing-anchor": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "engineering/atomic-stock": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "engineering/cent-allocation": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "engineering/stable-cursor": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "engineering/saturating-delay": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "engineering/journal-reversal": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "engineering/freight-migration": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "engineering/tenant-key": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "engineering/business-day": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "engineering/safety-stock": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "engineering/lane-fee": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "engineering/lane-eta": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/dense-freight": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/docstring-audit": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/recursive-queue": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/long-port": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "context/alias-address": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "context/alias-badge": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "context/quota-overloads": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "context/same-basename": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "retrieval",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/java-clean": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/java-format": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/java-time": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/py-slug": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/py-totals": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/py-first": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/kt-fallback": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "HIGH",
+        "kind": "style",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "context/kt-pipeline": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-columns": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-sniff-record": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-duration": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-caption-wrap": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-platform-gap": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-preview-set": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "XHIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {}
+      },
+      "release/py-fixture-graph": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-expiry": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/kt-dsl-escape": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-peek-loop": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-wire-headers": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/kt-negative-tag": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-ordered-prune": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "XHIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {}
+      },
+      "release/kt-null-override": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/kt-period-sign": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "XHIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {}
+      },
+      "release/kt-url-empty-parts": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-wide-decimal": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-range-clamp": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-union-flag": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-mark-bounds": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "LOW",
+        "kind": "fix",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-utf-offset": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-centered-pairs": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-word-boundary": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "XHIGH",
+        "kind": "recovery",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {}
+      },
+      "release/java-suppressed": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "LOW",
+        "kind": "recovery",
+        "risk": "MEDIUM",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-folded-keys": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-queue-capacity": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-cursor-groups": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-nested-views": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-overlap-tail": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-builder-alias": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-strict-pass": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-merge-collision": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-boxed-remove": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-duration-parts": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-alias-write": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-quota-merge": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "MAX",
+        "kind": "qa",
+        "risk": "MEDIUM",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-decorated-jobs": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-resource-scope": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-computed-key": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-yield-chain": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/kt-receiver-clash": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/kt-annotation-value": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/kt-token-fallback": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/kt-lazy-description": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-handler-catch": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-nested-codec": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-future-copy": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-branch-fallback": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "retrieval",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-equal-keys": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-cheap-slots": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-money-round": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/py-guard-index": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-grouped-letters": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-error-spans": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-bucket-load": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/kt-base-grants": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "fix",
+        "risk": "HIGH",
+        "unavailable": "deepseek/deepseek-v4.1-flash-1214",
+        "backups": {}
+      },
+      "release/java-partial-future": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-nested-join": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-stock-snapshot": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/java-masked-bits": {
+        "first": "deepseek/deepseek-v4.1-flash-1214",
+        "effort": "NONE",
+        "kind": "style",
+        "risk": "LOW",
+        "unavailable": "moonshotai/kimi-k3.2-flash",
+        "backups": {}
+      },
+      "release/py-named-increment": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/py-decoded-pairs": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/py-counter-input": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/py-tenant-view": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/kt-event-pair": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/kt-resize-threshold": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/kt-risk-sum": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/kt-signed-action": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/java-ext-opt": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/java-direction-flag": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/java-value-bounds": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      },
+      "release/java-overdraw-hook": {
+        "first": "moonshotai/kimi-k3.2-flash",
+        "effort": "HIGH",
+        "kind": "refactor",
+        "risk": "HIGH",
+        "unavailable": "z-ai/glm-5.4",
+        "backups": {
+          "TOOL_ARGUMENTS": "z-ai/glm-5.4"
+        }
+      }
+    }
+  }
+}

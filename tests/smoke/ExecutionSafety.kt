@@ -6,6 +6,7 @@ import com.intellij.openapi.application.readAction
 import com.intellij.openapi.command.WriteCommandAction
 import com.intellij.openapi.components.service
 import com.intellij.openapi.fileEditor.FileDocumentManager
+import com.intellij.openapi.vfs.LocalFileSystem
 import dev.luke.assistant.*
 import kotlinx.coroutines.*
 import java.io.File
@@ -86,6 +87,8 @@ internal suspend fun executionSafety(files: ProjectFiles, report: File) {
             readAction { manager.isDocumentUnsaved(doc) }, "changed exclusion at save confirmation")
     } finally {
         if (saved == null) ignore.deleteIfExists() else ignore.writeText(saved)
+        // Consume the external change now so a delayed privacy refresh cannot cancel the next inline test.
+        LocalFileSystem.getInstance().findFileByNioFile(ignore)?.refresh(false, false)
         change(text)
         withContext(Dispatchers.EDT) { manager.saveDocument(doc) }
     }

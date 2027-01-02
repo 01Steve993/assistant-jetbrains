@@ -27,7 +27,8 @@ data class Profile(var backend: Backend = Backend.DEEPSEEK, var address: String 
 fun Endpoint.chatEfforts(info: ModelInfo?): List<Effort> {
     if (info == null || info.id != model || info.effortLevels.isEmpty()) return efforts
     return when (backend) {
-        Backend.OPENROUTER -> listOf(Effort.DEFAULT) + info.effortLevels
+        Backend.OPENROUTER -> if (info.parameters?.none { it == "reasoning" || it == "reasoning_effort" } == true)
+            listOf(Effort.DEFAULT) else listOf(Effort.DEFAULT) + info.effortLevels
         Backend.DEEPSEEK -> info.effortLevels
         Backend.COMPATIBLE -> if (info.parameters?.contains("reasoning_effort") == true)
             listOf(Effort.DEFAULT) + info.effortLevels.filter { !officialOpenAI || it in efforts }
@@ -35,6 +36,9 @@ fun Endpoint.chatEfforts(info: ModelInfo?): List<Effort> {
         else -> efforts
     }
 }
+
+fun Endpoint.fillEfforts(info: ModelInfo?): List<Effort> = if (backend == Backend.OPENROUTER)
+    chatEfforts(info).filterNot { it == Effort.DEFAULT }.sorted() else fillEfforts
 
 private fun Endpoint.canRestore(level: Effort) = level in efforts || backend == Backend.OPENROUTER ||
     backend == Backend.DEEPSEEK || backend == Backend.COMPATIBLE && !officialOpenAI
@@ -45,7 +49,7 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
                   var editModels: Map<String, String> = emptyMap(), var prices: Map<String, PriceFields> = emptyMap(),
                   var fillTokenLimit: Int = Context.DEFAULT_FILL_LIMIT, var adaptiveFill: Boolean = true,
                   var pasteWithStyle: Boolean = true, var pasteAsReference: Boolean = true,
-                  var contextWindows: Map<String, Int> = emptyMap()) {
+                  var contextWindows: Map<String, Int> = emptyMap(), var nextEdits: Boolean = true) {
     fun canSendCode() = configured && dataConsent
 
     private val Endpoint.preferenceKey get() = "$base|$model"
@@ -55,7 +59,10 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
         if (!chatting) {
             val endpoint = fill.endpoint(if (share && fill.endpoint("").base == e.base) "chat" else "fill")
             val levels = endpoint.fillEfforts
-            val level = efforts["inline|${endpoint.preferenceKey}"]?.takeIf { it in levels } ?: levels.firstOrNull()
+            // Account-specific effort support is rechecked against the current catalog before sending.
+            val level = efforts["inline|${endpoint.preferenceKey}"]?.takeIf {
+                endpoint.backend == Backend.OPENROUTER || it in levels
+            } ?: levels.firstOrNull()
             return if (level == null) endpoint else endpoint.copy(effort = level)
         }
         val saved = efforts[e.preferenceKey] ?: return e
@@ -74,11 +81,12 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
     fun withModel(model: String, editing: Boolean) = if (editing)
         copy(editModels = editModels + (target(true).base to model)) else copy(chat = chat.copy(model = model))
 
-    fun withFillEffort(level: Effort): Config {
+    fun withFillEffort(level: Effort, info: ModelInfo? = null): Config {
         val e = target(false)
-        require(level in e.fillEfforts)
+        val levels = e.fillEfforts(info)
+        require(level in levels || e.backend == Backend.OPENROUTER && level == Effort.DEFAULT)
         val key = "inline|${e.preferenceKey}"
-        return copy(efforts = if (level == e.fillEfforts.first()) efforts - key else efforts + (key to level))
+        return copy(efforts = if (level == Effort.DEFAULT || level == levels.firstOrNull()) efforts - key else efforts + (key to level))
     }
 
     fun window(e: Endpoint) = contextWindows[e.preferenceKey] ?: Context.DEFAULT_WINDOW
@@ -106,14 +114,24 @@ data class Config(var chat: Profile = Profile(), var fill: Profile = Profile(), 
 @State(name = "Assistant", storages = [Storage("Assistant.xml", roamingType = RoamingType.DISABLED)])
 class Settings : PersistentStateComponent<Config> {
     private val config = MutableStateFlow(Config())
+    private var backup: UpgradePreferences? = null
+    override fun initializeComponent() {
+        val saved = service<UpgradePreferences>()
+        config.value = saved.restore(config.value)
+        saved.remember(config.value)
+        backup = saved
+    }
     internal val updates: StateFlow<Config> get() = config
     override fun getState() = config.value
     override fun loadState(state: Config) {
         val old = config.value
         config.value = state
+        backup?.remember(state)
+        if (old.canSendCode() && (!state.canSendCode() || old.target(true).keyId != state.target(true).keyId))
+            revokeExternalPermissions()
         if (old.enabled != state.enabled || old.canSendCode() != state.canSendCode() ||
             old.fillTokenLimit != state.fillTokenLimit || old.adaptiveFill != state.adaptiveFill ||
-            old.target(false) != state.target(false)) invalidateInlineSessions()
+            old.nextEdits != state.nextEdits || old.target(false) != state.target(false)) invalidateInlineSessions()
     }
 }
 
@@ -128,17 +146,23 @@ class ProjectSettings(private val project: Project) : PersistentStateComponent<P
         val old = policy
         policy = state
         if (state != old) project.getServiceIfCreated(InlineState::class.java)?.invalidateVisible()
+        if (state != old) project.getServiceIfCreated(NextEdits::class.java)?.invalidate()
+        if (state != old) project.getServiceIfCreated(ExternalTools::class.java)?.revoke()
     }
 }
 
 fun settings() = service<Settings>().state
 fun Project.policy() = service<ProjectSettings>().state
 object Keys {
+    private val changes = java.util.concurrent.atomic.AtomicLong()
+    internal val revision get() = changes.get()
     internal val openRouterChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private fun attr(e: Endpoint) = CredentialAttributes(e.keyId, "API key")
     suspend fun read(e: Endpoint) = withContext(Dispatchers.IO) { PasswordSafe.instance.getPassword(attr(e)).orEmpty() }
     suspend fun write(e: Endpoint, value: String?) = withContext(Dispatchers.IO) {
         PasswordSafe.instance.setPassword(attr(e), value)
+        changes.incrementAndGet()
+        if (e.keyId == settings().target(true).keyId) revokeExternalPermissions()
         if (e.keyId == settings().target(false).keyId) invalidateInlineSessions()
         if (e.backend == Backend.OPENROUTER) openRouterChanges.emit(Unit)
     }
@@ -159,7 +183,7 @@ internal enum class ServiceOption(val backend: Backend) {
 }
 
 private class ServerForm(val chatting: Boolean, options: FormBuilder.() -> Unit = {}) {
-    val provider = JComboBox(ServiceOption.entries.filter { chatting || it !in listOf(ServiceOption.BAILIAN, ServiceOption.OPENROUTER) }.toTypedArray())
+    val provider = JComboBox(ServiceOption.entries.filter { chatting || it != ServiceOption.BAILIAN }.toTypedArray())
     val base = JBTextField()
     val model = ModelPicker(!chatting)
     val manual = JButton("高级…")
@@ -186,7 +210,7 @@ private class ServerForm(val chatting: Boolean, options: FormBuilder.() -> Unit 
         provider.addActionListener {
             val service = provider.selectedItem as ServiceOption
             manual.isEnabled = service != ServiceOption.OPENROUTER
-            model.verify.isVisible = service == ServiceOption.OPENROUTER
+            model.verify.isVisible = chatting && service == ServiceOption.OPENROUTER
             service.configure(base)
             model.reset(service.backend.defaultModel)
             secret.text = ""; clear.isSelected = false
@@ -261,6 +285,7 @@ class SettingsPage : Configurable {
     private val share = JCheckBox("地址相同时复用聊天密钥")
     private val consent = JCheckBox("允许向所选服务发送问题、会话历史、相对路径和相关代码")
     private val enable = JCheckBox("启用行内补全（输入停顿后自动请求）")
+    private val nextEdits = JCheckBox("智能预测下一处编辑（本地优先，每天最多 20 次额外请求）")
     private var scope: CoroutineScope? = null
     private var loadedChat: Profile? = null
     private var loadedFill: Profile? = null
@@ -277,14 +302,17 @@ class SettingsPage : Configurable {
         }
         fill.model.onSelectionChanged = {
             val profile = fill.profile()
-            if (profile != loadedFill) {
-                loadedFill = profile
-                val e = settings().copy(fill = profile).target(false)
-                strength.setLevels(e.fillEfforts, e.effort)
-                strength.isVisible = e.fillEfforts.isNotEmpty()
-                strengthLabel.isVisible = strength.isVisible
-                fill.panel.revalidate()
-            }
+            val e = settings().copy(fill = profile).target(false)
+            val levels = e.fillEfforts(fill.model.selected)
+            val previous = (strength.selectedItem as? Effort)?.takeIf { profile == loadedFill }
+            val saved = previous ?: e.effort
+            val stale = e.backend == Backend.OPENROUTER && saved != Effort.DEFAULT && saved !in levels
+            val choices = if (stale && levels.isEmpty()) listOf(Effort.DEFAULT) else levels
+            strength.setLevels(choices, if (saved == Effort.DEFAULT) choices.firstOrNull() ?: saved else saved)
+            strength.isVisible = choices.isNotEmpty()
+            strengthLabel.isVisible = strength.isVisible
+            loadedFill = profile
+            fill.panel.revalidate()
         }
         share.addActionListener { updateKeys(); discover(fill) }
         for (form in listOf(chat, fill)) {
@@ -308,7 +336,8 @@ class SettingsPage : Configurable {
         }
         return FormBuilder.createFormBuilder()
             .addComponent(JLabel("<html>输入密钥会获取模型列表。连接测试只发送合成样例。模型使用可能计费。<br>授权适用于所有项目，可在「CodeTwill · 项目隐私」限制范围。<br>开启补全后，输入时会自动发送相关代码。</html>"))
-            .addComponent(consent).addComponent(chat.panel).addComponent(enable).addComponent(share).addComponent(fill.panel)
+            .addComponent(consent).addComponent(chat.panel).addComponent(enable).addComponent(nextEdits)
+            .addComponent(share).addComponent(fill.panel)
             .addComponentFillVertically(JPanel(), 0).panel
     }
 
@@ -318,11 +347,15 @@ class SettingsPage : Configurable {
         // Loading or clearing a key must not erase the saved preference or expose it as a choice.
         if (profile.backend == Backend.OPENROUTER && saved.chat.backend == profile.backend &&
             profile.model.isBlank() && chat.change().isNullOrEmpty()) profile.model = saved.chat.model
-        val c = saved.copy(chat = profile, fill = fill.profile(), share = share.isSelected,
-            enabled = enable.isSelected, configured = true, dataConsent = consent.isSelected,
+        val inline = fill.profile()
+        val source = if (share.isSelected && inline.address == profile.address) chat else fill
+        if (inline.backend == Backend.OPENROUTER && saved.fill.backend == inline.backend &&
+            inline.model.isBlank() && source.change().isNullOrEmpty()) inline.model = saved.fill.model
+        val c = saved.copy(chat = profile, fill = inline, share = share.isSelected,
+            enabled = enable.isSelected, nextEdits = nextEdits.isSelected, configured = true, dataConsent = consent.isSelected,
             pasteWithStyle = styledPaste.isSelected, pasteAsReference = referencePaste.isSelected)
         val level = strength.selectedItem as? Effort
-        return if (level != null && level in c.target(false).fillEfforts) c.withFillEffort(level) else c
+        return if (level != null && fill.model.id.isNotBlank()) c.withFillEffort(level, fill.model.selected) else c
     }
     private fun updateKeys() {
         val own = config().target(false).credentialId != "chat"
@@ -389,6 +422,8 @@ class SettingsPage : Configurable {
             .let { it.withWindow(it.target(true), window.value) }
         try {
             if (c.chat.model == AUTO_MODEL) c.target(true).modelsUri() else c.target(true).uri(true)
+            if (c.enabled && strength.isVisible && strength.selectedItem == null)
+                throw ServiceProblem("当前补全模型不再支持原思考档位，请重新选择。")
             if (c.enabled) c.target(false).uri(false)
             else c.target(false).copy(model = "disabled").uri(false)
             val writes = listOf(chat, fill).filter { it.secret.isEnabled }.mapNotNull { form ->
@@ -408,6 +443,7 @@ class SettingsPage : Configurable {
         loadedFill = null
         window.value = c.window(c.target(true))
         chat.reset(c.chat); fill.reset(c.fill); share.isSelected = c.share; enable.isSelected = c.enabled
+        nextEdits.isSelected = c.nextEdits
         limit.value = c.fillTokenLimit
         adaptive.isSelected = c.adaptiveFill
         styledPaste.isSelected = c.pasteWithStyle

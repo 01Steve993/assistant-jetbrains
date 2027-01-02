@@ -26,6 +26,7 @@ private fun ModelInfo.subtitle(): String {
     if (inputs == null) labels.add(0, "输入能力未声明")
     else if (inputs == setOf("text")) labels.add(0, "文本")
     specialty?.let { labels.add(0, it) }
+    if (publicCatalog) labels.add(0, "公共目录，权限未核实")
     return labels.joinToString(" · ")
 }
 
@@ -116,7 +117,7 @@ internal class ModelRenderer(private val fill: Boolean) : ListCellRenderer<Model
         name.text = item.name
         detail.text = if (fill) when {
             item.fim == true -> "前后缀补全"
-            item.chatFill -> item.id
+            item.chatFill -> (if (item.publicCatalog) "公共目录，权限未核实 · " else "对话式补全 · ") + item.id
             else -> "补全能力未验证"
         } else item.subtitle()
         icons.icon = if (fill) null else CapabilityIcons(item.badges())

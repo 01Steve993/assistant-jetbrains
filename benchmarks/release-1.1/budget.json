@@ -1,0 +1,30 @@
+{
+  "basis": "historical prices and usage only",
+  "attemptsPerArm": 216,
+  "reusedAttempts": 0,
+  "families": {
+    "deepseek": {
+      "source": "dev-reference",
+      "fixedUSD": "0.796992460",
+      "autoUSD": "0.434419048"
+    },
+    "openai": {
+      "source": "dev-reference",
+      "fixedUSD": "2.14002530",
+      "autoUSD": "1.40406915"
+    },
+    "openrouter": {
+      "source": "1.0-release-reported",
+      "fixedUSD": "0.402300024",
+      "autoUSD": "0.10413996620"
+    }
+  },
+  "mainUSD": "5.28194594820",
+  "branchUSD": null,
+  "sources": {
+    "direct": "f4d41807a9c9f2e66bd55e8a53bf3a8519d3deb0d2f6f9a603b1ea64eb609de5",
+    "auto": "e72babdf263cdf35cc0bbb107c95476b84c3ae74ddbb13b6440e4b352c8fbb53",
+    "router": "ebe465b3f8fc80084f58a6923288797bc30060d6ae77b8df8b460e2df01cc981"
+  },
+  "manifest": "64a9062b37d5a128953ddbb54646cba6b7e8a7f600fd5971a88715050d49b02d"
+}

@@ -110,13 +110,16 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
                       record: (suspend (VirtualFile, String) -> Unit)? = null): List<Hint> {
         if (!policy.smart || DumbService.isDumb(project)) return emptyList()
         val q = LanguageHints.query(before) ?: return emptyList()
+        val ranking = LocalRanking(relative(current), before, q.type)
         val result = mutableListOf<Hint>()
         suspend fun extract(file: VirtualFile, rank: Int) {
             val body = text(file, 96000) ?: return
-            val found = LanguageHints.extract(q, relative(file), body, rank)
+            val path = relative(file)
+            val found = LanguageHints.extract(q, path, body, rank)
             if (found.isNotEmpty()) {
                 record?.invoke(file, body)
-                result += found
+                val score = ranking.score(path, codeOnly(body, file.extension))
+                found.mapTo(result) { it.copy(score = it.score + score) }
             }
         }
         try {
@@ -125,7 +128,10 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
                 // already collected signatures if resolving references exhausts the time budget.
                 val direct = readAction {
                     val scope = GlobalSearchScope.projectScope(project)
-                    q.files.flatMap { FilenameIndex.getVirtualFilesByName(it, scope).take(4) }
+                    q.files.flatMap { name ->
+                        FilenameIndex.getVirtualFilesByName(name, scope).take(80)
+                            .sortedByDescending { ranking.pathScore(relative(it)) }.take(4)
+                    }
                         .filter { it != current }.distinct().take(8)
                 }
                 for (file in direct) {
@@ -140,9 +146,12 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
                             files[file] = maxOf(files[file] ?: 0, rank)
                         }
                     }
-                    val doc = FileDocumentManager.getInstance().getCachedDocument(current)
+                    // A locally typed receiver usually resolves to its variable in the current file.
+                    // Keep the time for peer usages when a direct candidate already supplied signatures.
+                    val needReceiver = direct.size != 1 && (q.type == q.receiver || result.none { !it.isExample })
+                    val doc = if (needReceiver) FileDocumentManager.getInstance().getCachedDocument(current) else null
                     val psi = doc?.let { PsiDocumentManager.getInstance(project).getPsiFile(it) }
-                    if (direct.size != 1 && psi != null && q.offset < psi.textLength) {
+                    if (psi != null && q.offset < psi.textLength) {
                         var element: PsiElement? = psi.findElementAt(q.offset)
                         repeat(3) {
                             val resolved = element?.reference?.resolve()
@@ -159,7 +168,8 @@ class ProjectFiles(val project: Project, val policy: Policy, val savedOnly: Bool
                             ++count < 10
                         }, true)
                     }
-                    files.entries.filter { it.key !in direct }.sortedByDescending { it.value }.take(18 - direct.size)
+                    files.entries.filter { it.key !in direct }
+                        .sortedByDescending { it.value + ranking.pathScore(relative(it.key)) }.take(18 - direct.size)
                 }
                 for ((file, rank) in candidates) {
                     ensureActive()

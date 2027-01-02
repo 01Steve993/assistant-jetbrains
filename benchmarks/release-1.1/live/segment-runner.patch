@@ -1,0 +1,20 @@
+--- a/tests/eval/Evaluation.kt
++++ b/tests/eval/Evaluation.kt
+@@ -280,7 +280,16 @@
+                     else listOf(Run("auto-" + strategy, "auto", strategy))
+                 }
+                 if (acceptance) {
+-                    check(comparison && routing && rounds == 6 && repeats == 1 && tasks.size == 72 && skip.isEmpty())
++                    check(comparison && routing && rounds == 6 && repeats == 1 && tasks.size == 72)
++                    val segment = System.getProperty("eval.segment")
++                    if (segment == null) check(skip.isEmpty())
++                    else {
++                        val kept = skip.sorted().joinToString("\n").toByteArray()
++                        check(segment == java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(kept)))
++                        val keys = tasks.flatMap { listOf("0 1 ${it.id}", "1 1 ${it.id}") }.toSet()
++                        check(skip.isNotEmpty() && skip.size < keys.size && keys.containsAll(skip))
++                        data["segmentSkipSha256"] = segment
++                    }
+                     check(runs.map { it.strategy } == listOf("fixed", "adaptive", "keep"))
+                     check(pool.none { it.publicCatalog })
+                 }

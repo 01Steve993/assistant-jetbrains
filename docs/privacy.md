@@ -4,17 +4,21 @@ Effective December 26, 2026 · 2026 年 12 月 26 日生效
 
 Addendum for 0.4.2 · 0.4.2 补充说明 · 2026-12-28
 
-Local development changes through 1.0.0 · 本地候选版变动至 1.0.0
+Local development changes through 1.1.0 · 本地候选版变动至 1.1.0
 
 ## English
 
-**1.0.0 execution and project rules.** Ask and MCP cannot run commands. In Edit, you may approve the resolved program, arguments, directory and scope. For an eligible standard Python test on a copy, you may trust the identical invocation and snapshot during that open project session. Revoke it in the sidebar or close the project. Other commands, changed snapshots and runs in the working tree require individual approval. Saving affected changes in the working tree also requires confirmation. Restoring history does not replay a command.
+**1.0.0 execution and project rules.** Ask and the built-in read-only MCP server cannot run commands. In Edit, you may approve the resolved program, arguments, directory and scope. For an eligible standard Python test on a copy, you may trust the identical invocation and snapshot during that open project session. Revoke it in the sidebar or close the project. Other commands, changed snapshots and runs in the working tree require individual approval. Saving affected changes in the working tree also requires confirmation. Restoring history does not replay a command.
 
 The temporary copy can include allowed project files, unsaved text and the proposed changes. Files, reports and tool caches can remain locally after interruption. Use the sidebar to locate leftover copies. The process uses a reduced environment and your OS privileges. It may read files outside the copy, write to disk, access a network, run project scripts or incur charges. Project exclusions constrain CodeTwill's own access. They cannot confine an approved process. Only run code you trust.
 
 The local results panel can show a limited, filtered output tail. Error categories, checked relative paths and line numbers can be shared with the configured model to correct failures. This feature does not attach the raw process log. Local history may include a status summary, outcome, test count, timing, exit code and local repair counts. It omits the raw command, full output and session grants from execution records. Anything you paste or the model writes in a reply may still enter conversation history. Project `AGENTS.md` content is opt-in per directory. Matching rules can accompany model requests and confer no permissions. See [execution details](verification-1.0.md#english).
 
-**1.0 Auto.** Routing uses local rules and bundled development statistics. It sends no classification request. A verified high-risk correction may reuse validated context with a second model within the same service and credential, at most once, after the same verifiable error recurs. The local build includes aggregate OpenRouter development scores and per-request token counts for three models. Choosing a specific model disables this switch. Local history includes route reasons, model IDs, effort, costs and timing. Personal conversations never train the router.
+**Auto and next edits in 1.1.** Task classification stays local. Selection uses separate historical development results for each service. A high-risk request can send validated context to one other eligible model under the same service and credential after consecutive qualifying errors and a correction attempt. An unmeasured backup is marked as such. A manual model stays fixed. Local history can contain model names, reasoning levels, routing and correction reasons, timing and cost. Your conversations do not train the bundled selector.
+
+When code sharing, inline completion, project filtering and smart prediction are enabled, the IDE can send a signature, a caller fragment and candidate variable names to the configured completion service. This can happen while typing. Turn off smart prediction in Tools → CodeTwill to stop the extra requests. The local calendar day, dispatch count, known cost totals by currency and missing cost count are tracked per IDE configuration. Up to 20 extra requests per day are shared across projects, including dispatched requests cancelled later. Ordinary completions and chat have separate usage.
+
+**External MCP and pending work.** The optional client contacts a loopback server you select. Its address can be saved in project preferences. An independent token is stored in PasswordSafe by project and URL. Disconnect revokes access. To delete the token, use the connection dialog. During an Edit task, selected tool definitions are shared with the model. Confirm the arguments before sending them to the server and the returned text before forwarding it to your model. Local tools may reach other systems or change files. Declining the result cannot reverse an invocation. Pending drafts and execution grants are not restored after restart. Sent instructions and a summary of interrupted work can remain in local history.
 
 **0.5.3 OpenAI Responses.** For supported Pro and Codex models at the official OpenAI address, CodeTwill sends the selected context to `/v1/responses` with `store: false`. The IDE assembles the relevant history locally and does not send a previous response ID. Provider retention policies still apply.
 
@@ -48,13 +52,17 @@ The [read-only MCP service](mcp.md) is off by default. Starting it explicitly gr
 
 ## 中文
 
-**1.0.0 执行与项目规则。** 问答和 MCP 不能运行命令。编辑中可核对并授权实际程序、参数、工作目录和范围。仅临时副本中的特定标准 Python 测试可在本项目打开期间记住同一调用和快照的授权，可通过更多菜单撤销。其他命令、快照变化及当前工程运行均需单独同意。在当前工程保存涉及的文档还需确认。恢复会话不会启动旧进程。
+**1.0.0 执行与项目规则。** 问答和内置只读 MCP 服务不能运行命令。编辑中可核对并授权实际程序、参数、工作目录和范围。仅临时副本中的特定标准 Python 测试可在本项目打开期间记住同一调用和快照的授权，可通过更多菜单撤销。其他命令、快照变化及当前工程运行均需单独同意。在当前工程保存涉及的文档还需确认。恢复会话不会启动旧进程。
 
 临时副本可包含允许的项目文件、未保存文本和提案。中断后可能遗留本地文件、报告或工具缓存，可通过侧栏定位残留副本。进程仅继承精简的运行环境，但依然拥有本机用户权限，可以读取副本以外的文件、修改磁盘、访问网络或运行项目脚本，可能产生费用。项目排除规则约束插件自身读取，无法限制已授权程序。请仅运行可信代码。
 
 本地结果页可显示经筛选和截断的输出。纠错可能把错误类别、已核对的项目相对路径和行号发送给模型，执行功能不直接附带原始进程日志。历史可记录进度摘要、结果、测试数、耗时、退出码和本地修正次数。验证记录不持久化完整命令、原始输出或会话授权。自行粘贴的内容和模型回复仍可能出现在历史中。项目 `AGENTS.md` 按目录预览并选择启用，匹配的规则可随任务发给模型，不能授予权限。详见[运行与审阅](verification-1.0.md)。
 
-**1.0 自动选模。** 本机根据请求、附件范围、模型目录和随包开发集统计做判断，不另发分类请求。有可比复测证据时，高风险任务的一次纠错可将已核验上下文发送给同一服务、同一凭证下的第二个模型。当前本地包内置 OpenRouter 三个模型的开发卷汇总分数和匿名分轮用量。首次失败先用原模型纠错，同类可验证错误再次出现时才可能切换。手选模型不会自动切换。历史可包含模型 ID、档位、风险、排除数量、切换原因、分轮费用与延迟。个人会话不会进入路由校准数据。评测只在独立工程运行，评分前会把候选回答和提案临时写入隔离目录。正常结束时清理临时目录，异常退出可能留下临时文件。
+**1.1 自动选模与下一处预测。** 本地分类使用各家独立的历史开发卷统计。高风险任务在原模型纠正后连续出现符合条件的错误，可向同一服务和凭据下另一个合格模型发送已核验的上下文，最多切换一次。未经实测的备选会标注。手选模型保持固定。历史可包含模型名、思考档位、选模与纠错原因、耗时和费用。个人会话不会用于训练随包策略。
+
+已允许发送代码并开启行内补全、项目智能筛选及预测时，输入过程中可能把签名、调用片段和候选变量名发送给配置的补全服务。可在「工具 → CodeTwill」关闭智能预测。每个 IDE 配置按本地自然日记录派发次数、各币种已知费用与未知费用次数，项目间共享每天最多 20 次额外预测。已发出后取消也计入次数。普通补全和聊天不受这个次数上限约束。
+
+**外部 MCP 与待办任务。** 可选客户端仅连接你指定的本机回环服务。服务地址可以保存在项目偏好中，独立令牌按项目和地址存入 PasswordSafe。断开撤销授权，删除令牌请用连接窗口的「移除令牌」。编辑任务会向模型发送选中的工具定义。向外部服务发送参数前需确认，将返回文本交给模型前再次确认。工具可能修改文件或访问其他系统，拒绝转发无法撤销已执行的调用。待发草稿与执行授权不随重启恢复。已发送的要求和中断进度摘要可保留在本地历史。
 
 **0.5.3 OpenAI Responses。** 在 OpenAI 官方地址使用适配的 Pro 和 Codex 型号时，插件将筛选后的上下文发送到 `/v1/responses`，明确设置 `store: false`。对话历史由插件在本机组织，不使用上一轮响应 ID 串联服务端会话。数据保留仍受服务商政策约束。
 

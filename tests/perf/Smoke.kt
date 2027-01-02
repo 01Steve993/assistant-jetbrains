@@ -63,6 +63,11 @@ class Smoke : ApplicationStarter {
                     }
                 }
                 val manager = FileEditorManager.getInstance(project)
+                if (System.getenv("SIGNATURE_SMOKE") == "1") {
+                    retrievalCheck(files, report, requireAll = false)
+                    visibleImpact(project, root, report)
+                    return@runBlocking
+                }
                 suspend fun open() = withContext(Dispatchers.EDT) {
                     checkNotNull(manager.openTextEditor(OpenFileDescriptor(project, source, offset), true))
                 }
@@ -75,7 +80,9 @@ class Smoke : ApplicationStarter {
                     selected
                 }
                 inline(project, editor, offset, if (source.extension == "py") "#" else "//", report)
+                report.samples("first_line", inlineStream(editor, measure = true))
                 transcript(project, report)
+                retrievalCheck(files, report, requireAll = false)
             }
             report.appendText("OK\n")
             exitProcess(0)

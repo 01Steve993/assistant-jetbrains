@@ -15,7 +15,7 @@ suspend fun billingChecks(verify: (Boolean) -> Unit) {
     verify(runCatching { Catalog.list(router, "  ") }.exceptionOrNull()?.message == "请填写 API Key。")
     verify(router.uri(true).path == "/api/v1/chat/completions")
     for (e in listOf(ali, router)) {
-        verify(runCatching { e.uri(false) }.isFailure)
+        if (e == ali) verify(runCatching { e.uri(false) }.isFailure) else verify(e.uri(false) == e.uri(true))
         verify(runCatching { e.copy(address = "https://other.example/compatible-mode/v1").modelsUri() }.isFailure)
         verify(runCatching { Client.stream(e, "", turns = listOf(Turn("user", "hi"))) }.exceptionOrNull() is ServiceProblem)
         verify(officialTariff(e) == null)
@@ -59,7 +59,7 @@ suspend fun billingChecks(verify: (Boolean) -> Unit) {
     fun parseRouter(raw: String) = Catalog.parse(raw, Backend.OPENROUTER).single().tariff
     val open = checkNotNull(parseRouter(json))
     verify(open.currency == "USD" && open.rates(999, 0)?.input?.toInt() == 1)
-    verify(open.rates(1000, 0)?.input?.toInt() == 3)
+    verify(open.rates(1000, 0)?.input?.toInt() == 1 && open.rates(1001, 0)?.input?.toInt() == 3)
     verify(open.estimate(Usage(100, 10, 50), 0)!!.amount.compareTo("0.000075".toBigDecimal()) == 0)
     verify(open.estimate(Usage(100, 10), 0) == null)
     verify(parseRouter(json.replace("min_prompt_tokens", "new_rule")) == null)

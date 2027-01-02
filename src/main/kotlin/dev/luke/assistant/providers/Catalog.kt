@@ -14,10 +14,11 @@ data class ModelInfo(val id: String, val name: String = id, val fim: Boolean? = 
                      val chatFill: Boolean = false, val inputs: Set<String>? = null,
                      val parameters: Set<String>? = null, val contextLength: Int? = null,
                      val effortLevels: List<Effort> = emptyList(), val specialty: String? = null,
-                     val maxCompletionTokens: Int? = null, val textOutput: Boolean? = null) {
+                     val maxCompletionTokens: Int? = null, val textOutput: Boolean? = null,
+                     val publicCatalog: Boolean = false) {
     val acceptsImages get() = inputs?.contains("image")
     val textInput get() = inputs?.contains("text") != false
-    val canFill get() = textInput && specialty == null && (fim != false || chatFill)
+    val canFill get() = textInput && textOutput != false && specialty == null && (fim != false || chatFill)
     override fun toString() = name
 }
 
@@ -28,24 +29,40 @@ object Catalog {
     // The official /models response usually omits modalities and parameters. These are
     // capability hints for Chat Completions only, never a filter on the returned IDs.
     private val snapshot = Regex("""-\d{4}-\d{2}-\d{2}$""")
+    internal fun openAIFamily(id: String) = id.replace(snapshot, "").removeSuffix("-healthcare")
     internal fun isOpenAIAudio(id: String) =
         id.replace(snapshot, "") in setOf("gpt-audio", "gpt-audio-mini", "gpt-audio-1.5")
     private val visionWithTools = setOf(
         "chat-latest", "gpt-4o", "gpt-4o-mini", "gpt-4.1", "gpt-4.1-mini",
         "gpt-5.1", "gpt-5.2", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.5",
-        "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol", "gpt-6-luna", "gpt-6.1-terra"
+        "gpt-5.6", "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.6-sol", "gpt-6-luna", "gpt-6.1-terra"
     )
     private val vision = visionWithTools + setOf(
         "gpt-6-astra", "gpt-6-sol", "gpt-6.1-sol", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra"
     )
+    // These families support strict text schemas. Tools and JSON mode alone do not establish that.
+    private val schemas = setOf(
+        "gpt-4.1", "gpt-4.1-mini", "gpt-4.1-nano", "gpt-5", "gpt-5-mini", "gpt-5-nano", "gpt-5.1", "gpt-5.2",
+        "gpt-5.3-codex", "gpt-5.4", "gpt-5.4-mini", "gpt-5.4-nano", "gpt-5.5", "gpt-5.5-pro",
+        "gpt-5.6", "gpt-5.6-sol", "gpt-5.6-terra", "gpt-5.6-luna", "gpt-6-astra", "gpt-6-sol", "gpt-6-luna",
+        "gpt-6.1-sol", "gpt-6.1-terra", "gpt-6.2-astra", "gpt-6.2-sol", "gpt-6.3-astra",
+        "o1", "o3", "o3-mini", "o4-mini"
+    )
+    internal fun supportsSchema(id: String) = when (val family = id.replace(snapshot, "")) {
+        "gpt-4o" -> id == family || id >= "gpt-4o-2024-08-06"
+        "gpt-4o-mini" -> id == family || id >= "gpt-4o-mini-2024-07-18"
+        else -> family in schemas
+    }
+
     fun openAIModels(entries: List<ModelInfo>) = entries
         .sortedByDescending { Effort.choices(Backend.COMPATIBLE, it.id).size > 1 || Effort.responsesLevels(it.id) != null }
         .map { model ->
-            val family = model.id.replace(snapshot, "").removeSuffix("-healthcare")
+            val family = openAIFamily(model.id)
             val responses = Effort.responsesLevels(model.id) != null
             val audio = isOpenAIAudio(model.id)
             val hints = buildSet {
                 if (responses || family in visionWithTools) add("tools")
+                if (supportsSchema(model.id)) add("structured_outputs")
                 if (responses || family in vision && Effort.choices(Backend.COMPATIBLE, family).size > 1) add("reasoning")
             }
             model.copy(fim = false, chatFill = responses || textModel.matches(model.id),
@@ -103,19 +120,23 @@ object Catalog {
                 val architecture = obj["architecture"]?.takeIf { it.isJsonObject }?.asJsonObject
                 val inputs = strings(architecture?.get("input_modalities") ?: obj["input_modalities"])
                 val outputs = strings(architecture?.get("output_modalities") ?: obj["output_modalities"])
-                if (backend == Backend.OPENROUTER) {
-                    val endpoints = strings(obj["endpoints"])
+                val router = backend == Backend.OPENROUTER
+                val parameters = strings(obj["supported_parameters"])
+                val endpoints = if (router) strings(obj["endpoints"]) else null
+                if (router) {
                     if (inputs?.contains("text") == false || outputs?.contains("text") == false ||
                         endpoints?.contains("/api/v1/chat/completions") == false || id.endsWith(":batch")) return@mapNotNull null
                 }
                 val flags = obj["capabilities"] ?: obj["api_capabilities"]
+                val deepSeek = backend == Backend.DEEPSEEK
+                val native = deepSeek && id in setOf("deepseek-flash", "deepseek-v4-pro")
                 val fim = when {
-                    ali || backend == Backend.OPENROUTER -> false
-                    backend == Backend.DEEPSEEK && id in setOf("deepseek-flash", "deepseek-v4-pro") -> true
-                    flags?.isJsonObject == true -> flags.asJsonObject["fim"]?.takeIf {
+                    ali || router -> false
+                    flags?.isJsonObject == true && flags.asJsonObject.has("fim") -> flags.asJsonObject["fim"].takeIf {
                         it.isJsonPrimitive && it.asJsonPrimitive.isBoolean
                     }?.asBoolean
                     flags?.isJsonArray == true && flags.asJsonArray.any { it.isJsonPrimitive && it.asString == "fim" } -> true
+                    deepSeek -> native
                     else -> null
                 }
                 val tariff = when (backend) {
@@ -130,19 +151,21 @@ object Catalog {
                     else -> null
                 }
                 val declared = inputs ?: vision?.let { if (it) setOf("text", "image") else setOf("text") }
-                val deepSeek = backend == Backend.DEEPSEEK
-                val levels = if (deepSeek) strings(obj["effort"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_levels"))
-                    else strings(obj["reasoning"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_efforts"))
-                val efforts = levels.orEmpty().mapNotNull { name ->
+                val levels = if (deepSeek) obj["effort"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_levels")
+                    else obj["reasoning"]?.takeIf { it.isJsonObject }?.asJsonObject?.get("supported_efforts")
+                // OpenRouter distinguishes an explicit null (all gateway levels) from an omitted selector.
+                val efforts = if (router && levels?.isJsonNull == true) Effort.entries.filterNot { it == Effort.DEFAULT }
+                else strings(levels).orEmpty().mapNotNull { name ->
                     Effort.entries.firstOrNull { it != Effort.DEFAULT && it.name.lowercase() == name }
                 }
                 val window = obj[if (deepSeek) "context_window" else "context_length"]
                 val provider = obj["top_provider"]?.takeIf { it.isJsonObject }?.asJsonObject
-                ModelInfo(id, value("name") ?: id, fim, tariff, inputs = declared,
-                    parameters = strings(obj["supported_parameters"]) ?:
-                        if (deepSeek && id in setOf("deepseek-flash", "deepseek-v4-pro")) setOf("tools") else null,
+                val chatFill = router && endpoints != null && declared?.contains("text") == true &&
+                    outputs?.contains("text") == true && parameters?.any { it == "max_tokens" || it == "max_completion_tokens" } == true
+                ModelInfo(id, value("name") ?: id, fim, tariff, chatFill, inputs = declared,
+                    parameters = parameters ?: if (native) setOf("tools") else null,
                     contextLength = window?.toString()?.toIntOrNull()?.takeIf { it > 0 },
-                    effortLevels = if (deepSeek && efforts.isNotEmpty()) (listOf(Effort.NONE) + efforts).distinct() else efforts,
+                    effortLevels = if (deepSeek && levels?.isJsonArray == true) (listOf(Effort.NONE) + efforts).distinct() else efforts,
                     textOutput = outputs?.contains("text"),
                     specialty = when {
                         outputs?.contains("text") == false -> "不支持文本输出"
@@ -189,7 +212,8 @@ object Catalog {
                     } catch (_: java.io.IOException) { throw ServiceProblem("无法连接模型列表，请检查网络后刷新。") }
                 }
                 val first = fetch(target)
-                val response = fallbackUri(e, first.statusCode())?.let { fetch(it) } ?: first
+                val fallback = fallbackUri(e, first.statusCode())
+                val response = fallback?.let { fetch(it) } ?: first
                 when (response.statusCode()) {
                     429 -> throw Client.limited(e, response.body(), response.headers())
                     404, 405, 501 -> throw ServiceProblem(if (e.backend == Backend.OPENROUTER)
@@ -197,7 +221,7 @@ object Catalog {
                     !in 200..299 -> throw Client.failure(response.statusCode())
                 }
                 val page = page(response.body(), e.backend, number)
-                pages.addAll(page.entries)
+                pages.addAll(if (fallback == null) page.entries else page.entries.map { it.copy(publicCatalog = true) })
                 received += page.count
                 if (received >= page.total) break
                 if (page.count == 0 || number >= 500) throw ServiceProblem("模型列表分页未完成，请刷新。")
@@ -219,7 +243,8 @@ object Catalog {
             val rates = model.tariff?.rates(64, now)
             rates != null && rates.input <= 2.toBigDecimal() && rates.output <= 8.toBigDecimal()
         }
-        val checks = if (requested.isEmpty()) eligible.filter { it.specialty == null }.take(6) else requested.distinct().map { id ->
+        val checks = if (requested.isEmpty()) eligible.filter { it.specialty == null && !it.publicCatalog }.take(6)
+        else requested.distinct().map { id ->
             eligible.find { it.id == id } ?: throw ServiceProblem("模型不在目录内，或单价超出短测范围。")
         }
         if (checks.isEmpty()) throw ServiceProblem("没有符合条件的待验证模型。")
@@ -240,6 +265,12 @@ object Catalog {
         }
         if (passed == 0) throw ServiceProblem("未获得完整回复。权限限制或短测试输出不足都可能导致复查未通过。")
         "通过 $passed/${checks.size} · " + (cost?.let { "USD " + it.stripTrailingZeros().toPlainString() } ?: "费用未完整返回")
+    }
+
+    internal fun invalidate(e: Endpoint, key: String): Boolean {
+        val name = e.backend.name + "|" + e.modelsUri()
+        val slot = cache[name] ?: return false
+        return slot.fingerprint == keyFingerprint(key) && cache.remove(name, slot)
     }
 
     suspend fun requireModel(e: Endpoint, key: String): ModelInfo {

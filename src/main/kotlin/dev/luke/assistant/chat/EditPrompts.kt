@@ -122,6 +122,26 @@ internal class EditPrompts(private val project: Project, private val host: JPane
             })
     }
 
+    override suspend fun external(preview: ExternalPreview): Boolean {
+        val calling = preview.result == null
+        return prompt(if (calling) "授权本机 MCP 工具" else "确认发送工具结果") { response ->
+            line(preview.name)
+            line(preview.address, true)
+            if (calling) {
+                line("工具可读取本机数据或产生其他副作用。即将发送以下参数。")
+                line(preview.arguments)
+            } else {
+                line("这是外部工具返回的未受信任文本。确认后将用于当前任务后续请求。")
+                line(preview.model.base + " · " + preview.model.model, true)
+                line(checkNotNull(preview.result))
+            }
+            strip(JButton("拒绝").apply { addActionListener { response.complete(false) } },
+                JButton(if (calling) "允许本次调用" else "发送给模型").apply {
+                    addActionListener { response.complete(true) }
+                })
+        }
+    }
+
     override suspend fun approve(request: RunPreview, purpose: String): RunApproval =
         prompt("确认运行 · " + request.site.label) { response ->
             line(purpose)
@@ -133,7 +153,7 @@ internal class EditPrompts(private val project: Project, private val host: JPane
             line("程序  ${request.executable}\n目录  ${request.directory}", true)
             if (request.command.kind == CheckKind.GRADLE || request.command.kind == CheckKind.MAVEN)
                 line("JDK  ${request.javaHome}", true)
-            line("快照  ${request.files} 个文件 · ${request.version.take(10)}", true)
+            line(request.scope.details + "\n快照版本  " + request.version.take(10), true)
             request.candidate?.files?.filter { it.pending.isNotEmpty() }?.forEach { f ->
                 row(JButton(f.label, AllIcons.Actions.Diff).apply {
                     putClientProperty("html.disable", true)

@@ -25,8 +25,9 @@ class RunCommand(val program: String, args: List<String>, val cwd: String = ".")
         })
     }
 
-    val gradleTask = args.filterNot { it in gradleFlags }.singleOrNull()
-        ?.takeIf { program in setOf("gradle", "gradlew", "./gradlew") }
+    val gradleTasks = args.filterNot { it in gradleFlags }
+        .takeIf { program in setOf("gradle", "gradlew", "./gradlew") }.orEmpty()
+    val gradleTask = gradleTasks.singleOrNull()
     private val mavenTask = args.filterNot { it in setOf("-o", "--offline", "-B", "--batch-mode") }.singleOrNull()
         ?.takeIf { program in setOf("mvn", "mvnw", "./mvnw") }
     val kind: CheckKind = when {
@@ -35,7 +36,9 @@ class RunCommand(val program: String, args: List<String>, val cwd: String = ".")
         program in listOf("python", "python3") && args.take(2) == listOf("-m", "pytest") &&
             args.drop(2).all { it.matches(Regex("""[\w./:-]+""")) } -> CheckKind.PYTEST
         program == "pytest" && args.all { it.matches(Regex("""[\w./:-]+""")) } -> CheckKind.PYTEST
-        gradleTask?.matches(Regex(""":?(?:[\w.-]+:)*test(?:[A-Z]\w*UnitTest)?""")) == true -> CheckKind.GRADLE
+        gradleTasks.isNotEmpty() && gradleTasks.distinct().size == gradleTasks.size &&
+            gradleTasks.all { gradleTestTask.matches(it) && (gradleTasks.size == 1 || it.startsWith(':')) } ->
+            CheckKind.GRADLE
         mavenTask == "test" -> CheckKind.MAVEN
         mavenTask == "compile" || gradleTask?.matches(
             Regex(""":?(?:[\w.-]+:)*(?:classes|compile\w*(?:Java|Kotlin))""")
@@ -55,19 +58,61 @@ class RunCommand(val program: String, args: List<String>, val cwd: String = ".")
     }
 }
 
+/** What was available to the command. Dependency sources alone do not establish test coverage. */
+data class VerificationScope(
+    val files: Int, val bytes: Long, val tasks: List<String> = emptyList(),
+    val modules: List<String> = emptyList(), val omitted: List<String> = emptyList()
+) {
+    val partial get() = omitted.isNotEmpty()
+    val details: String get() = buildString {
+        append(if (partial) "模块副本" else "项目快照（允许范围）")
+        append(" · $files 个文件 · $bytes 字节")
+        if (tasks.isNotEmpty()) append("\n任务  ").append(tasks.joinToString())
+        if (partial) {
+            append("\n包含源码  ").append(modules.joinToString())
+            append("\n未覆盖  ").append(omitted.joinToString())
+            append("\n仅验证所列任务，依赖模块和整个工程的测试未必运行。")
+        }
+    }
+}
+
 data class CheckResult(
     val state: CheckState, val tests: Int? = null, val exitCode: Int? = null, val version: String? = null,
-    val diagnostic: String = "", val output: String = "", val elapsedMs: Long = 0, val approvalMs: Long = 0
+    val diagnostic: String = "", val output: String = "", val elapsedMs: Long = 0, val approvalMs: Long = 0,
+    val scope: VerificationScope? = null
 ) {
     val summary: String get() = listOfNotNull(state.label, tests?.let { "$it 项测试" },
+        scope?.takeIf { it.partial }?.let { "仅所选模块任务" },
         exitCode?.takeIf { it != 0 }?.let { "退出码 $it" }).joinToString(" · ")
 }
 
 
+private val gradleTestTask = Regex(""":?(?:[\w.-]+:)*test(?:[A-Z]\w*UnitTest)?""")
 private val gradleFlags = listOf("--offline", "--no-daemon", "--console=plain", "--rerun-tasks", "--no-build-cache")
 
 fun gradleTest(wrapper: Boolean, task: String, cwd: String = ".") =
     RunCommand(if (wrapper) "./gradlew" else "gradle", gradleFlags + task, cwd)
+
+private fun moduleTask(name: String, paths: Set<String>): String {
+    val test = if ("$name/src/main/AndroidManifest.xml" in paths) "testDebugUnitTest" else "test"
+    return ":${name.replace('/', ':')}:$test"
+}
+
+/** An explicit test task per affected module with test sources. The snapshot planner must still
+ * establish that the other changed modules are dependencies of these tasks. */
+fun gradleModuleTests(paths: Set<String>, changed: List<String>): RunCommand? {
+    val modules = changed.mapTo(sortedSetOf()) { it.substringBefore("/src/", "") }
+    if (modules.any { name -> !name.matches(Regex("""[\w./-]+""")) ||
+            "$name/build.gradle" !in paths && "$name/build.gradle.kts" !in paths }) return null
+    val tests = paths.mapNotNullTo(hashSetOf()) { path ->
+        path.substringBefore("/src/test/").takeIf { "/src/test/" in path }
+    }
+    val tasks = modules.filter { it in tests }.map { moduleTask(it, paths) }
+    if (tasks.isEmpty()) return null
+    return try {
+        RunCommand(if ("gradlew" in paths) "./gradlew" else "gradle", gradleFlags + tasks)
+    } catch (_: IllegalArgumentException) { null }
+}
 
 /** Prefer a test task for the affected module. A detected command is a suggestion, never authorization. */
 fun selectChecks(paths: Set<String>, changed: List<String>): RunCommand? {
@@ -98,10 +143,7 @@ fun selectChecks(paths: Set<String>, changed: List<String>): RunCommand? {
         val module = changed.filter { "/src/" in it }.map { it.substringBefore("/src/") }.distinct().singleOrNull()
             ?.takeIf { name -> name.matches(Regex("""[\w./-]+""")) && changed.all { it.startsWith("$name/") } &&
                 ("$name/build.gradle" in paths || "$name/build.gradle.kts" in paths) }
-        val task = if (module == null) "test" else {
-            val test = if ("$module/src/main/AndroidManifest.xml" in paths) "testDebugUnitTest" else "test"
-            ":${module.replace('/', ':')}:$test"
-        }
+        val task = if (module == null) "test" else moduleTask(module, paths)
         return gradleTest("gradlew" in paths, task)
     }
     if ("pom.xml" in paths) return RunCommand(if ("mvnw" in paths) "./mvnw" else "mvn", listOf("-o", "test"))

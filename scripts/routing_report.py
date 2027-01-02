@@ -120,11 +120,12 @@ def paired(old, new, cases):
 
 
 def matrix_freeze(report):
-    from eval import valid_levels
+    from eval import MATRIX_BASES, valid_levels
     matrix = report["matrix"]
     models = [m["id"] for m in report["catalog"]]
     runs = report["runs"]
-    if (report["backend"] != "openrouter" or report["repeat"] != 3 or not valid_levels(matrix, models)
+    if (report["backend"] not in MATRIX_BASES or report["base"] != MATRIX_BASES[report["backend"]]
+            or report["repeat"] != 3 or not valid_levels(matrix, models)
             or any(not set(matrix[m["id"]]) <= {x.lower() for x in m["efforts"]} for m in report["catalog"])
             or any(r["strategy"] != "fixed" for r in runs)
             or sorted((r["model"], r["effort"]) for r in runs) != sorted((m, x) for m in models for x in matrix[m])):

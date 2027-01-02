@@ -81,6 +81,10 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private val sessions = mutableListOf<Conversation>()
     private var session = Conversation()
     private var task: Job? = null
+    private var control: TaskControl? = null
+    private var amended: (() -> Unit)? = null
+    private var interrupted: Exchange? = null
+    private val queues = mutableMapOf<String, TaskQueue>()
     private var ready = false
     private data class Draft(val document: StyledDocument, val attachments: List<Attachment>, val uploads: List<PastedFile>)
     private val drafts = mutableMapOf<String, Draft>()
@@ -159,6 +163,12 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
     private val more = iconButton("更多", AllIcons.Actions.MoreHorizontal) { showMore() }
     private fun showMore() {
         val popup = JPopupMenu()
+        val tools = project.getServiceIfCreated(ExternalTools::class.java)
+        if (tools?.active == true) popup.add("断开外部 MCP 工具").addActionListener {
+            tools.revoke()
+            if (session.editing) task?.cancel()
+            notice("已撤销本项目的外部 MCP 授权。")
+        }
         val revoke = JMenuItem("撤销测试授权").apply {
             addActionListener {
                 project.service<ProjectVerification>().revoke()
@@ -220,7 +230,20 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             }
         }
         popup.add("只读 MCP 服务…").addActionListener { showMcpDialog(project, this, scope) }
-        popup.add("补全状态").addActionListener { notice(project.service<InlineState>().last) }
+        popup.add("连接外部 MCP 工具…").addActionListener {
+            task = scope.launch(start = CoroutineStart.LAZY) {
+                busy(true)
+                try { notice(chooseExternalTools(project, this@ChatPanel)) }
+                catch (ex: CancellationException) { throw ex }
+                catch (ex: Exception) { notice(problem(ex)) }
+                finally { task = null; busy(false) }
+            }
+            task?.start()
+        }
+        popup.add("补全状态").addActionListener {
+            JOptionPane.showMessageDialog(this, project.service<InlineState>().last + "\n\n" +
+                service<PredictionUsage>().summary(), "补全与下一处编辑", JOptionPane.INFORMATION_MESSAGE)
+        }
         popup.add("删除会话…").addActionListener { deleteSession() }
         popup.show(more,0,more.height)
     }
@@ -234,6 +257,38 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         addActionListener { search() }
     }
     private val footer = JPanel(BorderLayout(0, 5))
+    private val liveCost = JLabel().apply {
+        foreground = UIUtil.getContextHelpForeground()
+        font = JBFont.small()
+        accessibleContext.accessibleName = "进行中的请求和费用"
+    }
+    private fun taskButton(name: String, hint: String, action: () -> Unit) = object : JButton(name) {
+        override fun getPreferredSize(): Dimension {
+            val metrics = getFontMetrics(font)
+            return Dimension(metrics.stringWidth(text) + JBUI.scale(12), metrics.height + JBUI.scale(8))
+        }
+    }.apply {
+        isContentAreaFilled = false
+        foreground = JBUI.CurrentTheme.Link.Foreground.ENABLED
+        font = JBFont.small()
+        border = JBUI.Borders.empty(4, 3)
+        toolTipText = hint
+        accessibleContext.accessibleName = name
+        addActionListener { if (!composing) action() }
+    }
+    private val amend = taskButton("补充本轮", "更新当前要求，旧回复作废。已发请求仍可能计费。Alt + Enter", ::supplement)
+    private val enqueue = taskButton("排队", "Enter 排队。仅在本轮成功、没有待审文件且上下文未变化时自动发送", ::queue)
+    private val restore = taskButton("取回", "取回队首到输入框，暂停自动发送", ::restoreQueued)
+    private val taskActions = strip(amend, enqueue, restore)
+    private val taskToolbar = JPanel(BorderLayout()).apply {
+        isOpaque = false
+        isVisible = false
+        add(liveCost)
+        add(taskActions, BorderLayout.EAST)
+        addComponentListener(object : ComponentAdapter() {
+            override fun componentResized(e: ComponentEvent) = fitTaskControls()
+        })
+    }
     private val chipScroll = JBScrollPane(chips).apply {
         border = JBUI.Borders.empty()
         isVisible = false
@@ -275,7 +330,10 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 }, BorderLayout.EAST)
             }, BorderLayout.SOUTH)
         }
-        footer.add(filesPanel, BorderLayout.NORTH)
+        footer.add(JPanel(BorderLayout()).apply {
+            add(filesPanel)
+            add(taskToolbar, BorderLayout.SOUTH)
+        }, BorderLayout.NORTH)
         footer.add(composer)
         footer.add(status, BorderLayout.SOUTH)
         add(footer, BorderLayout.SOUTH)
@@ -295,7 +353,10 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             })
         }
         for (mask in listOf(0,KeyEvent.CTRL_DOWN_MASK,KeyEvent.META_DOWN_MASK))
-            key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, mask),"send") { if (task == null) start() }
+            key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, mask),"send") {
+                if (task == null) start() else if (control != null) queue()
+            }
+        key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER, KeyEvent.ALT_DOWN_MASK), "supplement") { supplement() }
         key(KeyStroke.getKeyStroke(KeyEvent.VK_ENTER,KeyEvent.SHIFT_DOWN_MASK),"newline") { input.replaceSelection("\n") }
         for (mask in listOf(KeyEvent.CTRL_DOWN_MASK, KeyEvent.META_DOWN_MASK))
             key(KeyStroke.getKeyStroke(KeyEvent.VK_V, mask), "paste") { input.paste() }
@@ -380,7 +441,11 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         }
     }
     private fun updateHint() {
-        input.hint = if (session.editing) "描述要修改的功能，自动查找相关文件…" else "询问项目，或用 @ 引用文件…"
+        input.hint = when {
+            control != null -> "Enter 排队，Alt + Enter 补充本轮…"
+            session.editing -> "描述要修改的功能，自动查找相关文件…"
+            else -> "询问项目，或用 @ 引用文件…"
+        }
     }
     private fun updateModel(refresh: Boolean = false) {
         val c = settings()
@@ -424,10 +489,92 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         send.accessibleContext.accessibleName = if (stop) "停止" else "发送"
         send.toolTipText = if (stop) "停止生成" else "Enter 发送，Shift + Enter 换行"
         send.isEnabled = ready
+        taskControls()
+    }
+    private fun taskControls() {
+        val queue = queues[session.id]
+        val n = queue?.size ?: 0
+        val working = control != null
+        taskToolbar.isVisible = working || n > 0
+        amend.isVisible = working
+        amend.isEnabled = control?.accepting == true
+        enqueue.isVisible = working
+        restore.isVisible = n > 0
+        if (n > 0) restore.text = "取回 ($n)"
+        if (!working) liveCost.text = if (n > 0) "排队已暂停" else ""
+        fitTaskControls()
+        updateHint()
+    }
+    private fun fitTaskControls() {
+        if (!taskToolbar.isVisible || taskToolbar.width == 0) return
+        val narrow = liveCost.preferredSize.width + taskActions.preferredSize.width > taskToolbar.width
+        val slot = if (narrow) BorderLayout.NORTH else BorderLayout.CENTER
+        if ((taskToolbar.layout as BorderLayout).getConstraints(liveCost) == slot) return
+        taskToolbar.add(liveCost, slot)
+        taskToolbar.revalidate()
+    }
+    private fun supplement() {
+        val current = control ?: return
+        val (text, links) = input.question()
+        if (text.isEmpty()) return notice("请输入要补充的要求。")
+        if (links.isNotEmpty()) return notice("本轮只支持补充文字。带引用的消息可以排队。")
+        if (!current.offer(text)) return notice("当前步骤已锁定，文字已保留，可排队发送。")
+        input.text = ""
+        amended?.invoke()
+        notice("已收到补充。旧回复作废，等待下一轮。")
+    }
+    private fun queue() {
+        if (control == null || !settings().canSendCode()) return
+        val (text, links) = input.question()
+        if (text.isBlank()) return notice("请输入要排队的内容。")
+        val pending = queues.getOrPut(session.id) { TaskQueue() }
+        pending.add(QueuedPrompt(text, links, editorFile(), attachments.toList(),
+            settings().forMode(session.editing), project.policy().copy(), Keys.revision, input.styledDocument))
+        input.styledDocument = DefaultStyledDocument().apply { onChange(::inputChanged) }
+        sizeInput()
+        taskControls()
+        notice("已排队 ${pending.size} 条。粘贴的文件和图片不会重复发送。")
+    }
+    private fun restoreQueued() {
+        val queue = queues[session.id] ?: return
+        if (input.document.length > 0) return notice("请先处理输入框中的草稿。")
+        queue.pause()
+        val next = queue.removeFirst()
+        input.styledDocument = next.draft
+        input.caretPosition = input.document.length
+        sizeInput()
+        input.requestFocusInWindow()
+        taskControls()
+        notice("已取回消息，请检查当前文件和附件再发送。")
+    }
+    private fun advanceQueue(succeeded: Boolean) {
+        val queue = queues[session.id] ?: return
+        val next = queue.head ?: return
+        if (!queue.ready) return
+        if (succeeded && proposal == null && settings().canSendCode() && next.endpoint == settings().forMode(session.editing) &&
+            next.credentials == Keys.revision && next.policy == project.policy() && next.current == editorFile() &&
+            next.pins == attachments && next.valid()) {
+            start(queued = next)
+            if (task != null) {
+                queue.removeFirst()
+                taskControls()
+                return
+            }
+        }
+        queue.pause()
+        taskControls()
+        notice("排队已暂停，请先核对上轮结果或当前上下文。")
     }
     private fun persist() {
         scope.launch {
-            try { lock.withLock { history.save(sessions) } }
+            try {
+                lock.withLock {
+                    val pending = interrupted
+                    history.save(if (pending == null) sessions else sessions.map {
+                        if (it === session) it.interrupted(pending) else it
+                    })
+                }
+            }
             catch (ex: CancellationException) { throw ex }
             catch (_: Exception) { notice("无法保存历史。") }
         }
@@ -442,6 +589,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         if (session.items.isNotEmpty() && JOptionPane.showConfirmDialog(this,"删除此会话和本地记录？",
                 "CodeTwill",JOptionPane.OK_CANCEL_OPTION) != JOptionPane.OK_OPTION) return
         clearReview()
+        queues.remove(session.id)
         sessions.remove(session)
         switch(latest(session.editing)); persist()
     }
@@ -777,7 +925,8 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             }, 6)
         } else session.items.forEach { item ->
             lastTurnStart = timeline.componentCount
-            timeline.question(project, item.prompt, item.edit, item.files, ::jump, item.uploads)
+            timeline.row(questionBubble(project, item.prompt, item.edit, item.files, ::jump, item.uploads),
+                if (lastTurnStart == 0) 6 else 21)
             timeline.assistant(item.model, item.complete)
             val summary = detail(item)
             if (summary.isNotEmpty()) {
@@ -905,17 +1054,18 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         task?.start()
     }
 
-    private fun start(retry: Exchange? = null, repair: EditReview? = null) {
+    private fun start(retry: Exchange? = null, repair: EditReview? = null, queued: QueuedPrompt? = null) {
         if (!ready || task != null || !settings().canSendCode()) return
         if (pasteLock.isLocked) return notice("正在处理附件，请稍后发送。")
         if (retry?.reviewRepair == true) return notice("请在验证当前工程后重新生成修复。")
         if (repair != null && (!repair.repairable || repair.proposal !== proposal)) return notice("请重新验证当前工程。")
         val fence = repair?.let { RepairScope.afterReview(it.proposal) }
-        val extra = if (repair == null && (retry == null || retry.uploads > 0)) uploads.toList() else emptyList()
+        val extra = if (queued == null && repair == null && (retry == null || retry.uploads > 0)) uploads.toList() else emptyList()
         if (retry != null && retry.uploads > 0 && extra.isEmpty()) return notice("原附件未保存，请重新粘贴后重试。")
         if (extra.any { it.png != null } && models.acceptsImages == false)
             return notice("当前模型不支持图片，请切换到视觉模型。")
         val (question, links) = when {
+            queued != null -> queued.text to queued.links
             repair != null -> repair.followUp() to emptyList()
             retry != null -> retry.prompt to retry.references.orEmpty()
             else -> input.question()
@@ -942,7 +1092,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
         } catch (ex: ServiceProblem) { return notice(problem(ex)) }
         val endpoint = choice.endpoint
         clearReview(); refreshReview()
-        if (retry == null && repair == null) input.text = ""
+        if (retry == null && repair == null && queued == null) input.text = ""
         val answer = ReplyView(project, emptyList(), ::jump)
         val streamed = MutableStateFlow<TaskResult?>(null)
         val progress = TaskSteps(choice.reason ?: "分析需求…")
@@ -952,23 +1102,55 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             while (timeline.componentCount > lastTurnStart) timeline.remove(timeline.componentCount - 1)
         }
         lastTurnStart = timeline.componentCount
-        timeline.question(project, question, edit, retry?.files ?: links.map { it.path }, ::jump, extra.size)
+        val paths = retry?.files ?: links.map { it.path }
+        val questionRow = timeline.row(questionBubble(project, question, edit, paths, ::jump, extra.size),
+            if (lastTurnStart == 0) 6 else 21)
         val author = timeline.assistant(endpoint.model)
         val statusRow = timeline.row(progress, 5)
         timeline.row(answer.panel)
         timeline.revalidate()
         transcript.followAnswer()
+        val running = TaskControl(question) { owner, update ->
+            SwingUtilities.invokeLater {
+                if (control !== owner || task?.isActive != true || !scope.isActive) return@invokeLater
+                liveCost.text = update.status
+                liveCost.toolTipText = update.status
+                taskControls()
+                if (interrupted?.checkpoint != update.checkpoint) {
+                    interrupted = interrupted?.copy(checkpoint = update.checkpoint)
+                    persist()
+                }
+            }
+        }
+        control = running
+        liveCost.text = "准备请求…"
+        interrupted = Exchange(question, "上次请求未完成。", endpoint.base, endpoint.model, emptyList(), edit,
+            false, uploads = extra.size, checkpoint = "任务中断，未自动续跑。", reviewRepair = repair != null)
+        persist()
+        amended = {
+            streamed.value = null
+            answer.show(emptyList(), emptyList())
+            progress.update("已补充要求，等待下一轮")
+            questionRow.removeAll()
+            questionRow.add(questionBubble(project, running.prompt, edit, paths, ::jump, extra.size))
+            timeline.revalidate()
+            timeline.repaint()
+            interrupted = interrupted?.copy(prompt = running.prompt)
+            persist()
+        }
         busy(true)
         task = scope.launch(start = CoroutineStart.LAZY) {
             val active = currentCoroutineContext().job
             var parseNs = 0L
             var renderNs = 0L
             suspend fun render(item: TaskResult, streaming: Boolean) {
+                val request = running.prompt
                 val (blocks, nanos) = withContext(Dispatchers.Default) {
                     val start = System.nanoTime()
                     parseReply(item.text, streaming) to (System.nanoTime() - start)
                 }
-                if (project.isDisposed || !scope.isActive) return
+                if (project.isDisposed || !scope.isActive || request != running.prompt ||
+                    streaming && streamed.value == null) return
                 parseNs += nanos
                 val start = System.nanoTime()
                 answer.show(blocks, item.files)
@@ -987,6 +1169,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 }
             }
             val agent = AssistantTask(project, endpoint, edit, first, uploads = extra, route = choice)
+            agent.control = running
             val flow = if (edit) EditWorkflow(project, prompts, project.policy().verification, fence) else null
             agent.workflow = flow
             var result: TaskResult? = null
@@ -1005,12 +1188,15 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
             finally {
                 flow?.detach()
                 renderJob.cancel()
-                val x = result ?: streamed.value?.copy(complete = false, proposal = null)
+                control = null
+                amended = null
+                interrupted = null
+                val x = result?.takeIf { active.isActive } ?: streamed.value?.copy(complete = false, proposal = null)
                     ?: TaskResult("已停止。", emptyList(), null, false)
                 if (first) session.title = x.title ?: session.title ?: localTitle(question, x.files.firstOrNull())
                 val metrics = agent.metrics()
                 val model = metrics.traces.lastOrNull()?.model ?: endpoint.model
-                val record = Exchange(question, x.text, endpoint.base, model, x.files, edit, x.complete,
+                val record = Exchange(running.prompt, x.text, endpoint.base, model, x.files, edit, x.complete,
                     metrics.rounds, x.reads, metrics, x.compressed, extra.size, reviewRepair = repair != null)
                 if (x.complete && extra.isNotEmpty()) {
                     uploads.clear()
@@ -1058,6 +1244,7 @@ class ChatPanel(private val project: Project) : JPanel(BorderLayout(0, 6)), Disp
                 } finally {
                     task = null
                     busy(false)
+                    if (!project.isDisposed && scope.isActive) advanceQueue(active.isActive && x.complete)
                 }
             }
         }

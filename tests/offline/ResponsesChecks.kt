@@ -5,6 +5,8 @@ import java.net.http.HttpHeaders
 
 suspend fun responsesChecks(verify: (Boolean) -> Unit) {
     val base = Endpoint(Backend.COMPATIBLE, Backend.COMPATIBLE.base, "gpt-5.3-codex", "chat")
+    citedJsonChecks(verify, base)
+    declarationChecks(verify)
     val turns = listOf(Turn("system", "Rules"), Turn("user", "Earlier"), Turn("assistant", "OK"), Turn("user", "Now"))
     val ids = listOf("gpt-5.2-pro", "gpt-5.2-pro-2025-12-11", "gpt-5.3-codex", "gpt-5.4-pro",
         "gpt-5.4-pro-2026-03-05", "gpt-5.5-pro", "gpt-5.5-pro-2026-04-23")
@@ -14,7 +16,7 @@ suspend fun responsesChecks(verify: (Boolean) -> Unit) {
         val lowest = if (id == "gpt-5.3-codex") Effort.LOW else Effort.MEDIUM
         verify(target.fillEfforts.first() == lowest && Effort.NONE !in target.efforts && Effort.XHIGH in target.efforts)
         val body = JsonParser.parseString(Client.payload(target, turns, null, 234)).asJsonObject
-        verify(!body["store"].asBoolean && body["stream"].asBoolean && body["model"].asString == id)
+        verify(!body["store"].asBoolean && body["stream"].asBoolean == !id.startsWith("gpt-5.5-pro") && body["model"].asString == id)
         verify(body.keySet() == setOf("model", "stream", "input", "store", "max_output_tokens"))
         verify(body["max_output_tokens"].asInt == 234)
         verify(body["input"].asJsonArray.map { it.asJsonObject["role"].asString } == listOf("developer", "user", "assistant", "user"))
@@ -112,4 +114,58 @@ suspend fun responsesChecks(verify: (Boolean) -> Unit) {
         val failure = runCatching { read(events + suffix) }.exceptionOrNull()
         verify(failure is ServiceProblem && "private" !in failure.message.orEmpty())
     }
+}
+
+private fun citedJsonChecks(verify: (Boolean) -> Unit, codex: Endpoint) {
+    val prompt = "请给出 JSON 数组，另附来源和行号"
+    val turns = listOf(Turn("user", prompt))
+    val mini = codex.copy(model = "gpt-5.4-mini-2026-03-17")
+    for (endpoint in listOf(mini, codex)) {
+        verify(CitedJson.requested(endpoint, prompt) == CitedJson.ARRAY)
+        verify(CitedJson.requested(endpoint, "Return a JSON object and separately cite the file.") == CitedJson.OBJECT)
+        verify(CitedJson.requested(endpoint, "解释 JSON 数组的语法") == null)
+        val body = JsonParser.parseString(Client.payload(endpoint, turns, null, citedJson = true)).asJsonObject
+        val format = if (endpoint.usesResponses) body["text"].asJsonObject["format"].asJsonObject
+            else body["response_format"].asJsonObject
+        verify(format["type"].asString == "json_schema")
+        val spec = if (endpoint.usesResponses) format else format["json_schema"].asJsonObject
+        verify(spec["strict"].asBoolean && spec["schema"].asJsonObject["required"].asJsonArray.single().asString == "reply")
+    }
+    verify(CitedJson.requested(codex.copy(address = "https://example.org"), prompt) == null)
+    verify(CitedJson.requested(codex.copy(model = "gpt-5.3-codex-preview"), prompt) == null)
+    val raw = """{"reply":{"json":"[0,true,null,\"中\"]","sources":["src/A.kt:4","src/A.kt:4"]}}"""
+    val parsed = checkNotNull(CitedJson.packet(raw))
+    verify(CitedJson.ARRAY.read(parsed)?.render(prompt) { null } == "[0,true,null,\"中\"]\n`src/A.kt:4`")
+    verify(CitedJson.OBJECT.read(parsed) == null)
+    val tools = """{"tools":[{"tool":"find_symbol","query":"demo","start":null,"lines":null}]}"""
+    val packet = checkNotNull(CitedJson.packet("""{"reply":$tools}"""))
+    verify(ToolCall.fromModel(packet["tools"].asJsonArray.single().asJsonObject) == ToolCall("find_symbol", "demo"))
+    verify(CitedJson.packet("""{"reply":$tools,"edits":[]}""") == null)
+    verify(CitedJson.packet("""{"reply":{"tools":[],"command":{}}}""") == null)
+    verify(CitedJson.packet("""{"reply":$tools,"reply":$tools}""") == null)
+    for (invalid in listOf(raw.replace("src/A.kt:4", "bad"), raw.replace("[0,", "[,"),
+        raw.replace("\"src/A.kt:4\",\"src/A.kt:4\"", ""), raw.replace("\"reply\":{", "\"reply\":{\"edits\":[],"))) {
+        verify(CitedJson.ARRAY.read(checkNotNull(CitedJson.packet(invalid))) == null)
+    }
+}
+
+private fun declarationChecks(verify: (Boolean) -> Unit) {
+    val prompt = "计算 rate(1)、rate(2)，给出 JSON 数组，另附函数声明的相对路径和行号"
+    val refs = listOf("src/Rate.kt:2-3", "src/Rate.kt:3", "data/Factor.kt:1").map {
+        checkNotNull(ProjectSearch.citation.matchEntire(it))
+    }
+    val source = mapOf("src/Rate.kt" to "// fun rate()\nfun rate(i: Int) =\n i * factor",
+        "data/Factor.kt" to "val factor = 3")
+    val input = JsonParser.parseString("""[3,6,"`src/Rate.kt:2-3`"]""")
+    val values = CitedAnswer(input, refs)
+    val unchanged = "$input\n${values.references}"
+    verify(values.render(prompt, source::get) == "[3,6]\n`src/Rate.kt:2`")
+    verify(input.asJsonArray.size() == 3)
+    verify(values.render("列出所有参考资料", source::get) == unchanged)
+    verify(values.render("$prompt 和所有调用点", source::get) == unchanged)
+    verify(values.render(prompt + " / tax(3)", source::get) == unchanged)
+    verify(values.render(prompt) { null } == unchanged)
+    verify(values.render(prompt) { if (it.endsWith("Factor.kt")) "fun rate() = 4" else source[it] } == unchanged)
+    val literal = CitedAnswer(JsonParser.parseString("""["`src/Rate.kt:3`",6]"""), refs)
+    verify(literal.render(prompt, source::get) == "[\"`src/Rate.kt:3`\",6]\n`src/Rate.kt:2`")
 }

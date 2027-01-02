@@ -8,7 +8,7 @@ enum class RequestKind(val label: String) {
     INITIAL("首次"), CONTEXT("补充上下文"), CORRECTION("纠错"), EXPAND("扩容"), UPGRADE("升级"), SUMMARY("压缩")
 }
 enum class RoundIssue(val label: String) {
-    TEST_FAILURE("项目验证失败"), PLAN_CHANGED("用户调整了计划"), MISSING_LINKS("关联引用遗漏"),
+    TEST_FAILURE("项目验证失败"), PLAN_CHANGED("用户调整了计划"), AMENDED("补充要求，旧回复已作废"), MISSING_LINKS("关联引用遗漏"),
     TOOL_BATCH("检索列表格式或数量错误"), TOOL_ARGUMENTS("检索参数错误"), UNKNOWN_TOOL("未授权的工具"),
     EDIT_FORMAT("提案格式异常"), PROPOSAL_REJECTED("提案未通过校验"), CITATION("引用行未核实"),
     QUESTION_FORMAT("确认问题格式不符"), EDIT_ANCHOR("修改原文不匹配"), UNREAD_SOURCE("缺少已读取的文件标识"),
@@ -20,7 +20,7 @@ data class RoundTrace(val offsetMs: Long, val durationMs: Long, val firstTokenMs
                       val charge: Charge? = null, val issue: RoundIssue? = null, val cacheSavings: BigDecimal? = null,
                       val outputLimit: Int? = null, val model: String? = null, val effort: Effort? = null,
                       val upgrade: RoundIssue? = null, val kind: RequestKind? = null,
-                      val repairs: Map<LocalRepair, Int>? = null)
+                      val repairs: Map<LocalRepair, Int>? = null, val upgradeEligible: Boolean? = null)
 
 data class TaskMetrics(
     val outcome: String, val effort: Effort, val startedAtMs: Long, val durationMs: Long, val firstTokenMs: Long?,
@@ -56,6 +56,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
                          private val replay: RequestReplay? = null) {
     var initialPlanWaitMs = 0L
     private var upgrade: RoundIssue? = null
+    private var dispatched = false
     private var firstVisible: Long? = null
     val visible get() = firstVisible != null
 
@@ -69,6 +70,8 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
         upgrade = issue
     }
 
+    fun dispatched() { dispatched = true }
+
     var tariff: Tariff? = null
     private val startedAt = System.currentTimeMillis()
     private val start = System.nanoTime()
@@ -80,8 +83,8 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
     var duplicates = 0
     var outcome = "error"
 
-    fun reject(issue: RoundIssue) {
-        requests[requests.lastIndex] = requests.last().copy(issue = issue)
+    fun reject(issue: RoundIssue, eligible: Boolean? = null) {
+        requests[requests.lastIndex] = requests.last().copy(issue = issue, upgradeEligible = eligible)
     }
 
     fun repaired(changes: List<LocalRepair>) {
@@ -105,6 +108,7 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
         var first: Long? = null
         var reply: Reply? = null
         var failure: ServiceProblem? = null
+        dispatched = false
         try {
             reply = shared ?: send { if (first == null) first = elapsed() - offset }.also { replay?.record(it) }
             return reply
@@ -116,17 +120,17 @@ internal class TaskTrace(private var effort: Effort, private val budget: Request
             val instant = if (tariff?.currency == "CNY") startedAt + elapsed() else startedAt + offset
             val usage = reply?.usage ?: failure?.usage
             val charge = reply?.reported ?: failure?.reported ?: usage?.let { tariff?.estimate(it, instant) }
-            val savings = usage?.cachedInput?.let { hits ->
-                val rates = tariff?.takeIf { it.currency == charge?.currency }?.rates(usage.input, instant)
-                rates?.cachedInput?.let { discount ->
-                    (rates.input - discount).takeIf { it.signum() >= 0 }?.multiply(hits.toBigDecimal())?.movePointLeft(6)
-                }
+            val savings = usage?.let {
+                tariff?.takeIf { t -> t.currency == charge?.currency }?.rates(it.input, instant)?.cacheSavings(it)
             }
-            if (quote != null) billing.record(quote, charge)
-            requests += RoundTrace(offset, elapsed() - offset, first, usage, reply?.finished == true,
-                tools = if (requests.isEmpty()) initialTools else mutableListOf(),
-                charge = charge, issue = failure?.issue, cacheSavings = savings, outputLimit = outputLimit,
-                model = model, effort = effort, upgrade = upgrade, kind = kind)
+            // A local rejection (revoked access, cooldown) never reached the provider.
+            if (dispatched || reply != null || usage != null || charge != null) {
+                if (quote != null) billing.record(quote, charge)
+                requests += RoundTrace(offset, elapsed() - offset, first, usage, reply?.finished == true,
+                    tools = if (requests.isEmpty()) initialTools else mutableListOf(),
+                    charge = charge, issue = failure?.issue, cacheSavings = savings, outputLimit = outputLimit,
+                    model = model, effort = effort, upgrade = upgrade, kind = kind)
+            } else if (quote != null) billing.release(quote)
             upgrade = null
         }
     }

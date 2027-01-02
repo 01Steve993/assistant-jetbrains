@@ -20,6 +20,8 @@ suspend fun editorTest(report: File) {
     val sandbox = Path.of(System.getProperty("idea.config.path")).parent
     check(root == sandbox.resolve("sample") && sandbox == report.toPath().parent)
     prepareSyntheticProfile(report.toPath())
+    val nextOnly = System.getenv("NEXT_EDIT_SMOKE") == "1"
+    if (nextOnly) nextEditFiles(root)
     com.intellij.ide.trustedProjects.TrustedProjects.setProjectTrusted(root, true)
     val project = checkNotNull(ProjectManagerEx.getInstanceEx().openProjectAsync(root, OpenProjectTask.build()))
     report.appendText("PASS fixture opened\n")
@@ -28,6 +30,8 @@ suspend fun editorTest(report: File) {
     val file = checkNotNull(LocalFileSystem.getInstance().refreshAndFindFileByNioFile(path))
     val offset = System.getProperty("sandbox.offset").toInt()
     DumbService.getInstance(project).waitForSmartMode()
+    if (System.getenv("PREDICTION_REPLAY") == "1") return predictionReplay(project, report)
+    if (nextOnly) return nextEditTest(project, root, checkNotNull(file.extension), report)
     var editor = withContext(Dispatchers.EDT) {
         val descriptor = OpenFileDescriptor(project, file, offset)
         checkNotNull(FileEditorManager.getInstance(project).openTextEditor(descriptor, true)).also {
@@ -80,7 +84,10 @@ suspend fun editorTest(report: File) {
     check("本地复用" in project.service<InlineState>().last)
     report.appendText("PASS repeated inline input reuses the current suggestion without a model call\n")
     val approved = settings()
+    if (System.getenv("NATIVE_SMOKE") == "1") return nativeTest(editor, offset, report)
     inlineReuse(provider, request, report)
+    inlineStream(editor)
+    report.appendText("PASS complete first line is deliverable before the model finishes, no duplicated text\n")
     if (file.extension == "py") {
         val bodyRequest = withContext(Dispatchers.EDT) {
             editor.caretModel.moveToOffset(text.indexOf("repo ="))
@@ -149,6 +156,8 @@ suspend fun editorTest(report: File) {
         report.appendText("PASS indexed fallback after 205 decoys, 7 call lines, zero comment hits and partial result notice\n")
     }
     report.appendText("PASS bounded project search during indexing and private path filtering\n")
+    referenceChecks(fs, report)
+    retrievalCheck(fs, report)
     mcpTest(project, report)
     val assistant = AssistantTask(project, settings().target(true), true, rates = PriceFields("1", "2", "0.5").rates())
     var rounds = 0
@@ -174,6 +183,8 @@ suspend fun editorTest(report: File) {
     agentTest(project, fs, report)
     executionSafety(fs, report)
     workflowTest(fs, report)
+    val other = root.resolveSibling("alternate")
+    if (!other.toFile().isDirectory) mcpEditTest(project, report)
     // Keep the active completion fixture native. Chat assertions share one Python conversation across IDEs.
     val profileEditor = if (file.extension == "py") editor else withContext(Dispatchers.EDT) {
         val profileFile = checkNotNull(LocalFileSystem.getInstance().findFileByNioFile(root.resolve("app/profile.py")))
@@ -209,7 +220,6 @@ suspend fun editorTest(report: File) {
     }
     nativeTest(editor, offset, report)
     sidebarLifecycle(project, report)
-    val other = root.resolveSibling("alternate")
     com.intellij.ide.trustedProjects.TrustedProjects.setProjectTrusted(other, true)
     if (other.toFile().isDirectory) {
         val second = checkNotNull(ProjectManagerEx.getInstanceEx().openProjectAsync(other, OpenProjectTask.build().withForceOpenInNewFrame(true)))
@@ -243,6 +253,7 @@ suspend fun editorTest(report: File) {
         History(second).save(listOf(Conversation(items = mutableListOf(entry))))
         check(History(second).load().single().items.single() == entry && History(project).load() == prior)
         report.appendText("PASS simultaneous projects isolated same-named classes, file access and chat history\n")
+        mcpEditTest(project, report, second)
     }
 }
 

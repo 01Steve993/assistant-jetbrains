@@ -1,0 +1,13 @@
+--- a/tests/eval/Evaluation.kt
++++ b/tests/eval/Evaluation.kt
+@@ -239,7 +239,9 @@
+                 }
+             }
+             val evidenceFile = root.parent.resolve("evidence.json")
+-            val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else RouteEvidence.bundled
++            // An explicit matrix overrides provisional backups. Let the plugin load its own evidence just as the sidebar does.
++            val evidence = if (Files.exists(evidenceFile)) RouteEvidence.parse(Files.readString(evidenceFile)) else null
++            if (acceptance) check(evidence == null)
+             val baseline = root.parent.resolve("previous.json").let {
+                 if (Files.exists(it)) gson.fromJson(Files.readString(it), Baseline::class.java) else null
+             }

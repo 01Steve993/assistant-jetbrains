@@ -354,6 +354,14 @@ private suspend fun kotlinCitations(files: ProjectFiles, report: File) {
     check(search.hasUnverifiedCitation(first))
     check(search.hasUnverifiedCitation("$all 和 `app/Names.kt:2`"))
     check(search.hasUnverifiedCitation("$all 和 `app/Names.kt:7`"))
+    val results = ProjectSearch(files)
+    results.execute(ToolCall("read_file", "data/Names.kt"))
+    val packet = checkNotNull(CitedJson.packet("""{"reply":{"json":"[1]","sources":["data/Names.kt:2","data/Names.kt:1"]}}"""))
+    val answer = checkNotNull(CitedJson.ARRAY.read(packet))
+    check(!results.hasUnverifiedCitation(answer.references))
+    val rendered = answer.render("tagFor(1) 的结果另附函数声明的行号", results::snapshot)
+    check(rendered == "[1]\n`data/Names.kt:2`" && !results.hasUnverifiedCitation(rendered))
+    check(results.hasUnverifiedCitation("${answer.references} `app/Names.kt:3`"))
     report.appendText("PASS Kotlin interpolation, aliases and exact citation validation\n")
 }
 
@@ -376,7 +384,26 @@ private suspend fun upgradeChecks(project: Project, saved: Config, clarify: Assi
             RouteTarget(next, ModelInfo(next.model), 8192, PriceFields("4","8").rates())))
     fun routed(limit: Int = 6) = AssistantTask(project, endpoint, true, newSession = true, maxRounds = limit,
         rates = plan.first.rates, route = plan)
-    correctionSteps(routed(), clarify, report)
+    val mixed = plan.copy(upgrades = upgradeIssues.associateWith { plan.upgrades.values.single() })
+    fun different(limit: Int = 6, decision: RouteDecision = mixed) =
+        AssistantTask(project, endpoint, true, maxRounds = limit, route = decision)
+    correctionSteps(different(), clarify, report)
+    val intervening = different()
+    check(intervening.ask("Repair after search arguments").proposal != null)
+    val brokenChain = intervening.metrics().traces
+    check(brokenChain.map { it.issue } == listOf(RoundIssue.TOOL_ARGUMENTS, null, RoundIssue.TOOL_ARGUMENTS, null))
+    check(brokenChain.all { it.model == endpoint.model && it.upgrade == null })
+    report.appendText("PASS a successful search breaks a sequence of identical tool errors, no model switch\n")
+    val changed = different(4)
+    check(changed.ask("Mixed validation errors").proposal != null)
+    val mixedTrace = changed.metrics().traces
+    check(mixedTrace.map { it.issue } == listOf(RoundIssue.EDIT_FORMAT, RoundIssue.TOOL_ARGUMENTS, null, null))
+    check(mixedTrace.map { it.model } == listOf(endpoint.model, endpoint.model, next.model, next.model))
+    check(mixedTrace.mapNotNull { it.upgrade } == listOf(RoundIssue.TOOL_ARGUMENTS))
+    for (limited in listOf(different(3), different(decision = plan), different(decision = mixed.copy(risk = Risk.MEDIUM)))) {
+        check(!limited.ask("Mixed validation errors").complete)
+        check(limited.metrics().rounds == 2 && limited.metrics().traces.none { it.upgrade != null })
+    }
     val selfRepaired = routed()
     check(selfRepaired.ask("Repair anchor").proposal != null)
     check(selfRepaired.metrics().traces.all { it.model == endpoint.model && it.upgrade == null })

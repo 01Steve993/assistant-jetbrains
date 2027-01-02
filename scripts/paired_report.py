@@ -29,9 +29,11 @@ def check_timing(strategy, case):
         raise ValueError("直接升级的轮次错误")
     if strategy == "keep" and changed is not None:
         raise ValueError("原模型组发生换模")
-    if strategy == "delayed" and changed is not None and (
-            first is None or changed <= first or traces[first - 1]["issue"] != traces[changed]["upgrade"]):
-        raise ValueError("未在同类错误复现后换模")
+    if strategy == "delayed" and changed is not None:
+        issue = traces[changed]["upgrade"]
+        if (first is None or changed <= first or issue not in ALLOWED or traces[changed - 1].get("issue") != issue
+                or (changed != first + 1 and traces[first - 1]["issue"] != issue)):
+            raise ValueError("换模前没有同类错误复现或连续校验失败")
     return changed
 
 

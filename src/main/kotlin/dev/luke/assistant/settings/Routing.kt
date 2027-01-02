@@ -25,7 +25,7 @@ fun Config.route(edit: Boolean, prompt: String, files: Int, images: Boolean, ava
     }
     val short = !complex && !edit && units <= 160 && (risk == null || risk == Risk.LOW)
     val candidates = available.filter {
-        it.specialty == null && it.textInput && it.textOutput != false && (!normal.officialOpenAI || it.chatFill) && (!images || it.acceptsImages == true) &&
+        !it.publicCatalog && it.specialty == null && it.textInput && it.textOutput != false && (!normal.officialOpenAI || it.chatFill) && (!images || it.acceptsImages == true) &&
             (it.contextLength == null || it.contextLength >= maxOf(Context.windowLimits.first, units + 1024))
     }
     if (candidates.isEmpty()) throw ServiceProblem(if (images) "当前可用模型中没有声明支持图片的模型。"
@@ -194,6 +194,7 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     val excluded = mutableMapOf<String, Int>()
     val viable = available.filter { m ->
         val reason = when {
+            m.publicCatalog -> "access"
             m.id == AUTO_MODEL || m.specialty != null || (selected.officialOpenAI && !m.chatFill) ||
                 !m.textInput || m.textOutput == false -> "endpoint"
             input.images > 0 && m.acceptsImages != true -> "image"
@@ -204,6 +205,7 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         false
     }.sortedBy { it.id }
     if (viable.isEmpty()) throw ServiceProblem(when {
+        excluded["access"] == available.size -> "只有公开目录，无法确认当前账号权限。请手动选择模型。"
         available.isEmpty() -> "当前目录没有候选模型，请刷新或检查模型权限。"
         input.images > 0 && available.none { it.acceptsImages == true } -> "当前可用模型中没有声明支持图片的模型。"
         else -> "没有符合任务类型和上下文容量要求的模型，请检查窗口大小或缩减附件。"
@@ -237,17 +239,28 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
     if (kind == "qa" && risk == Risk.LOW) return fallback("普通问答，优先轻量档")
     if (viable.size == 1) return fallback()
     val stats = evidence ?: RouteEvidence.bundled
+    val direct = selected.officialOpenAI || selected.backend == Backend.DEEPSEEK
+    fun byCapability(): RouteDecision? {
+        if (!direct) return null
+        val candidates = viable.map { target(selected.copy(model = it.id), it) }
+        return directRoute(candidates, risk, kind, policy, now)
+    }
     val measured = viable.flatMap { info ->
-        val e = selected.copy(model = info.id)
+        if (direct && info.parameters?.contains("tools") != true) return@flatMap emptyList()
+        // Auto has not picked a reasoning effort yet. Only score exact supported model/level pairs.
+        val e = selected.copy(model = info.id, effort = Effort.DEFAULT)
         stats.scores(e, info, kind).map { score ->
             val choice = target(e.copy(effort = score.effort), info)
             RatedTarget(choice, score, score.cost(choice, now))
         }
     }
     val tested = if (risk == Risk.LOW) measured else measured.filter { it.score.effort != Effort.NONE }
-    if (tested.map { it.target.endpoint.model }.distinct().size < 2 || tested.map { it.score.trials }.distinct().size != 1)
+    if (tested.map { it.target.endpoint.model }.distinct().size < 2 || tested.map { it.score.trials }.distinct().size != 1) {
+        byCapability()?.let { return it.copy(reason = prefix + "可比样本不足 · " + it.reason, excluded = excluded) }
         return fallback()
+    }
     val best = tested.maxOf { it.score.passed }
+    if (direct && best < 6) return fallback("同类开发题多数失败，按能力选择")
     val pool = tested.filter { it.score.passed >= best - 1 && it.score.successes > 0 }
     if (best == 0 || pool.isEmpty()) return fallback()
     if (risk == Risk.HIGH && pool.any { it.score.stable == null }) return fallback()
@@ -276,16 +289,26 @@ fun Config.decide(input: RouteInput, available: List<ModelInfo>, policy: RoutePo
         it.cost!! <= cheapest.cost!! * 1.10 && it.score.stable!! > cheapest.score.stable!! &&
             it.score.successes >= cheapest.score.successes
     }.minWithOrNull(quality.then(order)) ?: cheapest else cheapest
-    val upgrades = if (priced && risk == Risk.HIGH && policy == RoutePolicy.ADAPTIVE)
+    val mayUpgrade = priced && risk == Risk.HIGH && policy == RoutePolicy.ADAPTIVE
+    val validated = if (mayUpgrade)
         alternatives(winner, pool, order) else emptyMap()
+    // Preserve a same-service backup only for an unmeasured higher effort. Never transfer
+    // lower-effort failures or successes to it, or override a supplied comparison matrix.
+    val provisional = if (mayUpgrade && direct && evidence == null && validated.isEmpty()) {
+        byCapability()?.takeIf { it.endpoint == winner.target.endpoint }?.upgrades?.filterValues { backup ->
+            measured.none { it.target.endpoint == backup.endpoint }
+        }.orEmpty()
+    } else emptyMap()
     val basis = when (risk) {
         Risk.LOW -> "达标后优先成本"
         Risk.MEDIUM -> "通过与稳定性接近时优先成本"
         Risk.HIGH -> "优先通过率和稳定性"
     }
     val strength = winner.score.stable?.let { " · 同类稳定 $it/12" }.orEmpty()
-    val reason = prefix + (if (priced) basis else "部分价格未知，优先质量") + strength
-    return RouteDecision(winner.target, kind, risk, reason, upgrades, excluded)
+    val origin = if (direct && evidence == null) "直连开发卷 · " else ""
+    val alternative = provisional.values.firstOrNull()?.let { " · ${it.endpoint.model} 备选效果未验证" }.orEmpty()
+    val reason = prefix + origin + (if (priced) basis else "部分价格未知，优先质量") + strength + alternative
+    return RouteDecision(winner.target, kind, risk, reason, validated.ifEmpty { provisional }, excluded)
 }
 
 // A 12-task group often has several perfect scores. On high-risk work break ties
@@ -303,11 +326,60 @@ private fun stableLeaders(leaders: List<RatedTarget>, evidence: RouteEvidence): 
 internal val upgradeIssues = setOf(RoundIssue.EDIT_FORMAT, RoundIssue.EDIT_ANCHOR, RoundIssue.JAVA_DIAGNOSTIC,
     RoundIssue.PYTHON_IMPORT, RoundIssue.TOOL_ARGUMENTS, RoundIssue.TOOL_BATCH)
 
+// Unmeasured direct profiles require current prices and tool support on this service.
+private fun directRoute(candidates: List<RouteTarget>, risk: Risk, kind: String, policy: RoutePolicy,
+                        now: Long): RouteDecision? {
+    val prices = candidates.mapNotNull { target ->
+        val info = requireNotNull(target.model)
+        if (info.parameters?.contains("tools") != true) return@mapNotNull null
+        val rates = target.rates ?: officialTariff(target.endpoint)?.rates(1024, now) ?: return@mapNotNull null
+        target to rates
+    }.toMap()
+    fun levels(target: RouteTarget): List<Effort> {
+        val supported = target.endpoint.chatEfforts(target.model)
+        val declared = requireNotNull(target.model).effortLevels
+        return supported.filter { declared.isEmpty() || it in declared }
+    }
+    fun RouteTarget.at(level: Effort) = copy(endpoint = endpoint.copy(effort = level))
+    val cost = compareBy<RouteTarget> { prices.getValue(it).run { input * 4.toBigDecimal() + output } }
+    val capacity = compareBy<RouteTarget> { lightweight.containsMatchIn(it.endpoint.model) }.then(cost)
+    val high = risk == Risk.HIGH
+    val order = if (high) compareByDescending<RouteTarget> { it.endpoint.codexResponses }.then(capacity) else cost
+    fun initial(t: RouteTarget) = when {
+        !high -> Effort.LOW
+        t.endpoint.codexResponses -> Effort.MEDIUM
+        else -> Effort.HIGH
+    }
+    val eligible = prices.keys.filter { initial(it) in levels(it) }
+    if (eligible.size < 2) return null
+    val first = eligible.minWith(order)
+    val primary = first.at(initial(first))
+    val alternatives = if (high && policy == RoutePolicy.ADAPTIVE) {
+        val base = prices.getValue(first)
+        val next = eligible.filter { candidate ->
+            val rates = prices.getValue(candidate)
+            differentModel(first.endpoint, candidate.endpoint) &&
+                rates.input <= base.input * 6.toBigDecimal() && rates.output <= base.output * 6.toBigDecimal()
+        }.sortedWith(capacity).firstNotNullOfOrNull { candidate ->
+            val level = levels(candidate).filter { it > primary.endpoint.effort }.minOrNull()
+            level?.let { candidate.at(it) }
+        }
+        if (next == null) emptyMap() else upgradeIssues.associateWith { next }
+    } else emptyMap()
+    val basis = if (high) "直连规则，优先代码推理" else "直连规则，低档推理优先成本"
+    val reason = basis + alternatives.values.firstOrNull()?.let { " · 纠错备选 ${it.endpoint.model}" }.orEmpty()
+    return RouteDecision(primary, kind, risk, reason, alternatives)
+}
+
+// An alias and its dated snapshot can resolve to the same deployment.
+private fun differentModel(first: Endpoint, next: Endpoint) = if (first.officialOpenAI)
+    Catalog.openAIFamily(first.model) != Catalog.openAIFamily(next.model) else first.model != next.model
+
 // Only a local validator can trigger one of these alternatives. Unseen errors require
 // a stronger record in the same task class, not just a higher price or effort level.
 private fun alternatives(first: RatedTarget, pool: List<RatedTarget>, order: Comparator<RatedTarget>): Map<RoundIssue, RouteTarget> {
     val candidates = pool.filter {
-        it.target.endpoint.model != first.target.endpoint.model && it.score.trials == 3 &&
+        differentModel(first.target.endpoint, it.target.endpoint) && it.score.trials == 3 &&
             it.score.stable!! >= first.score.stable!! - 2 && it.cost!! <= first.cost!! * 6
     }
     return buildMap {

@@ -1,7 +1,7 @@
 <idea-plugin url="https://github.com/01Steve993/assistant-jetbrains">
   <id>dev.luke.assistant</id>
   <name>CodeTwill</name>
-  <version>1.0.0</version>
+  <version>1.1.0</version>
   <vendor email="manmail9930@gmail.com" url="https://github.com/01Steve993/assistant-jetbrains">01Steve993</vendor>
   <idea-version since-build="262" until-build="263.*"/>
   <description><![CDATA[
@@ -10,12 +10,15 @@
       <li>Ask questions about a project and follow file and line references.</li>
       <li>Adjust a plan and approve local checks on a temporary copy or after accepting edits. Commands can run project code and affect external resources.</li>
       <li>Review proposed changes across files in a native diff before applying individual hunks or whole files.</li>
-      <li>Get inline suggestions with context from nearby code and related declarations.</li>
+      <li>Accept inline suggestions one line at a time or in full. After a signature change, inspect related callers and preview the next edit.</li>
+      <li>Queue a follow-up or amend a running task. Optionally connect a local MCP service and approve each external tool call in Edit.</li>
     </ul>
     <p>Connect to DeepSeek, OpenAI, Alibaba Cloud Model Studio, OpenRouter, a compatible endpoint or Ollama. Bring your own API key or local model. External providers may charge for usage. With your permission, prompts, recent messages, relative paths and relevant project code are sent to the service you select. Automatic completions can send code while you type.</p>
-    <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全和跨文件编辑。编辑时可先在临时副本验证，也可采纳后在当前工程验证。运行命令需授权，项目代码可能访问外部资源。自备密钥或使用本地模型，第三方服务可能收费。可按项目禁用或排除文件。</p>
+    <p>Next-edit predictions use local references first. If enabled, they may send small code snippets to your completion provider for up to 20 extra requests per IDE configuration per day. A local MCP service may have access to other files and the network.</p>
+    <p>CodeTwill 是面向 Java、Kotlin 和 Python 的开源编程助手，提供中文问答、行内补全、下一处编辑预测和跨文件审阅。可先在临时副本验证，也可采纳后在当前工程验证。命令与外部 MCP 工具需要授权，运行时可能访问其他文件和网络。自备密钥或使用本地模型，第三方服务可能收费。自动预测优先在本地处理，每个 IDE 配置每天最多额外请求 20 次。可在设置中关闭预测，按项目禁用或排除文件。</p>
   ]]></description>
   <change-notes><![CDATA[
+    <p>1.1.0 adds caller navigation and next-edit previews, earlier display of stable completion lines, follow-up queues, scoped Gradle checks and an optional MCP client for Edit. Auto uses separate calibration for direct APIs. Usage details distinguish cache reads, writes and model switches.</p>
     <p>1.0.0 adds editable plans, explicit command approvals, tests on temporary copies, evidence-based correction and review after verification. Ask and MCP stay read-only. New task details show checks, costs and timing. Inline completion shares equivalent requests and discards stale suggestions.</p>
     <p>0.6.0 adds risk-aware Auto selection within the current service, per-round model and cost details, and evidence-gated recovery.</p>
     <p>0.5.3 supports streaming on the OpenAI Responses API for GPT-5.2/5.4/5.5 Pro and GPT-5.3 Codex, including dated snapshots. Auto skips known specialized endpoints.</p>
@@ -41,6 +44,7 @@
     <toolWindow id="CodeTwill" anchor="right" factoryClass="dev.luke.assistant.ChatFactory" icon="/icons/assistant.svg"/>
     <fileEditorProvider implementation="dev.luke.assistant.ReviewProvider"/>
     <inline.completion.provider order="first" implementation="dev.luke.assistant.InlineProvider"/>
+    <postStartupActivity implementation="dev.luke.assistant.NextEditStartup"/>
     <copyPastePostProcessor implementation="dev.luke.assistant.SourceCopyProcessor"/>
     <editorActionHandler action="EditorPaste" implementationClass="dev.luke.assistant.SidebarPaste" order="first"/>
     <editorActionHandler action="EditorCopy" implementationClass="dev.luke.assistant.SidebarCopy" order="first"/>
@@ -50,6 +54,9 @@
     <projectConfigurable id="dev.luke.assistant.project" parentId="tools" displayName="CodeTwill · 项目隐私" instance="dev.luke.assistant.ProjectPage"/>
   </extensions>
   <actions>
+    <action id="dev.luke.assistant.nextEdit" class="dev.luke.assistant.GoToNextEdit" text="CodeTwill · 下一处编辑" description="转到建议的调用点，保留原有补全快捷键">
+      <add-to-group group-id="EditorPopupMenu" anchor="last"/>
+    </action>
     <action id="dev.luke.assistant.ask" class="dev.luke.assistant.AskSelection" text="在 CodeTwill 中提问" description="引用当前选区或文件">
       <add-to-group group-id="EditorPopupMenu" anchor="last"/>
     </action>

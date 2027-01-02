@@ -75,7 +75,7 @@ class FileChange(val target: Target?, val path: String, val parts: List<Part>, v
     }
 }
 
-class Proposal(val files: List<FileChange>) {
+class Proposal(val files: List<FileChange>, private val canApply: (() -> Boolean)? = null) {
     init {
         require(files.isNotEmpty() && files.map { it.path }.distinct().size == files.size)
         require(files.all { it.parts.isNotEmpty() })
@@ -138,7 +138,7 @@ class Proposal(val files: List<FileChange>) {
         val root = project.basePath ?: return false
         val before = chosen.keys.associateWith { it.content() }
         fun safe(): Boolean {
-            if (project.isDisposed || !project.policy().enabled) return false
+            if (project.isDisposed || !project.policy().enabled || canApply?.invoke() == false) return false
             val privacy = Privacy(Path.of(root), project.policy().exclusions)
             return chosen.keys.all { f ->
                 val t = f.target

@@ -4,6 +4,7 @@ import com.google.gson.JsonParser
 import com.sun.net.httpserver.HttpServer
 import java.math.BigDecimal
 import java.net.InetSocketAddress
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 suspend fun usageChecks(verify: (Boolean) -> Unit) {
@@ -22,11 +23,15 @@ suspend fun usageChecks(verify: (Boolean) -> Unit) {
     verify(payload(openAI)["stream_options"].asJsonObject["include_usage"].asBoolean)
     val deepSeek = Endpoint(Backend.DEEPSEEK, Backend.DEEPSEEK.base, Backend.DEEPSEEK.defaultModel, "chat")
     verify(payload(deepSeek)["stream_options"].asJsonObject["include_usage"].asBoolean)
-    verify("stream_options" !in Client.payload(deepSeek, null, Infill("import ", "")))
+    val native = JsonParser.parseString(Client.payload(deepSeek, null, Infill("import ", ""))).asJsonObject
+    verify(native["stream_options"].asJsonObject["include_usage"].asBoolean)
+    verify(native["prompt"].asString == "import " && native.has("suffix") && !native.has("messages"))
     val server = HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0)
     val response = AtomicReference<String>()
+    val sent = AtomicInteger()
     server.createContext("/") { exchange ->
         exchange.use {
+            sent.incrementAndGet()
             it.requestBody.readAllBytes()
             val bytes = response.get().toByteArray()
             it.sendResponseHeaders(200, bytes.size.toLong())
@@ -37,12 +42,27 @@ suspend fun usageChecks(verify: (Boolean) -> Unit) {
     try {
         val target = openAI.copy(address = "http://127.0.0.1:${server.address.port}")
         verify(!payload(target).has("stream_options"))
+        var dispatches = 0
+        val blocked = ServiceProblem("本地拦截")
+        val failure = runCatching {
+            Client.stream(target, "", turns, beforeDispatch = { info ->
+                verify(info == null)
+                dispatches++
+                throw blocked
+            })
+        }.exceptionOrNull()
+        verify(failure === blocked && dispatches == 1 && sent.get() == 0)
+        val rejected = runCatching {
+            Client.stream(openAI, "", turns, beforeDispatch = { dispatches++ })
+        }.exceptionOrNull()
+        verify(rejected is ServiceProblem && dispatches == 1 && sent.get() == 0)
         suspend fun chat(usage: String): Usage? {
             response.set("""data: {"choices":[{"delta":{"content":"ok"},"finish_reason":"stop"}],"usage":null}
                 |data: {"choices":[],"usage":$usage}
                 |data: [DONE]
             """.trimMargin())
-            val reply = Client.stream(target, "", turns = turns)
+            val reply = Client.stream(target, "", turns = turns, beforeDispatch = { dispatches++ })
+            verify(dispatches == sent.get() + 1)
             verify(reply.finished && reply.text == "ok")
             return reply.usage
         }

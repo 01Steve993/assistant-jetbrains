@@ -1,0 +1,101 @@
+﻿服务,题号,轮次,任务,语言,类别,风险,组别,初始模型,初始强度,最终模型,失分,判定字段,任务状态,过程问题,相关文件覆盖,必要行数,已覆盖行数,请求数,美元,延迟毫秒
+DeepSeek 直连,py-platform-gap,1,平台版本断代时枚举了未发布的标签,Python,后续纠错,普通,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_response,EDIT_FORMAT|EDIT_FORMAT,,,,2,0.001288144,7130
+DeepSeek 直连,py-cursor-groups,1,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.0012958,7111
+DeepSeek 直连,py-cursor-groups,1,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,deepseek-flash,LOW,deepseek-flash,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.000139536,1302
+DeepSeek 直连,py-decorated-jobs,1,请查找注册任务的装饰器使用点,Python,代码定位,普通,自动,deepseek-v4-pro,HIGH,deepseek-v4-pro,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.001831412,9252
+DeepSeek 直连,kt-event-pair,1,最早事件改为携带原始下标,Kotlin,跨文件重构,普通,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_response,EDIT_FORMAT|EDIT_FORMAT,,,,3,0.001791988,9989
+DeepSeek 直连,kt-risk-sum,1,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,文件集合不符,wrong_files,proposed,,,,,3,0.012882496,65327
+DeepSeek 直连,kt-risk-sum,1,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,deepseek-v4-pro,HIGH,deepseek-v4-pro,行为测试失败,test_failure,proposed,,,,,3,0.006219796,30101
+DeepSeek 直连,kt-signed-action,1,布尔状态演进为显式拒绝和待审,Kotlin,跨文件重构,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_tool,TOOL_ARGUMENTS|TOOL_ARGUMENTS,,,,2,0.001075976,6281
+DeepSeek 直连,py-platform-gap,2,平台版本断代时枚举了未发布的标签,Python,后续纠错,普通,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_response,TOOL_BATCH|TOOL_ARGUMENTS|EDIT_FORMAT,,,,3,0.001359996,7778
+DeepSeek 直连,py-cursor-groups,2,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.00166408,8454
+DeepSeek 直连,py-cursor-groups,2,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,deepseek-flash,LOW,deepseek-flash,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.000159936,1378
+DeepSeek 直连,kt-overlap-tail,2,有交叠的末尾短窗口仍被输出,Kotlin,代码推演,普通,自动,deepseek-flash,LOW,deepseek-flash,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.000326202,2382
+DeepSeek 直连,py-resource-scope,2,检查共享写入锁的作用范围,Python,代码定位,高风险,自动,deepseek-v4-pro,HIGH,deepseek-v4-pro,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.001506692,8309
+DeepSeek 直连,kt-token-fallback,2,梳理写权限票据缺省值和刷新点,Kotlin,代码定位,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.010269248,52730
+DeepSeek 直连,kt-risk-sum,2,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_tool,EDIT_FORMAT|TOOL_BATCH,,,,3,0.003154096,16118
+DeepSeek 直连,kt-risk-sum,2,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,deepseek-v4-pro,HIGH,deepseek-v4-pro,文件集合不符,wrong_files,proposed,TOOL_ARGUMENTS,,,,4,0.010309244,51512
+DeepSeek 直连,kt-signed-action,2,布尔状态演进为显式拒绝和待审,Kotlin,跨文件重构,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_tool,EDIT_FORMAT|TOOL_ARGUMENTS,,,,2,0.000833756,5053
+DeepSeek 直连,java-ext-opt,2,无扩展名用可选值表达,Java,跨文件重构,普通,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_response,EDIT_FORMAT|EDIT_FORMAT,,,,3,0.00174944,11050
+DeepSeek 直连,java-value-bounds,2,校验区间改为闭区间记录并保留禁用状态,Java,跨文件重构,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,行为测试失败,test_failure,proposed,,,,,4,0.0141559,69334
+DeepSeek 直连,java-value-bounds,2,校验区间改为闭区间记录并保留禁用状态,Java,跨文件重构,高风险,自动,deepseek-v4-pro,HIGH,deepseek-v4-pro,行为测试失败,test_failure,proposed,,,,,3,0.014304796,68859
+DeepSeek 直连,kt-dsl-escape,3,模板 DSL 中嵌套转义破坏源字符串,Kotlin,错误修复,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,客户端响应超限,service_problem,request_error,STREAM_ERROR,,,,1,,124674
+DeepSeek 直连,py-cursor-groups,3,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.00192148,9830
+DeepSeek 直连,py-cursor-groups,3,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,deepseek-flash,LOW,deepseek-flash,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.000159936,1246
+DeepSeek 直连,kt-overlap-tail,3,有交叠的末尾短窗口仍被输出,Kotlin,代码推演,普通,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.02482612,117575
+DeepSeek 直连,kt-base-grants,3,授权键的插入去重使用同包的列表构建器,Kotlin,同包风格,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,提案校验,service_problem,invalid_proposal,PROPOSAL_REJECTED,,,,1,0.001322068,6751
+DeepSeek 直连,kt-event-pair,3,最早事件改为携带原始下标,Kotlin,跨文件重构,普通,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_response,EDIT_FORMAT|EDIT_FORMAT,,,,3,0.001553244,9678
+DeepSeek 直连,kt-risk-sum,3,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,deepseek-v4-pro,HIGH,deepseek-v4-pro,文件集合不符,wrong_files,proposed,,,,,3,0.010296616,53433
+DeepSeek 直连,kt-risk-sum,3,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,deepseek-v4-pro,HIGH,deepseek-v4-pro,未完成,incomplete,invalid_response,EDIT_FORMAT|EDIT_FORMAT,,,,3,0.00222134,12469
+OpenAI 直连,py-columns,1,参数表末尾分隔符误生成空参数,Python,错误修复,普通,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,行为测试失败,test_failure,proposed,,,,,1,0.01499575,10732
+OpenAI 直连,py-columns,1,参数表末尾分隔符误生成空参数,Python,错误修复,普通,自动,gpt-5.4-mini,LOW,gpt-5.4-mini,行为测试失败,test_failure,proposed,,,,,2,0.00489975,5538
+OpenAI 直连,kt-url-empty-parts,1,对象存储路径中的空分段被丢弃,Kotlin,后续纠错,普通,自动,gpt-5.4-mini,LOW,gpt-5.4-mini,行为测试失败,test_failure,proposed,,,,,1,0.00162,1687
+OpenAI 直连,py-cursor-groups,1,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,gpt-5.4-mini,MEDIUM,gpt-5.4-mini,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.0023295,2319
+OpenAI 直连,kt-builder-alias,1,可变构造器别名原地反转与字符串快照不同步,Kotlin,代码推演,普通,自动,gpt-5.4-mini,MEDIUM,gpt-5.4-mini,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.002442,2857
+OpenAI 直连,kt-strict-pass,1,审计序列提前短路仍消费第一条界外记录,Kotlin,代码推演,高风险,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.0016135,879
+OpenAI 直连,py-computed-key,1,核对租户命名空间拼接风险,Python,代码定位,高风险,自动,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.00813575,4731
+OpenAI 直连,kt-risk-sum,1,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,行为测试失败,test_failure,proposed,,,,,3,0.02927575,15815
+OpenAI 直连,kt-risk-sum,1,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,文件集合不符,wrong_files,proposed,,,,,3,0.02027375,10605
+OpenAI 直连,py-columns,2,参数表末尾分隔符误生成空参数,Python,错误修复,普通,自动,gpt-5.4-mini,LOW,gpt-5.4-mini,行为测试失败,test_failure,proposed,,,,,1,0.00135975,1433
+OpenAI 直连,py-cursor-groups,2,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,gpt-5.4-mini,MEDIUM,gpt-5.4-mini,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.001866,2162
+OpenAI 直连,kt-overlap-tail,2,有交叠的末尾短窗口仍被输出,Kotlin,代码推演,普通,自动,gpt-5.4-mini,MEDIUM,gpt-5.4-mini,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.002748,3082
+OpenAI 直连,py-decorated-jobs,2,请查找注册任务的装饰器使用点,Python,代码定位,普通,自动,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.0107205,6979
+OpenAI 直连,py-computed-key,2,核对租户命名空间拼接风险,Python,代码定位,高风险,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.00960575,6200
+OpenAI 直连,kt-risk-sum,2,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,文件集合不符,wrong_files,proposed,,,,,3,0.02043825,10839
+OpenAI 直连,kt-risk-sum,2,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,行为测试失败,test_failure,proposed,,,,,3,0.02241225,13138
+OpenAI 直连,py-columns,3,参数表末尾分隔符误生成空参数,Python,错误修复,普通,自动,gpt-5.4-mini,LOW,gpt-5.4-mini,行为测试失败,test_failure,proposed,,,,,1,0.00300225,3510
+OpenAI 直连,kt-url-empty-parts,3,对象存储路径中的空分段被丢弃,Kotlin,后续纠错,普通,自动,gpt-5.4-mini,LOW,gpt-5.4-mini,行为测试失败,test_failure,proposed,,,,,1,0.0024975,2931
+OpenAI 直连,py-cursor-groups,3,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.005565,3017
+OpenAI 直连,py-cursor-groups,3,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,gpt-5.4-mini,MEDIUM,gpt-5.4-mini,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.0018885,2435
+OpenAI 直连,py-computed-key,3,核对租户命名空间拼接风险,Python,代码定位,高风险,自动,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.00735175,4131
+OpenAI 直连,kt-receiver-clash,3,检查持久化频道的扩展函数接收者,Kotlin,代码定位,高风险,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.006643,3460
+OpenAI 直连,kt-receiver-clash,3,检查持久化频道的扩展函数接收者,Kotlin,代码定位,高风险,自动,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.015533,9433
+OpenAI 直连,kt-risk-sum,3,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,行为测试失败,test_failure,proposed,,,,,3,0.027566,12111
+OpenAI 直连,kt-risk-sum,3,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,gpt-5.3-codex,MEDIUM,gpt-5.3-codex,行为测试失败,test_failure,proposed,,,,,4,0.03107125,14549
+OpenRouter,kt-wire-headers,1,多值请求头被单值映射覆盖,Kotlin,错误修复,普通,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,,,1,0.0015159,6137
+OpenRouter,java-centered-pairs,1,大基值样本均值出现溢出和提前取整,Java,后续纠错,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,,,1,0.000851208,4886
+OpenRouter,py-cursor-groups,1,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.000804084,2837
+OpenRouter,py-cursor-groups,1,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,deepseek/deepseek-v4.1-flash-1214,MAX,deepseek/deepseek-v4.1-flash-1214,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.00013176,3891
+OpenRouter,py-decorated-jobs,1,请查找注册任务的装饰器使用点,Python,代码定位,普通,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,3,0.00311946,14717
+OpenRouter,py-decorated-jobs,1,请查找注册任务的装饰器使用点,Python,代码定位,普通,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.001041768,3021
+OpenRouter,py-computed-key,1,核对租户命名空间拼接风险,Python,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,3,0.003234084,16446
+OpenRouter,py-computed-key,1,核对租户命名空间拼接风险,Python,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,TOOL_BATCH,1.0,3,3,3,0.001749768,6088
+OpenRouter,kt-receiver-clash,1,检查持久化频道的扩展函数接收者,Kotlin,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.002129376,8393
+OpenRouter,kt-receiver-clash,1,检查持久化频道的扩展函数接收者,Kotlin,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.001160184,5611
+OpenRouter,kt-token-fallback,1,梳理写权限票据缺省值和刷新点,Kotlin,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,TOOL_BATCH,1.0,3,3,5,0.006481716,34496
+OpenRouter,kt-token-fallback,1,梳理写权限票据缺省值和刷新点,Kotlin,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,TOOL_BATCH,1.0,3,3,4,0.001998972,8848
+OpenRouter,java-nested-codec,1,核验用户唯一标识的规范化边界,Java,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,3,0.003346884,16830
+OpenRouter,java-future-copy,1,查明归档写入的异步入口,Java,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,3,,1,0.0007878,3986
+OpenRouter,kt-risk-sum,1,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,文件集合不符,wrong_files,proposed,,,,,3,0.006105108,30042
+OpenRouter,kt-risk-sum,1,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,文件集合不符,wrong_files,proposed,,,,,3,0.001733772,6351
+OpenRouter,java-value-bounds,1,校验区间改为闭区间记录并保留禁用状态,Java,跨文件重构,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,,,1,0.0005748,2706
+OpenRouter,py-preview-set,2,不同预发布策略的集合不能直接求差,Python,后续纠错,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,,,1,0.000555,1780
+OpenRouter,py-cursor-groups,2,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,推演值或类型错误,wrong_answer,completed,OUTPUT_LIMIT,1.0,1,1,2,0.0105348,52724
+OpenRouter,py-cursor-groups,2,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,deepseek/deepseek-v4.1-flash-1214,MAX,deepseek/deepseek-v4.1-flash-1214,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.00013692,2101
+OpenRouter,py-decorated-jobs,2,请查找注册任务的装饰器使用点,Python,代码定位,普通,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,TOOL_ARGUMENTS,1.0,3,3,3,0.002755056,17046
+OpenRouter,py-decorated-jobs,2,请查找注册任务的装饰器使用点,Python,代码定位,普通,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.000957672,3718
+OpenRouter,py-computed-key,2,核对租户命名空间拼接风险,Python,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.001571676,6568
+OpenRouter,py-computed-key,2,核对租户命名空间拼接风险,Python,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.000298272,2020
+OpenRouter,kt-receiver-clash,2,检查持久化频道的扩展函数接收者,Kotlin,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.002441856,11142
+OpenRouter,kt-receiver-clash,2,检查持久化频道的扩展函数接收者,Kotlin,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.000297072,1187
+OpenRouter,kt-token-fallback,2,梳理写权限票据缺省值和刷新点,Kotlin,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,3,0.002109972,10952
+OpenRouter,kt-token-fallback,2,梳理写权限票据缺省值和刷新点,Kotlin,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.000752256,2797
+OpenRouter,py-counter-input,2,计数器替代重复标签序列,Python,跨文件重构,普通,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,,,4,0.004975392,31751
+OpenRouter,kt-risk-sum,2,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,行为测试失败,test_failure,proposed,,,,,3,0.004009308,15135
+OpenRouter,kt-risk-sum,2,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,文件集合不符,wrong_files,proposed,,,,,3,0.001424484,5757
+OpenRouter,py-preview-set,3,不同预发布策略的集合不能直接求差,Python,后续纠错,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,,,1,0.0006882,5030
+OpenRouter,py-expiry,3,缓存失效通知没有按完整作用域淘汰旧值,Python,后续纠错,普通,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,未完成,incomplete,invalid_tool,TOOL_ARGUMENTS|TOOL_BATCH,,,,2,0.000824784,4573
+OpenRouter,py-cursor-groups,3,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.000569172,2806
+OpenRouter,py-cursor-groups,3,分组消费共享游标使结算批次提前耗尽,Python,代码推演,高风险,自动,deepseek/deepseek-v4.1-flash-1214,MAX,deepseek/deepseek-v4.1-flash-1214,推演值或类型错误,wrong_answer,completed,,1.0,1,1,1,0.000096236,1803
+OpenRouter,py-decorated-jobs,3,请查找注册任务的装饰器使用点,Python,代码定位,普通,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,TOOL_BATCH,1.0,3,3,3,0.003322836,16382
+OpenRouter,py-decorated-jobs,3,请查找注册任务的装饰器使用点,Python,代码定位,普通,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.001119288,4447
+OpenRouter,py-computed-key,3,核对租户命名空间拼接风险,Python,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.001995072,8628
+OpenRouter,py-computed-key,3,核对租户命名空间拼接风险,Python,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,1,0.0008637,4428
+OpenRouter,kt-receiver-clash,3,检查持久化频道的扩展函数接收者,Kotlin,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.001715784,6811
+OpenRouter,kt-token-fallback,3,梳理写权限票据缺省值和刷新点,Kotlin,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,TOOL_ARGUMENTS,1.0,3,3,3,0.003009444,15144
+OpenRouter,kt-token-fallback,3,梳理写权限票据缺省值和刷新点,Kotlin,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,2,0.000984084,3658
+OpenRouter,java-nested-codec,3,核验用户唯一标识的规范化边界,Java,代码定位,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,引用或格式不符,wrong_citations,completed,,1.0,3,3,3,0.003258744,30108
+OpenRouter,java-nested-codec,3,核验用户唯一标识的规范化边界,Java,代码定位,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,正文为空,service_problem,request_error,EMPTY_RESPONSE,,3,,1,0.0004119,2682
+OpenRouter,py-named-increment,3,订单调整项拆为具名折扣及运费,Python,跨文件重构,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,未知工具,service_problem,invalid_tool,UNKNOWN_TOOL,,,,1,0.0007503,4906
+OpenRouter,kt-risk-sum,3,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,固定,moonshotai/kimi-k3.2-flash,DEFAULT,moonshotai/kimi-k3.2-flash,行为测试失败,test_failure,proposed,,,,,3,0.004156728,19481
+OpenRouter,kt-risk-sum,3,合计结果扩宽并将截断留给展示层,Kotlin,跨文件重构,高风险,自动,moonshotai/kimi-k3.2-flash,HIGH,moonshotai/kimi-k3.2-flash,文件集合不符,wrong_files,proposed,,,,,3,0.001819584,10842

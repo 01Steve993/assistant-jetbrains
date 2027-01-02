@@ -1,0 +1,2164 @@
+{
+  "accounting": {
+    "availableUSD": "0.068535918784",
+    "firstKnownUSD": "0.129502242",
+    "heldUSD": "3.127",
+    "interruptedKnownUSD": "0.000568172",
+    "priorCeilingUSD": "4.350",
+    "priorUSD": "0.522606658",
+    "remainingKnownUSD": "6.152355181216",
+    "reserveReleaseUSD": "2.424",
+    "secondReserveReleaseUSD": "1.212",
+    "studyUSD": "6.281289251216",
+    "totalKnownUSD": "6.804464081216"
+  },
+  "families": {
+    "deepseek": {
+      "auto": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.000382867,
+            "costUSD": 0.013783212,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.0024700112676056337,
+            "costUSD": 0.1753708,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 44263,
+            "passed": 71,
+            "stable": 23,
+            "tasks": 24,
+            "variable": 1
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.0023266673088235294,
+            "costUSD": 0.158213377,
+            "majority": 23,
+            "never": 1,
+            "p95Ms": 38452,
+            "passed": 68,
+            "stable": 22,
+            "tasks": 24,
+            "variable": 1
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.002004118358208955,
+            "costUSD": 0.13427593,
+            "majority": 23,
+            "never": 1,
+            "p95Ms": 32033,
+            "passed": 67,
+            "stable": 21,
+            "tasks": 24,
+            "variable": 2
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00028370559375,
+            "costUSD": 0.009078579,
+            "majority": 11,
+            "never": 1,
+            "passed": 32,
+            "stable": 10,
+            "tasks": 12,
+            "variable": 1
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.0015741471111111111,
+            "costUSD": 0.056669296,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.0068780448125,
+            "costUSD": 0.220097434,
+            "majority": 11,
+            "never": 1,
+            "passed": 32,
+            "stable": 10,
+            "tasks": 12,
+            "variable": 1
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.00473562294117647,
+            "costUSD": 0.16101118,
+            "majority": 12,
+            "never": 0,
+            "passed": 34,
+            "stable": 10,
+            "tasks": 12,
+            "variable": 2
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00020056683333333333,
+            "costUSD": 0.007220406,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 345,
+        "cacheRate": 0.8317840418796768,
+        "cachedInput": 298237,
+        "duplicateTools": 2,
+        "eligibleInput": 358551,
+        "failures": {
+          "incomplete": 1,
+          "test_failure": 2,
+          "wrong_answer": 4,
+          "wrong_citations": 2,
+          "wrong_files": 1
+        },
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.00283969968,
+          "costUSD": 0.283969968,
+          "majority": 34,
+          "never": 2,
+          "passed": 100,
+          "stable": 32,
+          "tasks": 36,
+          "variable": 2
+        },
+        "initialModel": {
+          "deepseek-flash · LOW": 132,
+          "deepseek-v4-pro · HIGH": 84
+        },
+        "input": 358551,
+        "issues": {
+          "EDIT_FORMAT": 26,
+          "TOOL_ARGUMENTS": 8,
+          "TOOL_BATCH": 1
+        },
+        "kinds": {
+          "CONTEXT": 95,
+          "CORRECTION": 32,
+          "INITIAL": 216,
+          "UPGRADE": 2
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 18209,
+          "firstCount": 216,
+          "model": 39908,
+          "total": 40021,
+          "visible": 40021
+        },
+        "missingUsage": 0,
+        "output": 266280,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.002271165567961165,
+          "costUSD": 0.467860107,
+          "majority": 70,
+          "never": 2,
+          "passed": 206,
+          "stable": 66,
+          "tasks": 72,
+          "variable": 4
+        },
+        "repairs": 78,
+        "requests": 345,
+        "requestsByModel": {
+          "deepseek-flash · LOW": 152,
+          "deepseek-flash · MAX": 5,
+          "deepseek-v4-pro · HIGH": 188
+        },
+        "reusedRequests": 0,
+        "tools": 317,
+        "upgradePasses": 2,
+        "upgrades": 2
+      },
+      "costSource": "reference",
+      "fixed": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": null,
+            "costUSD": null,
+            "majority": 12,
+            "never": 0,
+            "passed": 35,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 1
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.0043539496,
+            "costUSD": 0.304776472,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 61202,
+            "passed": 70,
+            "stable": 22,
+            "tasks": 24,
+            "variable": 2
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": null,
+            "costUSD": null,
+            "majority": 21,
+            "never": 1,
+            "p95Ms": 88986,
+            "passed": 61,
+            "stable": 17,
+            "tasks": 24,
+            "variable": 6
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.005017983283582089,
+            "costUSD": 0.33620488,
+            "majority": 22,
+            "never": 1,
+            "p95Ms": 65830,
+            "passed": 67,
+            "stable": 22,
+            "tasks": 24,
+            "variable": 1
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00447841625,
+            "costUSD": 0.14330932,
+            "majority": 11,
+            "never": 1,
+            "passed": 32,
+            "stable": 10,
+            "tasks": 12,
+            "variable": 1
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.0038383943529411765,
+            "costUSD": 0.130505408,
+            "majority": 11,
+            "never": 0,
+            "passed": 34,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 1
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.007534302518518519,
+            "costUSD": 0.203426168,
+            "majority": 9,
+            "never": 1,
+            "passed": 27,
+            "stable": 7,
+            "tasks": 12,
+            "variable": 4
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.0054807192,
+            "costUSD": 0.191825172,
+            "majority": 12,
+            "never": 0,
+            "passed": 35,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 1
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.0018883090285714286,
+            "costUSD": 0.066090816,
+            "majority": 12,
+            "never": 0,
+            "passed": 35,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 1
+          }
+        },
+        "cacheKnown": 366,
+        "cacheRate": 0.8845178321859309,
+        "cachedInput": 341760,
+        "duplicateTools": 0,
+        "eligibleInput": 386380,
+        "failures": {
+          "incomplete": 8,
+          "service_problem": 2,
+          "test_failure": 1,
+          "wrong_answer": 4,
+          "wrong_citations": 1,
+          "wrong_files": 2
+        },
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": null,
+          "costUSD": null,
+          "majority": 33,
+          "never": 2,
+          "passed": 96,
+          "stable": 29,
+          "tasks": 36,
+          "variable": 5
+        },
+        "initialModel": {
+          "deepseek-v4-pro · HIGH": 216
+        },
+        "input": null,
+        "issues": {
+          "EDIT_FORMAT": 29,
+          "PROPOSAL_REJECTED": 1,
+          "STREAM_ERROR": 1,
+          "TOOL_ARGUMENTS": 12,
+          "TOOL_BATCH": 5
+        },
+        "kinds": {
+          "CONTEXT": 113,
+          "CORRECTION": 38,
+          "INITIAL": 216
+        },
+        "knownUSD": "0.965306760",
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 38836,
+          "firstCount": 215,
+          "model": 65777,
+          "total": 65830,
+          "visible": 65327
+        },
+        "missingUsage": 1,
+        "output": null,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": null,
+          "costUSD": null,
+          "majority": 67,
+          "never": 2,
+          "passed": 198,
+          "stable": 61,
+          "tasks": 72,
+          "variable": 9
+        },
+        "repairs": 64,
+        "requests": 367,
+        "requestsByModel": {
+          "deepseek-v4-pro · HIGH": 367
+        },
+        "reusedRequests": 0,
+        "tools": 335,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "knownStudyUSD": "1.441528231",
+      "manualSwitches": 0,
+      "matchedCost": {
+        "auto": {
+          "knownUSD": "0.467474103",
+          "passed": 205
+        },
+        "fixed": {
+          "knownUSD": "0.965306760",
+          "passed": 198
+        },
+        "pairs": 215,
+        "savingsFraction": "0.5322610476138605549749119610"
+      },
+      "measuredGate": {
+        "latency": true,
+        "p95Ratio": 0.6079447060610664,
+        "preservesAndSaves": null,
+        "quality": true,
+        "savingsFraction": null
+      },
+      "paired": {
+        "high_majority": {
+          "delta": 0.027777777777777776,
+          "gained": [
+            "kt-signed-action"
+          ],
+          "interval95": [
+            0.0,
+            0.08823529411764706
+          ],
+          "lost": []
+        },
+        "high_rate": {
+          "delta": 0.03703703703703704,
+          "gained": [
+            "kt-dsl-escape",
+            "kt-token-fallback",
+            "kt-base-grants",
+            "kt-signed-action"
+          ],
+          "interval95": [
+            -0.00925925925925926,
+            0.0900900900900901
+          ],
+          "lost": [
+            "py-resource-scope"
+          ]
+        },
+        "high_stable": {
+          "delta": 0.08333333333333333,
+          "gained": [
+            "kt-dsl-escape",
+            "kt-token-fallback",
+            "kt-base-grants",
+            "kt-signed-action"
+          ],
+          "interval95": [
+            -0.02857142857142857,
+            0.2
+          ],
+          "lost": [
+            "py-resource-scope"
+          ]
+        },
+        "overall_majority": {
+          "delta": 0.041666666666666664,
+          "gained": [
+            "py-platform-gap",
+            "kt-event-pair",
+            "kt-signed-action"
+          ],
+          "interval95": [
+            0.0,
+            0.09333333333333334
+          ],
+          "lost": []
+        },
+        "overall_rate": {
+          "delta": 0.03703703703703704,
+          "gained": [
+            "py-platform-gap",
+            "kt-dsl-escape",
+            "kt-token-fallback",
+            "kt-base-grants",
+            "kt-event-pair",
+            "kt-signed-action",
+            "java-ext-opt"
+          ],
+          "interval95": [
+            0.004444444444444445,
+            0.07657657657657659
+          ],
+          "lost": [
+            "py-decorated-jobs",
+            "py-resource-scope"
+          ]
+        },
+        "overall_stable": {
+          "delta": 0.06944444444444445,
+          "gained": [
+            "py-platform-gap",
+            "kt-dsl-escape",
+            "kt-token-fallback",
+            "kt-base-grants",
+            "kt-event-pair",
+            "kt-signed-action",
+            "java-ext-opt"
+          ],
+          "interval95": [
+            0.0,
+            0.1506849315068493
+          ],
+          "lost": [
+            "py-decorated-jobs",
+            "py-resource-scope"
+          ]
+        }
+      },
+      "pairedByLanguage": {
+        "java": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.01388888888888889,
+            "gained": [
+              "java-ext-opt"
+            ],
+            "interval95": [
+              0.0,
+              0.045454545454545456
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.041666666666666664,
+            "gained": [
+              "java-ext-opt"
+            ],
+            "interval95": [
+              0.0,
+              0.13636363636363635
+            ],
+            "lost": []
+          }
+        },
+        "kotlin": {
+          "high_majority": {
+            "delta": 0.08333333333333333,
+            "gained": [
+              "kt-signed-action"
+            ],
+            "interval95": [
+              0.0,
+              0.2727272727272727
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.1388888888888889,
+            "gained": [
+              "kt-dsl-escape",
+              "kt-token-fallback",
+              "kt-base-grants",
+              "kt-signed-action"
+            ],
+            "interval95": [
+              0.030303030303030307,
+              0.2727272727272728
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.3333333333333333,
+            "gained": [
+              "kt-dsl-escape",
+              "kt-token-fallback",
+              "kt-base-grants",
+              "kt-signed-action"
+            ],
+            "interval95": [
+              0.08333333333333333,
+              0.6
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.08333333333333333,
+            "gained": [
+              "kt-event-pair",
+              "kt-signed-action"
+            ],
+            "interval95": [
+              0.0,
+              0.21739130434782608
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.09722222222222222,
+            "gained": [
+              "kt-dsl-escape",
+              "kt-token-fallback",
+              "kt-base-grants",
+              "kt-event-pair",
+              "kt-signed-action"
+            ],
+            "interval95": [
+              0.02666666666666667,
+              0.19047619047619047
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.20833333333333334,
+            "gained": [
+              "kt-dsl-escape",
+              "kt-token-fallback",
+              "kt-base-grants",
+              "kt-event-pair",
+              "kt-signed-action"
+            ],
+            "interval95": [
+              0.07142857142857142,
+              0.38095238095238093
+            ],
+            "lost": []
+          }
+        },
+        "python": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": -0.02777777777777778,
+            "gained": [],
+            "interval95": [
+              -0.09090909090909091,
+              0.0
+            ],
+            "lost": [
+              "py-resource-scope"
+            ]
+          },
+          "high_stable": {
+            "delta": -0.08333333333333333,
+            "gained": [],
+            "interval95": [
+              -0.2727272727272727,
+              0.0
+            ],
+            "lost": [
+              "py-resource-scope"
+            ]
+          },
+          "overall_majority": {
+            "delta": 0.041666666666666664,
+            "gained": [
+              "py-platform-gap"
+            ],
+            "interval95": [
+              0.0,
+              0.125
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [
+              "py-platform-gap"
+            ],
+            "interval95": [
+              -0.0634920634920635,
+              0.06944444444444445
+            ],
+            "lost": [
+              "py-decorated-jobs",
+              "py-resource-scope"
+            ]
+          },
+          "overall_stable": {
+            "delta": -0.041666666666666664,
+            "gained": [
+              "py-platform-gap"
+            ],
+            "interval95": [
+              -0.2,
+              0.08695652173913043
+            ],
+            "lost": [
+              "py-decorated-jobs",
+              "py-resource-scope"
+            ]
+          }
+        }
+      },
+      "savingsLowerBound": "0.5341472772279035116136030318",
+      "settledUSD": null,
+      "switches": {
+        "additionalRequests": 5,
+        "attempts": 2,
+        "details": [
+          {
+            "id": "py-counter-input",
+            "keepUSD": "0.003991856",
+            "lost": false,
+            "rescued": false,
+            "reused": 3,
+            "switchUSD": "0.000950124",
+            "trial": 1
+          },
+          {
+            "id": "kt-resize-threshold",
+            "keepUSD": "0.004369508",
+            "lost": false,
+            "rescued": false,
+            "reused": 2,
+            "switchUSD": "0.000785430",
+            "trial": 3
+          }
+        ],
+        "eligibleFirstErrors": 18,
+        "interval95": [
+          0.0,
+          0.0
+        ],
+        "keepSuffixUSD": "0.008361364",
+        "lost": 0,
+        "rescued": 0,
+        "reusedRequests": 5,
+        "switchSuffixUSD": "0.001735554"
+      }
+    },
+    "openai": {
+      "auto": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.0036399242424242422,
+            "costUSD": 0.1201175,
+            "majority": 11,
+            "never": 1,
+            "passed": 33,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.007416209722222222,
+            "costUSD": 0.5339671,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 12998,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.0100496234375,
+            "costUSD": 0.6431759,
+            "majority": 22,
+            "never": 1,
+            "p95Ms": 13138,
+            "passed": 64,
+            "stable": 19,
+            "tasks": 24,
+            "variable": 4
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.008287827777777777,
+            "costUSD": 0.52213315,
+            "majority": 21,
+            "never": 2,
+            "p95Ms": 10586,
+            "passed": 63,
+            "stable": 20,
+            "tasks": 24,
+            "variable": 2
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.0031762016129032256,
+            "costUSD": 0.09846225,
+            "majority": 11,
+            "never": 1,
+            "passed": 31,
+            "stable": 9,
+            "tasks": 12,
+            "variable": 2
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.005224477941176471,
+            "costUSD": 0.17763225,
+            "majority": 11,
+            "never": 0,
+            "passed": 34,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 1
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.022619481818181818,
+            "costUSD": 0.7464429,
+            "majority": 11,
+            "never": 1,
+            "passed": 33,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.0143305859375,
+            "costUSD": 0.45857875,
+            "majority": 11,
+            "never": 0,
+            "passed": 32,
+            "stable": 9,
+            "tasks": 12,
+            "variable": 3
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.0027234027777777777,
+            "costUSD": 0.0980425,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 322,
+        "cacheRate": 0.02230943762663438,
+        "cachedInput": 7168,
+        "duplicateTools": 3,
+        "eligibleInput": 321299,
+        "failures": {
+          "test_failure": 7,
+          "wrong_answer": 5,
+          "wrong_citations": 4,
+          "wrong_files": 1
+        },
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.00912669797979798,
+          "costUSD": 0.9035431,
+          "majority": 33,
+          "never": 2,
+          "passed": 99,
+          "stable": 32,
+          "tasks": 36,
+          "variable": 2
+        },
+        "initialModel": {
+          "gpt-5.3-codex · MEDIUM": 93,
+          "gpt-5.4-mini · LOW": 87,
+          "gpt-5.4-mini · MEDIUM": 36
+        },
+        "input": 321299,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 106,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 6571,
+          "firstCount": 216,
+          "model": 12717,
+          "total": 12804,
+          "visible": 12804
+        },
+        "missingUsage": 0,
+        "output": 118240,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.008539076130653266,
+          "costUSD": 1.69927615,
+          "majority": 67,
+          "never": 3,
+          "passed": 199,
+          "stable": 63,
+          "tasks": 72,
+          "variable": 6
+        },
+        "repairs": 3,
+        "requests": 322,
+        "requestsByModel": {
+          "gpt-5.3-codex · MEDIUM": 189,
+          "gpt-5.4-mini · LOW": 97,
+          "gpt-5.4-mini · MEDIUM": 36
+        },
+        "reusedRequests": 0,
+        "tools": 391,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "costSource": "reference",
+      "fixed": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.0111654,
+            "costUSD": 0.390789,
+            "majority": 12,
+            "never": 0,
+            "passed": 35,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 1
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.01188219375,
+            "costUSD": 0.85551795,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 12812,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.012073871641791046,
+            "costUSD": 0.8089494,
+            "majority": 23,
+            "never": 1,
+            "p95Ms": 12858,
+            "passed": 67,
+            "stable": 21,
+            "tasks": 24,
+            "variable": 2
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.012600963768115942,
+            "costUSD": 0.8694665,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 12545,
+            "passed": 69,
+            "stable": 21,
+            "tasks": 24,
+            "variable": 3
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.008249757352941176,
+            "costUSD": 0.28049175,
+            "majority": 12,
+            "never": 0,
+            "passed": 34,
+            "stable": 10,
+            "tasks": 12,
+            "variable": 2
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.010793076388888889,
+            "costUSD": 0.38855075,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.023067343939393938,
+            "costUSD": 0.76122235,
+            "majority": 11,
+            "never": 1,
+            "passed": 33,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.012897036764705883,
+            "costUSD": 0.43849925,
+            "majority": 12,
+            "never": 0,
+            "passed": 34,
+            "stable": 10,
+            "tasks": 12,
+            "variable": 2
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.0076216875,
+            "costUSD": 0.27438075,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 314,
+        "cacheRate": 0.009758359883992415,
+        "cachedInput": 3072,
+        "duplicateTools": 0,
+        "eligibleInput": 314807,
+        "failures": {
+          "test_failure": 3,
+          "wrong_answer": 2,
+          "wrong_citations": 2,
+          "wrong_files": 1
+        },
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.012821785643564357,
+          "costUSD": 1.29500035,
+          "majority": 35,
+          "never": 1,
+          "passed": 101,
+          "stable": 31,
+          "tasks": 36,
+          "variable": 4
+        },
+        "initialModel": {
+          "gpt-5.3-codex · MEDIUM": 216
+        },
+        "input": 314807,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 98,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 6561,
+          "firstCount": 216,
+          "model": 12537,
+          "total": 12812,
+          "visible": 12544
+        },
+        "missingUsage": 0,
+        "output": 141990,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.012182374278846154,
+          "costUSD": 2.53393385,
+          "majority": 71,
+          "never": 1,
+          "passed": 208,
+          "stable": 66,
+          "tasks": 72,
+          "variable": 5
+        },
+        "repairs": 4,
+        "requests": 314,
+        "requestsByModel": {
+          "gpt-5.3-codex · MEDIUM": 314
+        },
+        "reusedRequests": 0,
+        "tools": 369,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "knownStudyUSD": "4.23321000",
+      "manualSwitches": 0,
+      "matchedCost": {
+        "auto": {
+          "knownUSD": "1.69927615",
+          "passed": 199
+        },
+        "fixed": {
+          "knownUSD": "2.53393385",
+          "passed": 208
+        },
+        "pairs": 216,
+        "savingsFraction": "0.2990630615018306823657118659"
+      },
+      "measuredGate": {
+        "latency": true,
+        "p95Ratio": 0.9993755853886981,
+        "preservesAndSaves": false,
+        "quality": false,
+        "savingsFraction": 0.2990630615018307
+      },
+      "paired": {
+        "high_majority": {
+          "delta": -0.05555555555555555,
+          "gained": [],
+          "interval95": [
+            -0.14285714285714285,
+            0.0
+          ],
+          "lost": [
+            "py-cursor-groups",
+            "py-computed-key"
+          ]
+        },
+        "high_rate": {
+          "delta": -0.018518518518518514,
+          "gained": [
+            "kt-strict-pass"
+          ],
+          "interval95": [
+            -0.06837606837606837,
+            0.01904761904761905
+          ],
+          "lost": [
+            "py-cursor-groups",
+            "py-computed-key"
+          ]
+        },
+        "high_stable": {
+          "delta": 0.027777777777777776,
+          "gained": [
+            "kt-strict-pass"
+          ],
+          "interval95": [
+            0.0,
+            0.08823529411764706
+          ],
+          "lost": []
+        },
+        "overall_majority": {
+          "delta": -0.05555555555555555,
+          "gained": [],
+          "interval95": [
+            -0.1111111111111111,
+            -0.013333333333333334
+          ],
+          "lost": [
+            "py-columns",
+            "kt-url-empty-parts",
+            "py-cursor-groups",
+            "py-computed-key"
+          ]
+        },
+        "overall_rate": {
+          "delta": -0.04166666666666667,
+          "gained": [
+            "kt-strict-pass"
+          ],
+          "interval95": [
+            -0.07843137254901962,
+            -0.0091324200913242
+          ],
+          "lost": [
+            "py-columns",
+            "kt-url-empty-parts",
+            "py-cursor-groups",
+            "kt-overlap-tail",
+            "kt-builder-alias",
+            "py-decorated-jobs",
+            "py-computed-key"
+          ]
+        },
+        "overall_stable": {
+          "delta": -0.041666666666666664,
+          "gained": [
+            "kt-strict-pass"
+          ],
+          "interval95": [
+            -0.10294117647058823,
+            0.014285714285714285
+          ],
+          "lost": [
+            "kt-url-empty-parts",
+            "kt-overlap-tail",
+            "kt-builder-alias",
+            "py-decorated-jobs"
+          ]
+        }
+      },
+      "pairedByLanguage": {
+        "java": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        },
+        "kotlin": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.02777777777777778,
+            "gained": [
+              "kt-strict-pass"
+            ],
+            "interval95": [
+              0.0,
+              0.09090909090909091
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.08333333333333333,
+            "gained": [
+              "kt-strict-pass"
+            ],
+            "interval95": [
+              0.0,
+              0.2727272727272727
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": -0.041666666666666664,
+            "gained": [],
+            "interval95": [
+              -0.125,
+              0.0
+            ],
+            "lost": [
+              "kt-url-empty-parts"
+            ]
+          },
+          "overall_rate": {
+            "delta": -0.041666666666666664,
+            "gained": [
+              "kt-strict-pass"
+            ],
+            "interval95": [
+              -0.11538461538461539,
+              0.01666666666666667
+            ],
+            "lost": [
+              "kt-url-empty-parts",
+              "kt-overlap-tail",
+              "kt-builder-alias"
+            ]
+          },
+          "overall_stable": {
+            "delta": -0.08333333333333333,
+            "gained": [
+              "kt-strict-pass"
+            ],
+            "interval95": [
+              -0.25,
+              0.08333333333333333
+            ],
+            "lost": [
+              "kt-url-empty-parts",
+              "kt-overlap-tail",
+              "kt-builder-alias"
+            ]
+          }
+        },
+        "python": {
+          "high_majority": {
+            "delta": -0.16666666666666666,
+            "gained": [],
+            "interval95": [
+              -0.4166666666666667,
+              0.0
+            ],
+            "lost": [
+              "py-cursor-groups",
+              "py-computed-key"
+            ]
+          },
+          "high_rate": {
+            "delta": -0.08333333333333333,
+            "gained": [],
+            "interval95": [
+              -0.21212121212121213,
+              0.0
+            ],
+            "lost": [
+              "py-cursor-groups",
+              "py-computed-key"
+            ]
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": -0.125,
+            "gained": [],
+            "interval95": [
+              -0.2727272727272727,
+              0.0
+            ],
+            "lost": [
+              "py-columns",
+              "py-cursor-groups",
+              "py-computed-key"
+            ]
+          },
+          "overall_rate": {
+            "delta": -0.08333333333333333,
+            "gained": [],
+            "interval95": [
+              -0.16666666666666666,
+              -0.014492753623188404
+            ],
+            "lost": [
+              "py-columns",
+              "py-cursor-groups",
+              "py-decorated-jobs",
+              "py-computed-key"
+            ]
+          },
+          "overall_stable": {
+            "delta": -0.041666666666666664,
+            "gained": [],
+            "interval95": [
+              -0.13636363636363635,
+              0.0
+            ],
+            "lost": [
+              "py-decorated-jobs"
+            ]
+          }
+        }
+      },
+      "settledUSD": "4.23321000",
+      "switches": {
+        "additionalRequests": 0,
+        "attempts": 0,
+        "details": [],
+        "eligibleFirstErrors": 0,
+        "interval95": null,
+        "keepSuffixUSD": null,
+        "lost": null,
+        "rescued": null,
+        "reusedRequests": null,
+        "switchSuffixUSD": null
+      }
+    },
+    "openrouter": {
+      "auto": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.00022102756072222223,
+            "costUSD": 0.007956992186,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.0007558325045797102,
+            "costUSD": 0.052152442816,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 14856,
+            "passed": 69,
+            "stable": 21,
+            "tasks": 24,
+            "variable": 3
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.0008730303560317461,
+            "costUSD": 0.05500091243,
+            "majority": 21,
+            "never": 3,
+            "p95Ms": 13871,
+            "passed": 63,
+            "stable": 21,
+            "tasks": 24,
+            "variable": 0
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.0007850802058730159,
+            "costUSD": 0.04946005297,
+            "majority": 21,
+            "never": 3,
+            "p95Ms": 16022,
+            "passed": 63,
+            "stable": 21,
+            "tasks": 24,
+            "variable": 0
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.0002528486721212121,
+            "costUSD": 0.00834400618,
+            "majority": 11,
+            "never": 1,
+            "passed": 33,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.000641848,
+            "costUSD": 0.023106528,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.0021834585,
+            "costUSD": 0.069870672,
+            "majority": 11,
+            "never": 1,
+            "passed": 32,
+            "stable": 10,
+            "tasks": 12,
+            "variable": 1
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.0018493581818181818,
+            "costUSD": 0.04068588,
+            "majority": 8,
+            "never": 4,
+            "passed": 22,
+            "stable": 6,
+            "tasks": 12,
+            "variable": 2
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00018470360694444445,
+            "costUSD": 0.00664932985,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 325,
+        "cacheRate": 0.25226205884633507,
+        "cachedInput": 84587,
+        "duplicateTools": 3,
+        "eligibleInput": 335314,
+        "failures": {
+          "service_problem": 3,
+          "wrong_answer": 3,
+          "wrong_citations": 12,
+          "wrong_files": 3
+        },
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.0008607243692888889,
+          "costUSD": 0.077465193236,
+          "majority": 31,
+          "never": 5,
+          "passed": 90,
+          "stable": 28,
+          "tasks": 36,
+          "variable": 3
+        },
+        "initialModel": {
+          "deepseek/deepseek-v4.1-flash-1214 · LOW": 33,
+          "deepseek/deepseek-v4.1-flash-1214 · MAX": 36,
+          "deepseek/deepseek-v4.1-flash-1214 · NONE": 30,
+          "moonshotai/kimi-k3.2-flash · HIGH": 81,
+          "moonshotai/kimi-k3.2-flash · LOW": 24,
+          "moonshotai/kimi-k3.2-flash · XHIGH": 12
+        },
+        "input": 335314,
+        "issues": {
+          "EDIT_FORMAT": 3,
+          "EMPTY_RESPONSE": 3,
+          "TOOL_ARGUMENTS": 3,
+          "TOOL_BATCH": 4
+        },
+        "kinds": {
+          "CONTEXT": 99,
+          "CORRECTION": 10,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 7281,
+          "firstCount": 213,
+          "model": 14438,
+          "total": 14446,
+          "visible": 14446
+        },
+        "missingUsage": 0,
+        "output": 116915,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.0008031456831589744,
+          "costUSD": 0.156613408216,
+          "majority": 66,
+          "never": 6,
+          "passed": 195,
+          "stable": 63,
+          "tasks": 72,
+          "variable": 3
+        },
+        "repairs": 38,
+        "requests": 325,
+        "requestsByModel": {
+          "deepseek/deepseek-v4.1-flash-1214 · LOW": 36,
+          "deepseek/deepseek-v4.1-flash-1214 · MAX": 36,
+          "deepseek/deepseek-v4.1-flash-1214 · NONE": 31,
+          "moonshotai/kimi-k3.2-flash · HIGH": 186,
+          "moonshotai/kimi-k3.2-flash · LOW": 24,
+          "moonshotai/kimi-k3.2-flash · XHIGH": 12
+        },
+        "reusedRequests": 0,
+        "tools": 325,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "costSource": "reported",
+      "fixed": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.0019892221714285716,
+            "costUSD": 0.069622776,
+            "majority": 12,
+            "never": 0,
+            "passed": 35,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 1
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.0020236292173913045,
+            "costUSD": 0.139630416,
+            "majority": 23,
+            "never": 0,
+            "p95Ms": 22911,
+            "passed": 69,
+            "stable": 22,
+            "tasks": 24,
+            "variable": 2
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.002531889523809524,
+            "costUSD": 0.15950904,
+            "majority": 21,
+            "never": 2,
+            "p95Ms": 35038,
+            "passed": 63,
+            "stable": 20,
+            "tasks": 24,
+            "variable": 2
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.002599968206896552,
+            "costUSD": 0.150798156,
+            "majority": 20,
+            "never": 3,
+            "p95Ms": 29430,
+            "passed": 58,
+            "stable": 17,
+            "tasks": 24,
+            "variable": 4
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.001455301818181818,
+            "costUSD": 0.04802496,
+            "majority": 11,
+            "never": 1,
+            "passed": 33,
+            "stable": 11,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.0017923605,
+            "costUSD": 0.057355536,
+            "majority": 11,
+            "never": 0,
+            "passed": 32,
+            "stable": 9,
+            "tasks": 12,
+            "variable": 3
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.004553835483870968,
+            "costUSD": 0.1411689,
+            "majority": 11,
+            "never": 1,
+            "passed": 31,
+            "stable": 9,
+            "tasks": 12,
+            "variable": 2
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.004201948173913043,
+            "costUSD": 0.096644808,
+            "majority": 7,
+            "never": 3,
+            "passed": 23,
+            "stable": 7,
+            "tasks": 12,
+            "variable": 2
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.0010311286666666666,
+            "costUSD": 0.037120632,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 359,
+        "cacheRate": 0.264527079468564,
+        "cachedInput": 103952,
+        "duplicateTools": 7,
+        "eligibleInput": 392973,
+        "failures": {
+          "incomplete": 1,
+          "service_problem": 6,
+          "test_failure": 2,
+          "wrong_answer": 3,
+          "wrong_citations": 13,
+          "wrong_files": 1
+        },
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.0025814645454545456,
+          "costUSD": 0.22716888,
+          "majority": 29,
+          "never": 4,
+          "passed": 88,
+          "stable": 27,
+          "tasks": 36,
+          "variable": 5
+        },
+        "initialModel": {
+          "moonshotai/kimi-k3.2-flash · DEFAULT": 216
+        },
+        "input": 392973,
+        "issues": {
+          "EMPTY_RESPONSE": 5,
+          "OUTPUT_LIMIT": 1,
+          "TOOL_ARGUMENTS": 6,
+          "TOOL_BATCH": 7,
+          "UNKNOWN_TOOL": 1
+        },
+        "kinds": {
+          "CONTEXT": 130,
+          "CORRECTION": 12,
+          "EXPAND": 1,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 14231,
+          "firstCount": 212,
+          "model": 29955,
+          "total": 30108,
+          "visible": 29884
+        },
+        "missingUsage": 0,
+        "output": 302173,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.0023680926947368423,
+          "costUSD": 0.449937612,
+          "majority": 64,
+          "never": 5,
+          "passed": 190,
+          "stable": 59,
+          "tasks": 72,
+          "variable": 8
+        },
+        "repairs": 76,
+        "requests": 359,
+        "requestsByModel": {
+          "moonshotai/kimi-k3.2-flash · DEFAULT": 359
+        },
+        "reusedRequests": 0,
+        "tools": 461,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "knownStudyUSD": "0.606551020216",
+      "manualSwitches": 0,
+      "matchedCost": {
+        "auto": {
+          "knownUSD": "0.156613408216",
+          "passed": 195
+        },
+        "fixed": {
+          "knownUSD": "0.449937612",
+          "passed": 190
+        },
+        "pairs": 216,
+        "savingsFraction": "0.6608470247199402209452802867"
+      },
+      "measuredGate": {
+        "latency": true,
+        "p95Ratio": 0.47980603161950314,
+        "preservesAndSaves": true,
+        "quality": true,
+        "savingsFraction": 0.6608470247199403
+      },
+      "paired": {
+        "high_majority": {
+          "delta": 0.05555555555555555,
+          "gained": [
+            "py-preview-set",
+            "java-nested-codec"
+          ],
+          "interval95": [
+            0.0,
+            0.14285714285714285
+          ],
+          "lost": []
+        },
+        "high_rate": {
+          "delta": 0.018518518518518517,
+          "gained": [
+            "py-preview-set",
+            "java-centered-pairs",
+            "java-nested-codec",
+            "py-named-increment"
+          ],
+          "interval95": [
+            -0.037037037037037035,
+            0.08080808080808081
+          ],
+          "lost": [
+            "kt-receiver-clash",
+            "java-future-copy",
+            "java-value-bounds"
+          ]
+        },
+        "high_stable": {
+          "delta": 0.027777777777777776,
+          "gained": [
+            "py-preview-set",
+            "java-centered-pairs",
+            "py-named-increment"
+          ],
+          "interval95": [
+            -0.08823529411764706,
+            0.15151515151515152
+          ],
+          "lost": [
+            "java-future-copy",
+            "java-value-bounds"
+          ]
+        },
+        "overall_majority": {
+          "delta": 0.027777777777777776,
+          "gained": [
+            "py-preview-set",
+            "java-nested-codec"
+          ],
+          "interval95": [
+            0.0,
+            0.06944444444444445
+          ],
+          "lost": []
+        },
+        "overall_rate": {
+          "delta": 0.023148148148148154,
+          "gained": [
+            "py-preview-set",
+            "py-expiry",
+            "kt-wire-headers",
+            "java-centered-pairs",
+            "java-nested-codec",
+            "py-named-increment",
+            "py-counter-input"
+          ],
+          "interval95": [
+            -0.009132420091324202,
+            0.0563380281690141
+          ],
+          "lost": [
+            "kt-receiver-clash",
+            "java-future-copy",
+            "java-value-bounds"
+          ]
+        },
+        "overall_stable": {
+          "delta": 0.05555555555555555,
+          "gained": [
+            "py-preview-set",
+            "py-expiry",
+            "kt-wire-headers",
+            "java-centered-pairs",
+            "py-named-increment",
+            "py-counter-input"
+          ],
+          "interval95": [
+            -0.014705882352941176,
+            0.13333333333333333
+          ],
+          "lost": [
+            "java-future-copy",
+            "java-value-bounds"
+          ]
+        }
+      },
+      "pairedByLanguage": {
+        "java": {
+          "high_majority": {
+            "delta": 0.08333333333333333,
+            "gained": [
+              "java-nested-codec"
+            ],
+            "interval95": [
+              0.0,
+              0.25
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [
+              "java-centered-pairs",
+              "java-nested-codec"
+            ],
+            "interval95": [
+              -0.11111111111111112,
+              0.1111111111111111
+            ],
+            "lost": [
+              "java-future-copy",
+              "java-value-bounds"
+            ]
+          },
+          "high_stable": {
+            "delta": -0.08333333333333333,
+            "gained": [
+              "java-centered-pairs"
+            ],
+            "interval95": [
+              -0.3333333333333333,
+              0.16666666666666666
+            ],
+            "lost": [
+              "java-future-copy",
+              "java-value-bounds"
+            ]
+          },
+          "overall_majority": {
+            "delta": 0.041666666666666664,
+            "gained": [
+              "java-nested-codec"
+            ],
+            "interval95": [
+              0.0,
+              0.13636363636363635
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [
+              "java-centered-pairs",
+              "java-nested-codec"
+            ],
+            "interval95": [
+              -0.05555555555555556,
+              0.05555555555555556
+            ],
+            "lost": [
+              "java-future-copy",
+              "java-value-bounds"
+            ]
+          },
+          "overall_stable": {
+            "delta": -0.041666666666666664,
+            "gained": [
+              "java-centered-pairs"
+            ],
+            "interval95": [
+              -0.18181818181818182,
+              0.08695652173913043
+            ],
+            "lost": [
+              "java-future-copy",
+              "java-value-bounds"
+            ]
+          }
+        },
+        "kotlin": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": -0.027777777777777776,
+            "gained": [],
+            "interval95": [
+              -0.09090909090909091,
+              0.0
+            ],
+            "lost": [
+              "kt-receiver-clash"
+            ]
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 2.3129646346357427e-18,
+            "gained": [
+              "kt-wire-headers"
+            ],
+            "interval95": [
+              -0.043478260869565216,
+              0.038461538461538464
+            ],
+            "lost": [
+              "kt-receiver-clash"
+            ]
+          },
+          "overall_stable": {
+            "delta": 0.041666666666666664,
+            "gained": [
+              "kt-wire-headers"
+            ],
+            "interval95": [
+              0.0,
+              0.125
+            ],
+            "lost": []
+          }
+        },
+        "python": {
+          "high_majority": {
+            "delta": 0.08333333333333333,
+            "gained": [
+              "py-preview-set"
+            ],
+            "interval95": [
+              0.0,
+              0.2727272727272727
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.08333333333333333,
+            "gained": [
+              "py-preview-set",
+              "py-named-increment"
+            ],
+            "interval95": [
+              0.0,
+              0.21212121212121218
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.16666666666666666,
+            "gained": [
+              "py-preview-set",
+              "py-named-increment"
+            ],
+            "interval95": [
+              0.0,
+              0.4166666666666667
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.041666666666666664,
+            "gained": [
+              "py-preview-set"
+            ],
+            "interval95": [
+              0.0,
+              0.125
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.06944444444444446,
+            "gained": [
+              "py-preview-set",
+              "py-expiry",
+              "py-named-increment",
+              "py-counter-input"
+            ],
+            "interval95": [
+              0.013333333333333334,
+              0.1388888888888889
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.16666666666666666,
+            "gained": [
+              "py-preview-set",
+              "py-expiry",
+              "py-named-increment",
+              "py-counter-input"
+            ],
+            "interval95": [
+              0.038461538461538464,
+              0.3333333333333333
+            ],
+            "lost": []
+          }
+        }
+      },
+      "settledUSD": "0.606551020216",
+      "switches": {
+        "additionalRequests": 0,
+        "attempts": 0,
+        "details": [],
+        "eligibleFirstErrors": 1,
+        "interval95": null,
+        "keepSuffixUSD": null,
+        "lost": null,
+        "rescued": null,
+        "reusedRequests": null,
+        "switchSuffixUSD": null
+      }
+    }
+  },
+  "logicalAttempts": 1296,
+  "manifest": "3a966b700ef9607f1a003185f0bc16538b116d6908ff701a1881371eb0be064d",
+  "missingCost": {
+    "arm": "fixed",
+    "error": "frame_limit",
+    "id": "kt-dsl-escape",
+    "reportedUSD": null,
+    "service": "deepseek",
+    "trial": 3
+  },
+  "mode": "segmented-live",
+  "officialContinuousAcceptance": false,
+  "progress": {
+    "accepted": 1296,
+    "attemptedRequestsAfterInterruption": 1987,
+    "blocksComplete": 9,
+    "gradedWithCost": 1295,
+    "unknown": 11,
+    "unpricedClientFailures": 1
+  },
+  "reusedCompleted": 40,
+  "reusedHistorical": 0,
+  "studyRequests": 2037
+}

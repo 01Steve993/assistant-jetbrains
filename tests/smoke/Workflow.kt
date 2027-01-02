@@ -31,6 +31,7 @@ internal suspend fun workflowTest(files: ProjectFiles, report: File) {
             return plan.copy(steps = plan.steps + "\nKeep signup synchronous.")
         }
         override suspend fun configure(origin: String): RunCommand? = null
+        override suspend fun external(preview: ExternalPreview) = error("External service not enabled")
         override suspend fun approve(request: RunPreview, purpose: String): RunApproval {
             approvals += request
             purposes += purpose

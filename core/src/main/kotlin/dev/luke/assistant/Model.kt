@@ -51,9 +51,10 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
     val officialOpenAI get() = backend == Backend.COMPATIBLE && base == Backend.COMPATIBLE.base
     val usesResponses get() = officialOpenAI && Effort.responsesLevels(model) != null
     val codexResponses get() = usesResponses && model.startsWith("gpt-5.3-codex")
+    val streaming get() = !(usesResponses && model.startsWith("gpt-5.5-pro"))
+    val chatFill get() = officialOpenAI || backend == Backend.OPENROUTER
     val efforts get() = when {
         officialOpenAI -> Effort.responsesLevels(model) ?: Effort.choices(backend, model)
-        backend == Backend.OPENROUTER && model.startsWith("openai/") -> Effort.choices(Backend.COMPATIBLE, model)
         else -> Effort.choices(backend, model)
     }
     val fillEfforts get() = if (officialOpenAI) efforts.filterNot { it == Effort.DEFAULT } else emptyList()
@@ -90,7 +91,8 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
         val path = when (backend) {
             Backend.OLLAMA -> if (chat) "/api/chat" else "/api/generate"
             Backend.DEEPSEEK -> if (chat) "/chat/completions" else "/beta/completions"
-            Backend.BAILIAN, Backend.OPENROUTER -> {
+            Backend.OPENROUTER -> "/chat/completions"
+            Backend.BAILIAN -> {
                 require(chat) { "请独立配置支持前后缀的行内补全模型。" }
                 "/chat/completions"
             }
@@ -107,7 +109,9 @@ data class Endpoint(val backend: Backend, val address: String, val model: String
 
 data class Turn(val role: String, val content: String)
 data class Infill(val prefix: String, val suffix: String, val limit: Int = 128)
-data class Usage(val input: Int, val output: Int, val cachedInput: Int? = null)
+// Input includes all reads and writes. Null means unreported, including for old saved conversations.
+data class Usage(val input: Int, val output: Int, val cachedInput: Int? = null,
+                 val cacheWrite: Int? = null, val cacheWrite30m: Int? = null, val cacheWrite12h: Int? = null)
 
 data class Snapshot(val file: String, val stamp: Long, val text: String, val start: Int, val end: Int) {
     val selection get() = text.substring(start, end)

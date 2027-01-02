@@ -1,0 +1,12 @@
+﻿阶段,服务,题号,轮次,组别,异常,模型,毫秒,中断前已知美元,请求摘要,输入字节含封装估算,最大输出Token,本地预检美元,初始预留美元,最终预留美元,实际扣款,最终结果
+首段,DeepSeek 直连,kt-dsl-escape,1,固定,STREAM_ERROR,deepseek-v4-pro,115738,0,870f0c4864537ea343c8ba9d7ab0d331d3fb6fe80c179a1117b54767fac112d7,4212,16384,0.03522024,0.725,0.725,未知,通过
+续跑段 2,DeepSeek 直连,java-centered-pairs,2,固定,STREAM_ERROR,deepseek-v4-pro,140592,0,024f2e5cf3747d6e0e247f6b59ff4d8b9a632e0346117a916c332d945474bc13,4690,16384,0.03553572,0.725,0.725,未知,通过
+续跑段 3,DeepSeek 直连,java-centered-pairs,2,固定,UNPRICED_REQUEST_ERROR,deepseek-v4-pro,420,,024f2e5cf3747d6e0e247f6b59ff4d8b9a632e0346117a916c332d945474bc13,4690,16384,0.03553572,0.725,0.119,未知,通过
+续跑段 3,DeepSeek 直连,py-decorated-jobs,2,固定,UNPRICED_REQUEST_ERROR,deepseek-v4-pro,422,,ae053298543f8da0aeabeae79a7fe1645c3b576efae2b6bb3dd2dc7d488827fe,3683,16384,0.0348711,0.725,0.119,未知,通过
+续跑段 3,DeepSeek 直连,kt-receiver-clash,2,自动,UNPRICED_REQUEST_ERROR,deepseek-v4-pro,435,,f0a61b44237c624a630b93f409deceb67dc7850bacc187772a9fde49cf9a64ac,4028,16384,0.0350988,0.725,0.119,未知,通过
+续跑段 3,DeepSeek 直连,kt-annotation-value,2,自动,UNPRICED_REQUEST_ERROR,deepseek-v4-pro,401,,304a667143de4c8f9e26046c6d6e4c156184f69aa243dbf34cf0a566c8159c3f,3813,16384,0.0349569,0.725,0.119,未知,通过
+续跑段 11,DeepSeek 直连,kt-dsl-escape,3,固定,STREAM_ERROR,deepseek-v4-pro,117416,0,870f0c4864537ea343c8ba9d7ab0d331d3fb6fe80c179a1117b54767fac112d7,4212,16384,0.03522024,0.725,0.119,未知,客户端超限，未通过
+续跑段 12,DeepSeek 直连,kt-dsl-escape,3,固定,STREAM_ERROR,deepseek-v4-pro,115949,0,870f0c4864537ea343c8ba9d7ab0d331d3fb6fe80c179a1117b54767fac112d7,4212,16384,0.03522024,0.725,0.119,未知,客户端超限，未通过
+续跑段 14,DeepSeek 直连,kt-dsl-escape,3,固定,STREAM_ERROR,deepseek-v4-pro,123182,0.000568172,865c469fa95a2c7494b1b9c01dc1d8542c06f1e82232273bc56607608047c2df,,16384,,0.725,0.725,未知,客户端超限，未通过
+续跑段 15,DeepSeek 直连,kt-dsl-escape,3,固定,STREAM_ERROR,deepseek-v4-pro,120471,,870f0c4864537ea343c8ba9d7ab0d331d3fb6fe80c179a1117b54767fac112d7,4212,16384,0.03522024,0.119,0.119,未知,客户端超限，未通过
+续跑段 16,DeepSeek 直连,kt-dsl-escape,3,固定,STREAM_ERROR,deepseek-v4-pro,123830,,870f0c4864537ea343c8ba9d7ab0d331d3fb6fe80c179a1117b54767fac112d7,4212,16384,0.03522024,0.119,0.119,未知,客户端超限，未通过

@@ -50,7 +50,7 @@ internal object McpProtocol {
                 val version = params?.text("protocolVersion") ?: return invalid()
                 mapOf("protocolVersion" to (version.takeIf { it in versions } ?: versions.first()),
                     "capabilities" to mapOf("tools" to mapOf("listChanged" to false)),
-                    "serverInfo" to mapOf("name" to "codetwill-project-search", "version" to "1.0.0"))
+                    "serverInfo" to mapOf("name" to "codetwill-project-search", "version" to "1.1.0"))
             }
             "ping" -> JsonObject()
             "tools/list" -> mapOf("tools" to tools)

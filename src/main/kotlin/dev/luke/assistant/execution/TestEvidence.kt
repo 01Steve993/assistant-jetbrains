@@ -11,24 +11,41 @@ import javax.xml.stream.XMLStreamReader
 internal data class TestCount(val passed: Int, val failed: Int)
 
 /** Ignore old reports and skipped tests. Never resolve external XML content supplied by a build. */
-internal class TestReports private constructor(private val root: Path, private val directory: Path, private val exact: Boolean) {
+internal class TestReports private constructor(
+    private val root: Path, private val directories: Set<Path>, private val exact: Boolean,
+    private val checkActive: () -> Unit
+) {
     private fun reports(): Map<Path, String> {
         val results = mutableMapOf<Path, String>()
-        Files.walkFileTree(root, object : SimpleFileVisitor<Path>() {
-            override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult =
-                if (dir != root && (dir.fileName.toString().startsWith('.') ||
+        val visitor = object : SimpleFileVisitor<Path>() {
+            override fun preVisitDirectory(dir: Path, attrs: BasicFileAttributes): FileVisitResult {
+                checkActive()
+                if (exact && dir !in directories) return FileVisitResult.SKIP_SUBTREE
+                return if (dir != root && (dir.fileName.toString().startsWith('.') ||
                         dir.fileName.toString() in listOf("node_modules", "venv", "out")))
                     FileVisitResult.SKIP_SUBTREE else FileVisitResult.CONTINUE
+            }
 
             override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                checkActive()
                 if (attrs.isRegularFile && file.fileName.toString().let { it.startsWith("TEST-") && it.endsWith(".xml") } &&
-                    (if (exact) file.parent == directory else file.parent.endsWith(directory)) && file.toRealPath() == file) {
+                    (if (exact) file.parent in directories else file.parent.endsWith(directories.single())) &&
+                    file.toRealPath() == file) {
+                    if ("unix" in file.fileSystem.supportedFileAttributeViews() &&
+                        Files.getAttribute(file, "unix:nlink", NOFOLLOW_LINKS) != 1)
+                        throw ServiceProblem("测试报告包含共享链接，无法确认结果。")
                     if (results.size >= 2000) throw ServiceProblem("测试报告过多，请缩小验证范围。")
                     results[file] = "${attrs.fileKey()}:${attrs.size()}:${attrs.lastModifiedTime()}"
                 }
                 return FileVisitResult.CONTINUE
             }
-        })
+        }
+        if (exact) {
+            for (directory in directories) {
+                if (Files.isDirectory(directory, NOFOLLOW_LINKS) && directory.toRealPath() == directory)
+                    Files.walkFileTree(directory, visitor)
+            }
+        } else Files.walkFileTree(root, visitor)
         return results
     }
     private val previous = reports()
@@ -43,7 +60,9 @@ internal class TestReports private constructor(private val root: Path, private v
         var passed = 0
         var failed = 0
         var remaining = 32L * 1024 * 1024
+        val exercised = mutableSetOf<Path>()
         for (file in changed) {
+            checkActive()
             remaining -= Files.size(file)
             if (remaining < 0) return null
             try {
@@ -51,6 +70,7 @@ internal class TestReports private constructor(private val root: Path, private v
                     val reader = xml.createXMLStreamReader(it)
                     try {
                         val count = reader.readReport() ?: return null
+                        if (count.passed + count.failed > 0) exercised.add(file.parent)
                         passed += count.passed
                         failed += count.failed
                     } finally { reader.close() }
@@ -59,19 +79,22 @@ internal class TestReports private constructor(private val root: Path, private v
                 return null
             }
         }
+        if (exact && failed == 0 && passed > 0 && !exercised.containsAll(directories)) return null
         return TestCount(passed, failed)
     }
 
     companion object {
-        fun before(directory: Path, command: RunCommand): TestReports {
+        fun before(directory: Path, command: RunCommand, checkActive: () -> Unit = {}): TestReports {
             if (command.kind == CheckKind.MAVEN)
-                return TestReports(directory, Path.of("target/surefire-reports"), false)
+                return TestReports(directory, setOf(Path.of("target/surefire-reports")), false, checkActive)
             check(command.kind == CheckKind.GRADLE)
-            val task = requireNotNull(command.gradleTask)
-            val suffix = Path.of("build/test-results", task.substringAfterLast(':'))
-            if (':' !in task) return TestReports(directory, suffix, false)
-            val module = task.substringBeforeLast(':').removePrefix(":").replace(':', '/')
-            return TestReports(directory, directory.resolve(module).resolve(suffix), true)
+            val paths = command.gradleTasks.mapTo(mutableSetOf()) { task ->
+                val suffix = Path.of("build/test-results", task.substringAfterLast(':'))
+                if (':' !in task) return TestReports(directory, setOf(suffix), false, checkActive)
+                val module = task.substringBeforeLast(':').removePrefix(":").replace(':', '/')
+                directory.resolve(module).resolve(suffix)
+            }
+            return TestReports(directory, paths, true, checkActive)
         }
     }
 }
@@ -147,7 +170,8 @@ private fun compiled(command: RunCommand, out: String): Boolean {
 }
 
 internal fun verificationEvidence(
-    command: RunCommand, exit: Int, stdout: String, stderr: String, xml: TestCount? = null
+    command: RunCommand, exit: Int, stdout: String, stderr: String, xml: TestCount? = null,
+    scoped: Boolean = false
 ): CheckResult {
     val out = ansi.replace(stdout, "").trimEnd()
     val err = ansi.replace(stderr, "").trimEnd()
@@ -181,7 +205,9 @@ internal fun verificationEvidence(
         }
         CheckKind.GRADLE, CheckKind.MAVEN -> xml?.let {
             if (it.failed > 0) failed = true
-            it.passed + it.failed
+            if (!failed && it.passed > 0 && (scoped || command.gradleTasks.size > 1) &&
+                command.gradleTasks.any { task -> out.lineSequence().none { line -> line.trimEnd() == "> Task $task" } })
+                null else it.passed + it.failed
         }
         else -> null
     }
@@ -193,6 +219,11 @@ internal fun verificationEvidence(
         else -> CheckState.COMPLETED
     }
     // Only known labels cross the model boundary. Raw terminal content stays in the active local view.
-    val diagnostic = if (failed) testProblem.findAll("$err\n$out").map { it.value }.distinct().take(4).joinToString(", ") else ""
+    val diagnostic = when {
+        failed -> testProblem.findAll("$err\n$out").map { it.value }.distinct().take(4).joinToString(", ")
+        state == CheckState.COMPLETED && command.kind == CheckKind.GRADLE && (scoped || command.gradleTasks.size > 1) ->
+            "未取得每个模块任务的实际执行记录及本次有效测试报告，无法确认测试通过。"
+        else -> ""
+    }
     return CheckResult(state, count, exit, diagnostic = diagnostic, output = terminalText("$out\n$err").trim())
 }

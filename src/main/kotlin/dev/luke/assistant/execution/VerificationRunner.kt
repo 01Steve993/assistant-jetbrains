@@ -17,8 +17,11 @@ internal data class RunTools(val jdk: Path? = null, val python: Path? = null, va
 
 internal data class RunPreview(
     val command: RunCommand, val site: RunSite, val executable: Path, val directory: Path,
-    val version: String, val reusable: Boolean, val files: Int, val javaHome: String, val candidate: Proposal? = null
+    val version: String, val reusable: Boolean, val files: Int, val javaHome: String, val scope: VerificationScope,
+    val candidate: Proposal? = null
 )
+
+private class SnapshotTimeout : Exception()
 
 private fun nowMs() = System.nanoTime() / 1_000_000L
 
@@ -67,17 +70,27 @@ internal class VerificationRunner(private val cache: Path, private val timeoutMs
 
     suspend fun run(
         command: RunCommand, site: RunSite, capture: suspend () -> ProjectImage, trusted: () -> Boolean,
-        tools: RunTools = RunTools(), authorize: suspend (RunPreview) -> RunApproval
+        tools: RunTools = RunTools(), allowReuse: Boolean = true, authorize: suspend (RunPreview) -> RunApproval
     ): CheckResult = withContext(Dispatchers.IO) {
         val epoch = generation
         fun permitted() = trusted() && epoch == generation
         if (!permitted()) return@withContext CheckResult(CheckState.UNTRUSTED)
+        suspend fun snapshot() = withTimeoutOrNull(timeoutMs) { capture() } ?: throw SnapshotTimeout()
         try {
-            val image = capture()
+            val image = snapshot()
+            val context = currentCoroutineContext()
+            context.ensureActive()
+            val scope = if (!image.scope.partial && command.kind in setOf(CheckKind.GRADLE, CheckKind.COMPILE))
+                image.scope.copy(tasks = command.gradleTasks) else image.scope
+            if (scope.partial && (site != RunSite.COPY || command.cwd != "." || command.gradleTasks != scope.tasks ||
+                    command.kind !in setOf(CheckKind.GRADLE, CheckKind.COMPILE)))
+                return@withContext CheckResult(CheckState.UNAVAILABLE, diagnostic = "模块副本与执行任务或验证位置不匹配。")
             if (site == RunSite.CURRENT && image.modified)
                 return@withContext CheckResult(CheckState.UNAVAILABLE, diagnostic = "请先采纳并保存待验证文件。")
             RunDirectory(cache).use { lease ->
-                val work = if (site == RunSite.CURRENT) image.root else lease.dir.resolve("project").also(image::writeTo)
+                val work = if (site == RunSite.CURRENT) image.root else lease.dir.resolve("project").also { copy ->
+                    image.writeTo(copy) { context.ensureActive() }
+                }
                 val cwd = work.resolve(command.cwd).normalize()
                 if (!cwd.startsWith(work) || !Files.isDirectory(cwd, NOFOLLOW_LINKS) || cwd.toRealPath() != cwd)
                     return@withContext CheckResult(CheckState.UNAVAILABLE, diagnostic = "工作目录不存在或不能安全访问。")
@@ -92,45 +105,48 @@ internal class VerificationRunner(private val cache: Path, private val timeoutMs
                     "TMPDIR" to lease.dir.toString(), "GRADLE_USER_HOME" to lease.dir.resolve(".gradle").toString(),
                     "JAVA_TOOL_OPTIONS" to "-Duser.home=\"${lease.dir}\"",
                     "LANG" to "en_US.UTF-8", "PYTHONDONTWRITEBYTECODE" to "1", "PYTHONNOUSERSITE" to "1")
-                val reusable = command.repeatableTest && site == RunSite.COPY && tools.python == null
+                val reusable = allowReuse && command.repeatableTest && site == RunSite.COPY && tools.python == null
                 fun key() = fingerprint(image.version, command.program, *command.args.toTypedArray(),
                     site.name, command.cwd, program.toString(), executableVersion(program), path)
                 val version = key()
+                if (!permitted()) return@withContext CheckResult(CheckState.UNTRUSTED, scope = scope)
                 val start = nowMs()
                 val approval = if (reusable && synchronized(this@VerificationRunner) { version in grants }) RunApproval.ONCE
-                    else authorize(RunPreview(command, site, program, cwd, version, reusable, image.size, javaHome))
+                    else authorize(RunPreview(command, site, program, cwd, version, reusable, image.size, javaHome, scope))
                 val waited = nowMs() - start
                 currentCoroutineContext().ensureActive()
                 if (approval == RunApproval.DENY || (approval == RunApproval.SESSION && !reusable))
-                    return@withContext CheckResult(CheckState.DENIED, approvalMs = waited)
-                if (!permitted()) return@withContext CheckResult(CheckState.UNTRUSTED, approvalMs = waited)
-                suspend fun current(beforeRun: Boolean) = capture().version == image.version && cwd.toRealPath() == cwd &&
+                    return@withContext CheckResult(CheckState.DENIED, approvalMs = waited, scope = scope)
+                if (!permitted()) return@withContext CheckResult(CheckState.UNTRUSTED, approvalMs = waited, scope = scope)
+                suspend fun current(beforeRun: Boolean) = snapshot().version == image.version && cwd.toRealPath() == cwd &&
                     programFile(command, cwd, path, tools) == program && key() == version &&
-                    (site == RunSite.CURRENT || image.matches(work, beforeRun))
-                if (!current(true)) return@withContext CheckResult(CheckState.STALE, approvalMs = waited)
+                    (site == RunSite.CURRENT || image.matches(work, beforeRun) { context.ensureActive() })
+                if (!current(true)) return@withContext CheckResult(CheckState.STALE, approvalMs = waited, scope = scope)
                 val reports = if (command.kind == CheckKind.GRADLE || command.kind == CheckKind.MAVEN)
-                    TestReports.before(cwd, command) else null
+                    TestReports.before(cwd, command) { context.ensureActive() } else null
                 val line = GeneralCommandLine(program.toString()).withWorkingDirectory(cwd)
                     .withParameters(command.args).withParentEnvironmentType(GeneralCommandLine.ParentEnvironmentType.NONE)
                     .withEnvironment(env)
                 val builder = line.toProcessBuilder()
                 if (builder.command() != listOf(program.toString()) + command.args || builder.directory()?.toPath() != cwd)
-                    return@withContext CheckResult(CheckState.STALE, approvalMs = waited)
+                    return@withContext CheckResult(CheckState.STALE, approvalMs = waited, scope = scope)
                 builder.environment().apply { clear(); putAll(env) }
                 currentCoroutineContext().ensureActive()
-                if (!permitted()) return@withContext CheckResult(CheckState.UNTRUSTED, approvalMs = waited)
+                if (!permitted()) return@withContext CheckResult(CheckState.UNTRUSTED, approvalMs = waited, scope = scope)
                 if (approval == RunApproval.SESSION) synchronized(this@VerificationRunner) {
                     if (epoch == generation) grants.add(version)
                 }
                 val began = nowMs()
-                val result = execute(line, builder, command, reports, ::permitted)
+                val result = execute(line, builder, command, reports, scope.partial, ::permitted)
                 val valid = if (result.state == CheckState.CANCELLED || result.state == CheckState.TIMEOUT || current(false)) result
                     else CheckResult(CheckState.STALE, exitCode = result.exitCode)
                 val issues = if (valid.state == CheckState.FAILED)
                     image.locations(work, cwd, valid.output) else emptyList()
-                valid.copy(version = version, elapsedMs = nowMs() - began, approvalMs = waited,
+                valid.copy(version = version, scope = scope, elapsedMs = nowMs() - began, approvalMs = waited,
                     diagnostic = (listOf(valid.diagnostic) + issues).filter { it.isNotEmpty() }.joinToString(" · "))
             }
+        } catch (_: SnapshotTimeout) {
+            CheckResult(CheckState.TIMEOUT, diagnostic = "准备或核对工程快照超时，无法确认验证结果。")
         } catch (e: ServiceProblem) {
             CheckResult(CheckState.UNAVAILABLE, diagnostic = e.message.orEmpty())
         } catch (_: ExecutionException) {
@@ -142,7 +158,7 @@ internal class VerificationRunner(private val cache: Path, private val timeoutMs
 
     private suspend fun execute(
         line: GeneralCommandLine, builder: ProcessBuilder, command: RunCommand,
-        reports: TestReports?, permitted: () -> Boolean
+        reports: TestReports?, scoped: Boolean, permitted: () -> Boolean
     ): CheckResult = coroutineScope {
         val started = nowMs()
         // The IDE's Unix console gives the launcher its own process group. An ordinary
@@ -191,7 +207,7 @@ internal class VerificationRunner(private val cache: Path, private val timeoutMs
             }
         }
         if (stopped != null) return@coroutineScope CheckResult(stopped)
-        verificationEvidence(command, process.exitValue(), out.await(), err.await(), reports?.changed())
+        verificationEvidence(command, process.exitValue(), out.await(), err.await(), reports?.changed(), scoped)
     }
 }
 

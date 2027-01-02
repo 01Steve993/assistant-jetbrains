@@ -1,5 +1,7 @@
 """Start each local macOS IDE with private paths and a test-only ApplicationStarter."""
 from pathlib import Path
+from xml.etree import ElementTree
+from zipfile import ZipFile
 import json
 import base64
 import os
@@ -45,7 +47,9 @@ class Model(BaseHTTPRequestHandler):
             naming = "New conversation." in prompt
             assert "PRIVATE_FIXTURE" not in prompt and ".env" not in prompt
             if body["model"] == "another":
-                assert "Correction:" in prompt and "anchor" in prompt and "max_tokens" in body
+                if "Mixed validation errors" not in prompt:
+                    assert "Correction:" in prompt and "anchor" in prompt
+                assert "max_tokens" in body
                 assert "max_completion_tokens" not in body and "reasoning_effort" not in body
             else:
                 assert "max_completion_tokens" in body and "max_tokens" not in body and "thinking" not in body
@@ -122,10 +126,47 @@ class Model(BaseHTTPRequestHandler):
                     data = "`data/labels.py:3` 和 `app/labels.py:1`"
             elif "Confirm schedule" in prompt:
                 data = "早上还是晚上？" if "Correction:" in prompt else "早上吗？晚上呢？"
+            elif "Steer running" in prompt:
+                if "keep signature" in prompt:
+                    assert "补充要求" in prompt and "discard this" not in prompt
+                    data = {"edits": [], "summary": "Revised edit"} if edit else "Revised answer"
+                else:
+                    time.sleep(4 if not edit and os.getenv("UI_SMOKE") == "1" else 1.4)
+                    data = {"command":{"purpose":"discard this","program":"python3","args":["--version"],"cwd":"."}} if edit else "discard this"
+            elif "Waiting FIFO" in prompt:
+                time.sleep(.16)
+                assert not edit
+                data = "Queued reply"
+            elif "MCP exercise" in prompt:
+                serialized = json.dumps(body, ensure_ascii=False)
+                assert "mcp-test-secret" not in serialized and "127.0.0.1" not in serialized
+                assert self.headers.get("Authorization") == "Bearer synthetic-model"
+                active = edit and "unavailable" not in prompt and "untrusted_result" not in prompt
+                assert ("local fixture lookup" in serialized) == active
+                data = {"external_tool":{"name":"lookup","arguments":{"query":"tag"}}}
+                if "mixed" in prompt:
+                    data["edits"] = []
+                elif "untrusted_result" in prompt and "repeat" not in prompt:
+                    assert "APPROVAL_REQUIRED" in prompt
+                    data = {"edits":[],"summary":"Tool output received"}
+            elif "Mixed validation errors" in prompt:
+                if body["model"] == "another":
+                    if "Tool read_file" in prompt:
+                        data = {"edits":[{"op":"modify","id":"F1","before":"a = 1","after":"a = 3"}]}
+                    else:
+                        assert "lines must be an integer" in prompt
+                        data = {"tools":[{"tool":"read_file","query":"app/second.py"}]}
+                elif "Correction:" in prompt:
+                    data = {"tools":[{"tool":"read_file","query":"app/second.py","lines":500}]}
+                else:
+                    data = "I have changed it."
             elif "Repair after search" in prompt:
                 if "Tool read_file" in prompt:
-                    anchor = "a = 1" if "Correction:" in prompt else "missing"
-                    data = {"edits":[{"op":"modify","id":"F1","before":anchor,"after":"a = 4"}]}
+                    if "arguments" in prompt and "Correction:" not in prompt:
+                        data = {"tools":[{"tool":"read_file","query":"app/second.py","lines":500}]}
+                    else:
+                        anchor = "a = 1" if "Correction:" in prompt else "missing"
+                        data = {"edits":[{"op":"modify","id":"F1","before":anchor,"after":"a = 4"}]}
                 elif "Correction:" in prompt:
                     data = {"tools":[{"tool":"read_file","query":"app/second.py"}]}
                 else:
@@ -465,8 +506,24 @@ class Model(BaseHTTPRequestHandler):
             assert "OTHER_PACKAGE" not in body["prompt"] and "PRIVATE_FIXTURE" not in body["prompt"]
             expected = {"fixed-limit": 384, "small-limit": 40}.get(body["model"], 64)
             assert body["max_tokens"] == expected, (body["max_tokens"], expected)
+            if body["model"] in {"line-accept", "live-first", "late-filter"}:
+                self.send_response(200)
+                self.send_header("Content-Type", "text/event-stream")
+                self.end_headers()
+                try:
+                    def piece(text, reason=None):
+                        data = {"choices": [{"text": text, "finish_reason": reason}]}
+                        self.wfile.write(("data: " + json.dumps(data) + "\n\n").encode())
+                        self.wfile.flush()
+                    piece("loa")
+                    piece("d()\r\n    sec")
+                    time.sleep(.16 if body["model"] == "line-accept" else .9)
+                    piece("ond()\r\n    third()", "content_filter" if body["model"] == "late-filter" else "stop")
+                    self.wfile.write(b"data: [DONE]\n\n")
+                except (BrokenPipeError, ConnectionResetError):
+                    pass
+                return
             text, reason = {
-                "line-accept": ("load()\r\n    second()\r\n    third()", "stop"),
                 "capped": ("load()\r\n    repo.lo", "length"),
                 "capped-line": ("loadUs", "length"),
                 "interrupted": ("load()\n    repo.lo", None),
@@ -481,7 +538,7 @@ class Model(BaseHTTPRequestHandler):
         self.wfile.write(answer)
 
 
-def modules(dest, dependencies=None):
+def modules(dest, dependencies=None, test_sources=()):
     (dest / ".idea").mkdir()
     entries = []
     for folder, imports in (dependencies or {"app": ["data"], "data": []}).items():
@@ -490,10 +547,85 @@ def modules(dest, dependencies=None):
         dep = "".join(f'<orderEntry type="module" module-name="{name}" />' for name in imports)
         (dest / folder / f"{folder}.iml").write_text(f"""<module type="JAVA_MODULE" version="4">
           <component name="NewModuleRootManager" inherit-compiler-output="true">
-          <content url="file://$MODULE_DIR$"><sourceFolder url="file://$MODULE_DIR$" isTestSource="false" /></content>
+          <content url="file://$MODULE_DIR$"><sourceFolder url="file://$MODULE_DIR$" isTestSource="{str(folder in test_sources).lower()}" /></content>
           <orderEntry type="sourceFolder" forTests="false" />{dep}</component></module>""")
     (dest / ".idea/modules.xml").write_text('<project version="4"><component name="ProjectModuleManager"><modules>'
                                           + "".join(entries) + '</modules></component></project>')
+
+
+def reference_fixture(dest):
+    for name in ("data", "app", "features", "checks"):
+        (dest / name / "profile").mkdir(parents=True)
+    (dest / "data/profile/Users.kt").write_text(
+        'package profile\nenum class Source { CACHE, NETWORK }\nfun loadUser(id: Long): Long = id\n'
+        'fun loadUser(name: String): String = name\nfun Long.decorateId(): Long = this\n')
+    (dest / "app/profile/View.kt").write_text(
+        'package view\nimport profile.loadUser as fetch\nimport profile.decorateId as decorate\n'
+        'fun render(id: Long) = fetch(id)\nfun other() = fetch("other")\n'
+        'fun display(id: Long?) = id?.decorate()\n// fetch(1L)\nval example = "loadUser(2L)"\n'
+        '/** [decorate] */\nfun kotlinDocs() = 1\n')
+    (dest / "app/profile/Other.kt").write_text(
+        'package unrelated\nfun loadUser(id: Long) = id\nfun decoy() = loadUser(1L)\n')
+    (dest / "features/profile/Feed.kt").write_text(
+        'package profile\nfun feed() = loadUser(7L)\nval reader: (Long) -> Long = ::loadUser\n')
+    (dest / "checks/profile/UsersTest.kt").write_text(
+        'package profile\nfun verifyUser() = loadUser(9L)\n')
+    (dest / "app/profile/Legacy.java").write_text(
+        'package view;\nimport static profile.UsersKt.loadUser;\nclass Legacy {\n'
+        '    long user(long id) { return loadUser(id); }\n'
+        '    String other() { return loadUser("else"); }\n}\n')
+    (dest / "data/profile/Accounts.java").write_text(
+        'package profile;\npublic class Accounts {\n'
+        '    public static long fetchAccount(long id) { return id; }\n'
+        '    public static boolean fetchAccount(boolean flag) { return flag; }\n}\n')
+    (dest / "app/profile/AccountView.java").write_text(
+        'package view;\nimport profile.Accounts;\nimport static profile.Accounts.fetchAccount;\n'
+        'interface Lookup { long get(long id); }\nclass AccountView {\n'
+        '    Lookup loader = Accounts::fetchAccount;\n    long showAccount() { return fetchAccount(1L); }\n'
+        '    boolean other() { return Accounts.fetchAccount(false); }\n'
+        '    /** @see Accounts#fetchAccount(long) */\n    void docs() {}\n}\n')
+    (dest / "data/accounts.py").write_text('def load_account(user_id):\n    return user_id\n')
+    (dest / "app/account_view.py").write_text(
+        'from accounts import load_account as fetch\n'
+        'def show_account(user_id):\n    return fetch(user_id)\n'
+        'def dynamic(obj):\n    return obj.load_account(7)\n')
+    (dest / "app/hidden.py").write_text('from accounts import load_account\nload_account(8)\n')
+    (dest / "app/profile/Hidden.kt").write_text('package profile\nfun hidden() = loadUser(8L)\n')
+    (dest / "app/.aiignore").write_text('hidden.py\nprofile/Hidden.kt\n')
+    modules(dest, {"app": ["data"], "data": [], "features": ["data"], "checks": ["data"]}, ("checks",))
+
+
+def retrieval_fixture(dest, code):
+    for n in range(8):
+        package = f"warehouses.region{n}"
+        folder = package.replace(".", "/")
+        store = dest / "data" / folder
+        store.mkdir(parents=True)
+        client = store if code == "PY" else dest / "app" / folder
+        client.mkdir(parents=True, exist_ok=True)
+        if code == "AI":
+            (store / "StockPort.kt").write_text(
+                f"package {package}\ninterface StockPort {{\n    fun lookupRegion{n}(sku: Long): Long\n}}\n")
+            local = f"package {package}\n"
+            specific = f"package portal\nimport {package}.StockPort\n"
+            use = "fun result(port: StockPort) = port.lo\n"
+            ext = "kt"
+        elif code == "IU":
+            (store / "StockPort.java").write_text(
+                f"package {package};\npublic interface StockPort {{\n    long lookupRegion{n}(long sku);\n}}\n")
+            local = f"package {package};\n"
+            specific = f"package portal;\nimport {package}.StockPort;\n"
+            use = f"class View{n} {{ long result(StockPort port) {{ return port.lo; }} }}\n"
+            ext = "java"
+        else:
+            (store / "stock_port.py").write_text(
+                f"class StockPort:\n    def lookup_region_{n}(self, sku):\n        return sku\n")
+            local = "from stock_port import StockPort\n"
+            specific = f"from {package}.stock_port import StockPort\n"
+            use = "port = StockPort()\nport.lo\n"
+            ext = "py"
+        (client / f"Local.{ext}").write_text(local + use)
+        (dest / "app" / f"Import{n}.{ext}").write_text(specific + use)
 
 
 def fixture(root, code):
@@ -577,7 +709,12 @@ def fixture(root, code):
         "import unittest\nfrom signup_input import register\nclass Email(unittest.TestCase):\n"
         "    def test_email(self):\n        self.assertFalse(register('bad'))\n"
         "        self.assertTrue(register('a@example.org'))\n")
-    modules(dest)
+    reference_fixture(dest)
+    retrieval_fixture(dest, code)
+    if os.getenv("PREDICTION_REPLAY") == "1":
+        sys.path.insert(0, str(project / "tests/eval"))
+        import next_edit_replay
+        next_edit_replay.prepare(dest, code)
     source = next(p for p in (dest / "app").iterdir() if p.suffix in {".kt", ".java", ".py"} and "<caret>" in p.read_text())
     text = source.read_text()
     offset = text.index("<caret>")
@@ -625,13 +762,35 @@ def run(home):
     shutil.copy(dist.with_name("test.jar"), runner)
     report = root / "result.txt"
     migration = os.getenv("MIGRATION_FROM")
+    props = []
+    env = None
+    options = root / "config/options"
+    options.mkdir(parents=True)
+    (options / "security.xml").write_text('<application><component name="PasswordSafe">'
+                                          '<option name="PROVIDER" value="MEMORY_ONLY"/></component></application>')
+    if migration:
+        (root / "home").mkdir()
+        (root / "tmp").mkdir()
+        env = {"HOME": str(root / "home"), "TMPDIR": str(root / "tmp"),
+               "PATH": "/usr/bin:/bin:/usr/sbin:/sbin", "LANG": "en_US.UTF-8"}
+        props += [f"-Duser.home={root/'home'}", f"-Djava.io.tmpdir={root/'tmp'}"]
     if migration and migration != "seed":
         previous = Path(migration).resolve(strict=True)
         if previous.parent != root.parent or not (previous / "result.txt").read_text().endswith("OK\n"):
             raise ValueError("Use a successful isolated migration profile")
         for item in ("settings.xml", "history.json", "credential-ids.txt", "policy.xml"):
             shutil.copy(previous / item, root)
-    props = [] if migration or os.environ.get("BASIC_ONLY") == "1" else fixture(root, code)
+        with ZipFile(previous / "plugins/Assistant/lib/assistant.jar") as jar:
+            version = ElementTree.fromstring(jar.read("META-INF/plugin.xml")).findtext("version")
+        props.append(f"-Dsandbox.previous={version}")
+        source = previous / "config/options"
+        for item in ("Assistant.xml", "project.default.xml"):
+            shutil.copy(source / item, options)
+        for item in ("CodeTwillPredictionUsage.xml", "CodeTwillPreferences.xml"):
+            if (source / item).exists():
+                shutil.copy(source / item, options)
+    if not migration and os.environ.get("BASIC_ONLY") != "1":
+        props = fixture(root, code)
     if not migration and code == "AI" and os.getenv("GRADLE_SMOKE") == "1":
         wrapper = (project / "gradle/wrapper/gradle-wrapper.properties").read_text().splitlines()
         url = next(v.split("=", 1)[1] for v in wrapper if v.startswith("distributionUrl=")).replace("\\:", ":")
@@ -646,7 +805,7 @@ def run(home):
         timeout = 510
     try:
         with (root / "startup.log").open("w") as log:
-            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, cwd=root).returncode
+            rc = subprocess.run(cmd, stdout=log, stderr=subprocess.STDOUT, timeout=timeout, cwd=root, env=env).returncode
     except subprocess.TimeoutExpired:
         rc = -1
     result = report.read_text() if report.exists() else ""
@@ -662,6 +821,8 @@ def run(home):
 
 if __name__ == "__main__":
     dist = Path(os.environ["CODETWILL_TEST_JAR"])
+    if os.getenv("MIGRATION_FROM"):
+        sys.exit(0 if sys.argv[1:] and all(run(Path(h).absolute()) for h in sys.argv[1:]) else 1)
     with ThreadingHTTPServer(("127.0.0.1", 0), Model) as server:
         threading.Thread(target=server.serve_forever, daemon=True).start()
         from concurrent.futures import ThreadPoolExecutor

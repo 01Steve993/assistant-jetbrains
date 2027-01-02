@@ -182,6 +182,7 @@ internal suspend fun inlineReuse(provider: InlineProvider, request: InlineComple
         server.stop(0)
         credential(null)
         restore()
+        LocalFileSystem.getInstance().findFileByNioFile(ignore)?.refresh(false, false)
         if (document.immutableCharSequence.toString() != body) edit(body)
         withContext(Dispatchers.EDT) { editor.caretModel.moveToOffset(request.endOffset) }
         owner.loadState(original)

@@ -2,6 +2,8 @@ package dev.luke.assistant
 
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
+import java.security.MessageDigest
+import java.util.HexFormat
 
 internal data class RatedTarget(val target: RouteTarget, val score: RoutingScore, val cost: Double?)
 
@@ -23,12 +25,29 @@ internal data class RoutingScore(val effort: Effort, val passed: Int, val stable
 }
 
 /** Immutable, development-only measurements. A serving alias on another API is a different model. */
-class RouteEvidence private constructor(private val rows: Map<Key, List<RoutingScore>>) {
+class RouteEvidence private constructor(private val rows: Map<Key, List<RoutingScore>>,
+                                        private val direct: Set<Key> = emptySet()) {
     private data class Key(val backend: Backend, val base: String, val id: String, val kind: String)
-    internal fun scores(e: Endpoint, info: ModelInfo, kind: String) =
-        rows[Key(e.backend, e.base, info.id, kind)].orEmpty().filter {
-            it.effort in e.chatEfforts(info)
+
+    internal fun scores(e: Endpoint, info: ModelInfo, kind: String): List<RoutingScore> {
+        val key = Key(e.backend, e.base, info.id, kind)
+        val exact = key in direct
+        if (exact && e.model != info.id) return emptyList()
+        val supported = e.chatEfforts(info)
+        return rows[key].orEmpty().filter {
+            it.effort in supported && (!exact || (e.effort == Effort.DEFAULT || e.effort == it.effort) &&
+                (info.effortLevels.isEmpty() || it.effort in info.effortLevels))
         }
+    }
+
+    // A missing or unrecognized direct cohort leaves the independent OpenRouter measurements intact.
+    internal fun withDirect(data: ByteArray): RouteEvidence {
+        val digest = HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(data))
+        if (digest != DIRECT_SHA) return this
+        val observed = parse(data.decodeToString()).rows
+        if (observed.keys.any { it in rows }) return this
+        return RouteEvidence(rows + observed, observed.keys)
+    }
 
     // Only compare breadth for a complete, repeated matrix at the exact same effort.
     internal fun stableTasks(endpoint: Endpoint): Int? {
@@ -42,9 +61,13 @@ class RouteEvidence private constructor(private val rows: Map<Key, List<RoutingS
 
     companion object {
         private val kinds = setOf("qa", "retrieval", "fix", "refactor", "style", "recovery")
+        private const val DIRECT_SHA = "2232950b580f5500743487fde89d95333e08a431c68565f3586c7a4959d9effe"
         val bundled by lazy {
             val resource = requireNotNull(RouteEvidence::class.java.getResourceAsStream("/routing-v1.json"))
-            resource.bufferedReader().use { parse(it.readText()) }
+            val router = resource.bufferedReader().use { parse(it.readText()) }
+            RouteEvidence::class.java.getResourceAsStream("/routing-direct-v1.json")?.use {
+                router.withDirect(it.readBytes())
+            } ?: router
         }
 
         fun parse(text: String): RouteEvidence {

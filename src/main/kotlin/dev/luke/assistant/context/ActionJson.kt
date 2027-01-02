@@ -54,5 +54,6 @@ internal fun actionObject(raw: String, proposals: Boolean): JsonObject? {
     }
     if (!body.startsWith('{')) return null
     val obj = strictPacket(body)?.takeIf { it.isJsonObject }?.asJsonObject ?: return null
+    if (obj.has("external_tool") && (fenced || obj.keySet().any { it != "external_tool" && it != "title" })) return null
     return obj.takeIf { !fenced || it.has("edits") && !it.has("tools") && !it.has("command") }
 }

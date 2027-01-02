@@ -23,7 +23,9 @@ public final class BudgetProbe implements ClassFileTransformer {
     @Override
     public byte[] transform(ClassLoader loader, String name, Class<?> type, ProtectionDomain domain, byte[] bytes) {
         if (!"dev/luke/assistant/RequestBudget".equals(name)) return null;
-        var file = ClassFile.of();
+        // Stack maps can mention Tariff and other types visible only to the IDE's plugin class loader.
+        var hierarchy = ClassHierarchyResolver.ofResourceParsing(loader).orElse(ClassHierarchyResolver.defaultResolver());
+        var file = ClassFile.of(ClassFile.ClassHierarchyResolverOption.of(hierarchy));
         var model = file.parse(bytes);
         var owner = model.thisClass().asSymbol();
         return file.transformClass(model, ClassTransform.endHandler(b -> b.withField("evalSink", SINK, ClassFile.ACC_PUBLIC))

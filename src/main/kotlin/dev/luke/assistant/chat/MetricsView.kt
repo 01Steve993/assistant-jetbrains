@@ -1,6 +1,7 @@
 package dev.luke.assistant
 
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.ui.components.JBTextArea
 import com.intellij.ui.JBColor
 import com.intellij.icons.AllIcons
 import com.intellij.util.ui.ColorIcon
@@ -105,16 +106,42 @@ private fun Stack.distribution(title: String, detail: String, fraction: Double?,
     row(pair(key(left, first), key(right, last)), 6)
 }
 
+internal fun subtotal(rounds: List<RoundTrace>): String {
+    val known = rounds.mapNotNull { it.charge }
+    if (known.isEmpty()) return "费用未知"
+    val sum = known.groupBy { it.currency }.map { (currency, charges) ->
+        charges.sumOf { it.amount }.money(currency)
+    }.joinToString(" + ")
+    return if (known.size == rounds.size) sum else "已知 $sum · ${rounds.size - known.size} 轮未知"
+}
+
+internal fun TaskMetrics.routingLines(): List<String> = buildList {
+    val switch = traces.indexOfFirst { it.upgrade != null }
+    val original = if (switch < 0) traces else traces.take(switch)
+    val corrections = original.filter { it.kind == RequestKind.CORRECTION }
+    if (corrections.isNotEmpty()) add("原模型纠错 ${corrections.size} 轮 · ${subtotal(corrections)}")
+    if (switch >= 0) {
+        val suffix = traces.drop(switch)
+        add("${suffix.first().upgrade?.label} · 换模后 ${suffix.size} 轮 · ${subtotal(suffix)}")
+    } else if (routed) {
+        val first = original.firstOrNull { it.upgradeEligible == true }?.issue
+        add(if (first == null) "未换模" else "${first.label} · 已满足初次纠错条件，未换模")
+    }
+}
+
+private fun routeLine(value: String) = JBTextArea(value).apply {
+    font = JBFont.small()
+    foreground = secondary
+    isEditable = false
+    isOpaque = false
+    lineWrap = true
+    wrapStyleWord = true
+    border = JBUI.Borders.empty()
+    setSize(JBUI.scale(464), Short.MAX_VALUE.toInt())
+}
+
 internal fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     val summary = Stack()
-    fun subtotal(rounds: List<RoundTrace>): String {
-        val known = rounds.mapNotNull { it.charge }
-        if (known.isEmpty()) return "费用未知"
-        val sum = known.groupBy { it.currency }.map { (currency, charges) ->
-            charges.sumOf { it.amount }.money(currency)
-        }.joinToString(" + ")
-        return if (known.size == rounds.size) sum else "已知 $sum · ${rounds.size - known.size} 轮未知"
-    }
     val cost = label(this.cost?.money(currency) ?: subtotal(traces), bold = true).apply {
         font = font.deriveFont(font.size2D + JBUI.scale(9))
     }
@@ -122,11 +149,12 @@ internal fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
     val mode = if (editing) "编辑" else "问答"
     val route = if (routed) "自动路由" else "手动选择"
     summary.row(pair(modelLabel(model), label("$mode  ·  $route", small = true)))
-    routeReason?.let { summary.row(label(it, small = true).apply { toolTipText = it }, 4) }
+    routeReason?.let { summary.row(routeLine(it), 4) }
+    for (line in routingLines()) summary.row(routeLine(line), 3)
     excluded?.let {
-        val reasons = mapOf("endpoint" to "接口不匹配", "image" to "图片能力未确认", "context" to "窗口不足")
-        val counts = it.map { (k, n) -> "${reasons[k]} $n" }.joinToString("  ·  ")
-        summary.row(label("已排除  $counts", small = true), 3)
+        val reasons = mapOf("endpoint" to "接口不匹配", "image" to "图片能力未确认", "context" to "窗口不足", "access" to "权限未确认")
+        val counts = it.map { (k, n) -> "${reasons[k] ?: k} $n" }.joinToString("  ·  ")
+        summary.row(routeLine("已排除  $counts"), 3)
     }
     summary.row(pair(cost, label(state(), bold = true)), 12)
     summary.row(pair(source, label("总耗时 ${durationMs.elapsedLabel()}   ·   首个 Token ${firstTokenMs?.elapsedLabel() ?: "未收到"}", small = true)), 2)
@@ -140,7 +168,10 @@ internal fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
         "输入 ${inputTokens?.countLabel() ?: "未知"}", "输出 ${outputTokens?.countLabel() ?: "未知"}")
     val hits = cachedInput
     val rate = cacheFraction?.let { String.format(Locale.ROOT, "%.1f%%", it * 100) } ?: "未知"
-    summary.distribution("输入缓存命中率  $rate", cacheSavings?.let { "预计节省 ${it.money(currency)}" } ?: "节省金额未知",
+    val net = cacheSavings?.let {
+        if (it.signum() < 0) "缓存净支出 ${it.abs().money(currency)}" else "预计节省 ${it.money(currency)}"
+    } ?: "节省金额未知"
+    summary.distribution("输入缓存命中率  $rate", net,
         cacheFraction, cached, track, "命中 ${hits?.countLabel() ?: "未知"}",
         "未命中 ${if (hits != null && inputTokens != null) (inputTokens - hits).countLabel() else "未知"}")
     val duplicatesLabel = if (duplicates == 0) "" else "  ·  跳过重复 $duplicates 次"
@@ -174,7 +205,8 @@ internal fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
                 label(if (round.charge == null) "费用未知" else costLabel(round.charge.source), small = true)), 3)
         }
         val amount = round.usage?.let { u ->
-            "输入 ${u.input}   输出 ${u.output}" + (u.cachedInput?.let { "   命中 $it" } ?: "")
+            "输入 ${u.input}   输出 ${u.output}" + (u.cachedInput?.let { "   命中 $it" } ?: "   命中未知") +
+                (u.cacheWrite?.let { "   写入 $it" } ?: "")
         } ?: "用量未上报"
         list.row(pair(label(amount, small = true), label("首段 ${round.firstTokenMs?.elapsedLabel() ?: "未收到"}", small = true)), 3)
         for (tool in round.tools) {
@@ -191,8 +223,8 @@ internal fun TaskMetrics.panel(model: String, editing: Boolean): JPanel {
         isOpaque = false
         preferredSize = Dimension(JBUI.scale(468), list.preferredSize.height.coerceAtMost(JBUI.scale(198)))
     }
-    val note = label("档位 ${effort.label}  ·  节省按读取价差估算，实际费用以账单为准。", small = true)
-    note.toolTipText = "命中仍占上下文。节省金额未扣除可能的缓存写入费。首段包含模型返回的工具请求。"
+    val note = label("档位 ${effort.label}  ·  缓存净额含已知写入费，实际费用以账单为准。", small = true)
+    note.toolTipText = "命中仍占上下文。换模后费用只统计实际轮次。首段包含模型返回的工具请求。"
     return JPanel(BorderLayout(0, JBUI.scale(4))).apply {
         border = JBUI.Borders.empty(6, 6, 2, 6)
         add(summary, BorderLayout.NORTH)

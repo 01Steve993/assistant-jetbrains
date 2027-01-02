@@ -232,6 +232,17 @@ fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
     service<Settings>().loadState(config)
     page.reset()
     report.appendText("PASS inline token settings validate, save, reset and survive IDE XML serialization\n")
+    val nextEdits = controls.filterIsInstance<JCheckBox>().single { it.text.startsWith("智能预测下一处编辑") }
+    check(nextEdits.isSelected && "20" in nextEdits.text)
+    nextEdits.doClick()
+    check(page.isModified)
+    page.apply()
+    check(!page.isModified && !settings().nextEdits)
+    check(!XmlSerializer.deserialize(XmlSerializer.serialize(settings()), Config::class.java).nextEdits)
+    service<Settings>().loadState(config)
+    page.reset()
+    check(nextEdits.isSelected && !page.isModified)
+    report.appendText("PASS next-edit request preference persists and resets independently\n")
     val styled = checkNotNull(controls.filterIsInstance<JCheckBox>().find { it.text == "粘贴时保留文本样式" }) {
         "Missing composer paste preference"
     }
@@ -359,7 +370,31 @@ fun verifyServices(page: SettingsPage, form: JComponent, report: File) {
             check(picker.id == "account/two")
             picker.setChoices(emptyList(), "account/two", preserve = true, accountOnly = true)
             check(picker.id.isEmpty() && selector.itemCount == 0)
-            report.appendText("PASS OpenRouter catalog hides unavailable preferences without silently switching models\n")
+            val public = allowed.map { it.copy(publicCatalog = true) }
+            picker.setChoices(public, "", accountOnly = true)
+            check(picker.id.isEmpty() && selector.itemCount == 2 && selector.selectedIndex == -1)
+            report.appendText("PASS OpenRouter catalog hides unavailable preferences and avoids automatic public choices\n")
+            val entry = ModelInfo("account/code", fim = false, chatFill = true,
+                effortLevels = listOf(Effort.HIGH, Effort.LOW, Effort.NONE), parameters = setOf("reasoning", "max_tokens"))
+            val same = Profile(backend, backend.base, entry.id)
+            service<Settings>().loadState(config.copy(chat = same, fill = same))
+            page.reset()
+            check(!page.isModified && !secrets.last().isEnabled && services.last().selectedItem.toString() == backend.label)
+            check(!controls.filterIsInstance<JButton>().last { it.text == "高级…" }.isEnabled)
+            picker.setChoices(listOf(entry), entry.id, accountOnly = true)
+            fill.setChoices(listOf(entry), entry.id, accountOnly = true)
+            check(strength.isVisible && strength.selectedItem == Effort.NONE && !page.isModified)
+            strength.selectedItem = Effort.HIGH
+            page.apply()
+            val stored = XmlSerializer.deserialize(XmlSerializer.serialize(settings()), Config::class.java)
+            check(stored.target(true).keyId == stored.target(false).keyId)
+            check(stored.target(true).effort == Effort.DEFAULT && stored.target(false).effort == Effort.HIGH)
+            fill.setChoices(listOf(entry.copy(effortLevels = listOf(Effort.LOW))), entry.id, accountOnly = true)
+            check(strength.selectedIndex == -1 && strength.isEnabled)
+            check(runCatching { page.apply() }.exceptionOrNull() is ConfigurationException)
+            fill.setChoices(emptyList(), entry.id, preserve = true, accountOnly = true)
+            check(fill.id.isEmpty() && fillModels.itemCount == 0)
+            report.appendText("PASS OpenRouter one-key chat-style fill, independent effort and revoked levels\n")
         }
     }
     service<Settings>().loadState(config)
@@ -402,6 +437,8 @@ fun verifySetup(report: File) {
         for (backend in listOf(Backend.BAILIAN, Backend.OPENROUTER)) {
             provider.selectedIndex = (0 until provider.itemCount).first { provider.getItemAt(it).toString() == backend.label }
             check(address.text == backend.base && !confirm.isEnabled)
+            val inline = controls.filterIsInstance<ModelPicker>().last()
+            check(inline.isVisible == (backend == Backend.OPENROUTER))
             repeat(3) { layoutTree(root) }
             if (width == 320 && backend == Backend.BAILIAN) {
                 val image = BufferedImage(width, 720, BufferedImage.TYPE_INT_RGB)
@@ -590,6 +627,24 @@ suspend fun promptChecks(panel: ChatPanel, report: File, prefix: String, action:
                 try { root.printAll(g) } finally { g.dispose() }
                 val name = "$prefix-${if (theme.isDark) "dark" else "light"}-$width"
                 ImageIO.write(shot, "png", File(report.parentFile, "$name.png"))
+                if (prefix == "active-queue") {
+                    val controls = all(panel).filterIsInstance<JButton>()
+                    for (label in listOf("补充本轮", "排队", "取回", "停止")) {
+                        val control = controls.single { it.accessibleContext.accessibleName == label }
+                        check(control.isVisible && control.isEnabled && control.width >= control.preferredSize.width) {
+                            "$name $label ${control.bounds} ${control.preferredSize}"
+                        }
+                    }
+                    val counter = all(panel).filterIsInstance<JLabel>().single {
+                        it.accessibleContext.accessibleName == "进行中的请求和费用"
+                    }
+                    check(counter.width >= counter.preferredSize.width && "待回执" in counter.text) {
+                        "$name ${counter.text} ${counter.bounds} ${counter.preferredSize}"
+                    }
+                    fun authorY(label: String) = all(panel).filterIsInstance<JLabel>().single { it.text == label }
+                        .let { SwingUtilities.convertPoint(it, 0, 0, panel).y }
+                    check(authorY("你") < authorY("CodeTwill")) { "Revised user request below the answer" }
+                }
                 for (button in all(panel).filterIsInstance<JButton>().filter {
                     it.text == action || it.accessibleContext.accessibleName == "停止"
                 }) {
@@ -614,7 +669,8 @@ private fun metricDetails(report: File, theme: String) {
     val longId = "example-lab/kotlin-large-lightning-extended-1.2-instruct-2026-12-01:balanced"
     val details = TaskMetrics("proposed", Effort.DEFAULT, 0, 4900, 560, 1, 0, 0, 1800, 234, null,
         listOf(RoundTrace(480, 3600, 80, Usage(1800, 234, 850), true, model = longId, kind = RequestKind.INITIAL,
-            repairs = mapOf(LocalRepair.IDENTIFIER to 1))), routed = true, routeReason = "重构 · 高风险 · 无可比样本，按能力选择 · 价格未知",
+            repairs = mapOf(LocalRepair.IDENTIFIER to 1))), routed = true,
+        routeReason = "重构 · 高风险 · 无可比样本，按能力选择 · 价格未知 · $longId · 备选效果未验证",
         checks = listOf(CheckTrace(RunSite.COPY, CheckKind.GRADLE, CheckState.PASSED, 12, 210, 290, 0, 4400)),
         planWaitMs = 400, prepareMs = 80, parseMs = 7, renderMs = 32).panel(longId, true)
     val root = JRootPane()

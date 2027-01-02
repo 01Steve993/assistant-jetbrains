@@ -34,7 +34,13 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
     delay(250)
     report.appendText("Editor type " + InlineCompletionEditorType.get(editor) + "\n")
     val before = editor.document.text
+    val project = checkNotNull(editor.project)
+    var attempt = 0
     suspend fun show(automatic: Boolean, expected: String = "load()") {
+        attempt++
+        val versions = project.service<dev.luke.assistant.ProjectChanges>().version
+        val revision = versions.value
+        val stamp = editor.document.modificationStamp
         val event = if (automatic) InlineCompletionEvent.DocumentChange(
             com.intellij.codeInsight.inline.completion.TypingEvent.OneSymbol('.', offset - 1), editor)
             else InlineCompletionEvent.DirectCall(editor, editor.caretModel.currentCaret)
@@ -45,8 +51,14 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
         }
         val session = com.intellij.codeInsight.inline.completion.session.InlineCompletionSession.getOrNull(editor)
         check(session?.provider is dev.luke.assistant.InlineProvider) { "Unexpected provider: " + session?.provider?.javaClass }
-        withTimeout(6000) {
+        check(withTimeoutOrNull(6000) {
             while (InlineCompletionContext.getOrNull(editor)?.textToInsert() != expected) delay(50)
+            true
+        } == true) {
+            val length = InlineCompletionContext.getOrNull(editor)?.textToInsert()?.length
+            "Suggestion $attempt length=$length expected=${expected.length} revision=$revision/${versions.value} " +
+                "stamp=$stamp/${editor.document.modificationStamp} caret=${editor.caretModel.offset}/$offset " +
+                project.service<dev.luke.assistant.InlineState>().last
         }
     }
     val start = System.nanoTime()
@@ -103,7 +115,6 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
     accept(listOf(line, line, line))
     accept(listOf(line, all))
     accept(listOf(line))
-    val project = checkNotNull(editor.project)
     val peer = when (FileDocumentManager.getInstance().getFile(editor.document)?.extension) {
         "py" -> "order_profile.py"
         "java" -> "OrderProfile.java"
@@ -133,6 +144,35 @@ suspend fun nativeTest(editor: Editor, offset: Int, report: File) = withContext(
         options.loadState(policy)
     }
     report.appendText("PASS visible suggestions cancelled before native full or line insert on peer, service or policy change\n")
+    val ignore = checkNotNull(LocalFileSystem.getInstance().findFileByPath("${project.basePath}/app/.aiignore"))
+    val rules = ignore.toNioPath().toFile()
+    val initial = rules.readText()
+    show(true, suggestion)
+    try {
+        rules.writeText(initial + "\n$peer\n")
+        withContext(Dispatchers.IO) { ignore.refresh(false, false) }
+        press(all, false)
+        press(line, false)
+        checkInserted("")
+    } finally {
+        rules.writeText(initial)
+        withContext(Dispatchers.IO) { ignore.refresh(false, false) }
+    }
+    report.appendText("PASS external exclusion change withdraws preview before full or line acceptance\n")
+    if (before.getOrNull(offset) == '\n') {
+        service<Settings>().loadState(config.copy(fill = config.fill.copy(model = "live-first")))
+        show(true, "load()")
+        press(all)
+        checkInserted("load()")
+        WriteCommandAction.runWriteCommandAction(project) { editor.document.setText(before) }
+        editor.caretModel.moveToOffset(offset)
+        service<Settings>().loadState(config.copy(fill = config.fill.copy(model = "late-filter")))
+        show(true, "load()")
+        withTimeout(3500) { while (InlineCompletionContext.getOrNull(editor) != null) delay(25) }
+        press(all, false)
+        checkInserted("")
+        report.appendText("PASS first native line can be inserted early, late filtered stream withdraws preview\n")
+    }
     service<Settings>().loadState(config)
     report.appendText("PASS native full, line by line, line then full, and cancel remaining completion\n")
     val manager = LookupManager.getInstance(checkNotNull(editor.project))

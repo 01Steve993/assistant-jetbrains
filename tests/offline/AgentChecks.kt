@@ -108,8 +108,8 @@ fun agentChecks(verify: (Boolean) -> Unit) {
         ModelInfo("gpt-5.4-mini-2026-03-17"), ModelInfo("gpt-6.3-astra"), ModelInfo("new-model"),
         ModelInfo("gpt-4o", inputs = setOf("text"), parameters = emptySet())
     )).associateBy { it.id }
-    verify(official.getValue("gpt-5.4-mini-2026-03-17").let { it.acceptsImages == true && it.parameters == setOf("tools", "reasoning") })
-    verify(official.getValue("gpt-6.3-astra").let { it.acceptsImages == true && it.parameters == setOf("reasoning") })
+    verify(official.getValue("gpt-5.4-mini-2026-03-17").let { it.acceptsImages == true && it.parameters == setOf("tools", "reasoning", "structured_outputs") })
+    verify(official.getValue("gpt-6.3-astra").let { it.acceptsImages == true && it.parameters == setOf("reasoning", "structured_outputs") })
     verify(official.getValue("new-model").let { it.inputs == null && it.parameters == null })
     verify(official.getValue("gpt-4o").let { it.acceptsImages == false && it.parameters?.isEmpty() == true })
     verify(Catalog.parse("""{"data":[{"id":"gpt-5.4-mini"}]}""", Backend.COMPATIBLE).single().inputs == null)

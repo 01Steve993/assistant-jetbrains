@@ -1,0 +1,1729 @@
+{
+  "families": {
+    "deepseek": {
+      "auto": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 532,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 206,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 495,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.00114,
+            "costUSD": 0.04104,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 252,
+        "cacheRate": 0.2,
+        "cachedInput": 25200,
+        "duplicateTools": 0,
+        "eligibleInput": 126000,
+        "failures": {},
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.07182,
+          "majority": 36,
+          "never": 0,
+          "passed": 108,
+          "stable": 36,
+          "tasks": 36,
+          "variable": 0
+        },
+        "initialModel": {
+          "mirror · DEFAULT": 216
+        },
+        "input": 126000,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 36,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 280,
+          "firstCount": 216,
+          "model": 28,
+          "total": 494,
+          "visible": 494
+        },
+        "missingUsage": 0,
+        "output": 15120,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.14364,
+          "majority": 72,
+          "never": 0,
+          "passed": 216,
+          "stable": 72,
+          "tasks": 72,
+          "variable": 0
+        },
+        "repairs": 0,
+        "requests": 252,
+        "requestsByModel": {
+          "mirror · DEFAULT": 252
+        },
+        "reusedRequests": 0,
+        "tools": 132,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "costSource": "simulated",
+      "fixed": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 179,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 162,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 172,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.00114,
+            "costUSD": 0.04104,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 252,
+        "cacheRate": 0.2,
+        "cachedInput": 25200,
+        "duplicateTools": 0,
+        "eligibleInput": 126000,
+        "failures": {},
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.07182,
+          "majority": 36,
+          "never": 0,
+          "passed": 108,
+          "stable": 36,
+          "tasks": 36,
+          "variable": 0
+        },
+        "initialModel": {
+          "scripted · DEFAULT": 216
+        },
+        "input": 126000,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 36,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 168,
+          "firstCount": 216,
+          "model": 24,
+          "total": 174,
+          "visible": 172
+        },
+        "missingUsage": 0,
+        "output": 15120,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.14364,
+          "majority": 72,
+          "never": 0,
+          "passed": 216,
+          "stable": 72,
+          "tasks": 72,
+          "variable": 0
+        },
+        "repairs": 0,
+        "requests": 252,
+        "requestsByModel": {
+          "scripted · DEFAULT": 252
+        },
+        "reusedRequests": 0,
+        "tools": 132,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "manualSwitches": 0,
+      "measuredGate": null,
+      "paired": {
+        "high_majority": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "high_rate": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "high_stable": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_majority": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_rate": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_stable": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        }
+      },
+      "pairedByLanguage": {
+        "java": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        },
+        "kotlin": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        },
+        "python": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        }
+      },
+      "settledUSD": "0.28728",
+      "switches": {
+        "additionalRequests": 0,
+        "attempts": 0,
+        "details": [],
+        "eligibleFirstErrors": 0,
+        "interval95": null,
+        "keepSuffixUSD": null,
+        "lost": null,
+        "rescued": null,
+        "reusedRequests": null,
+        "switchSuffixUSD": null
+      }
+    },
+    "openai": {
+      "auto": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 668,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 224,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 427,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.00114,
+            "costUSD": 0.04104,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 252,
+        "cacheRate": 0.2,
+        "cachedInput": 25200,
+        "duplicateTools": 0,
+        "eligibleInput": 126000,
+        "failures": {},
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.07182,
+          "majority": 36,
+          "never": 0,
+          "passed": 108,
+          "stable": 36,
+          "tasks": 36,
+          "variable": 0
+        },
+        "initialModel": {
+          "mirror · DEFAULT": 216
+        },
+        "input": 126000,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 36,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 241,
+          "firstCount": 216,
+          "model": 22,
+          "total": 563,
+          "visible": 558
+        },
+        "missingUsage": 0,
+        "output": 15120,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.14364,
+          "majority": 72,
+          "never": 0,
+          "passed": 216,
+          "stable": 72,
+          "tasks": 72,
+          "variable": 0
+        },
+        "repairs": 0,
+        "requests": 252,
+        "requestsByModel": {
+          "mirror · DEFAULT": 252
+        },
+        "reusedRequests": 0,
+        "tools": 132,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "costSource": "simulated",
+      "fixed": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 182,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 160,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 234,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.00114,
+            "costUSD": 0.04104,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 252,
+        "cacheRate": 0.2,
+        "cachedInput": 25200,
+        "duplicateTools": 0,
+        "eligibleInput": 126000,
+        "failures": {},
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.07182,
+          "majority": 36,
+          "never": 0,
+          "passed": 108,
+          "stable": 36,
+          "tasks": 36,
+          "variable": 0
+        },
+        "initialModel": {
+          "scripted · DEFAULT": 216
+        },
+        "input": 126000,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 36,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 172,
+          "firstCount": 216,
+          "model": 19,
+          "total": 192,
+          "visible": 185
+        },
+        "missingUsage": 0,
+        "output": 15120,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.14364,
+          "majority": 72,
+          "never": 0,
+          "passed": 216,
+          "stable": 72,
+          "tasks": 72,
+          "variable": 0
+        },
+        "repairs": 0,
+        "requests": 252,
+        "requestsByModel": {
+          "scripted · DEFAULT": 252
+        },
+        "reusedRequests": 0,
+        "tools": 132,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "manualSwitches": 0,
+      "measuredGate": null,
+      "paired": {
+        "high_majority": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "high_rate": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "high_stable": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_majority": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_rate": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_stable": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        }
+      },
+      "pairedByLanguage": {
+        "java": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        },
+        "kotlin": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        },
+        "python": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        }
+      },
+      "settledUSD": "0.28728",
+      "switches": {
+        "additionalRequests": 0,
+        "attempts": 0,
+        "details": [],
+        "eligibleFirstErrors": 0,
+        "interval95": null,
+        "keepSuffixUSD": null,
+        "lost": null,
+        "rescued": null,
+        "reusedRequests": null,
+        "switchSuffixUSD": null
+      }
+    },
+    "openrouter": {
+      "auto": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 482,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 213,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 993,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.00114,
+            "costUSD": 0.04104,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 252,
+        "cacheRate": 0.2,
+        "cachedInput": 25200,
+        "duplicateTools": 0,
+        "eligibleInput": 126000,
+        "failures": {},
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.07182,
+          "majority": 36,
+          "never": 0,
+          "passed": 108,
+          "stable": 36,
+          "tasks": 36,
+          "variable": 0
+        },
+        "initialModel": {
+          "mirror · DEFAULT": 216
+        },
+        "input": 126000,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 36,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 311,
+          "firstCount": 216,
+          "model": 19,
+          "total": 434,
+          "visible": 432
+        },
+        "missingUsage": 0,
+        "output": 15120,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.14364,
+          "majority": 72,
+          "never": 0,
+          "passed": 216,
+          "stable": 72,
+          "tasks": 72,
+          "variable": 0
+        },
+        "repairs": 0,
+        "requests": 252,
+        "requestsByModel": {
+          "mirror · DEFAULT": 252
+        },
+        "reusedRequests": 0,
+        "tools": 132,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "costSource": "simulated",
+      "fixed": {
+        "breakdown": {
+          "fix": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "java": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 175,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "kotlin": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 159,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "python": {
+            "attempts": 72,
+            "costPerSuccess": 0.000665,
+            "costUSD": 0.04788,
+            "majority": 24,
+            "never": 0,
+            "p95Ms": 193,
+            "passed": 72,
+            "stable": 24,
+            "tasks": 24,
+            "variable": 0
+          },
+          "qa": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "recovery": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "refactor": {
+            "attempts": 36,
+            "costPerSuccess": 0.00114,
+            "costUSD": 0.04104,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "retrieval": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          },
+          "style": {
+            "attempts": 36,
+            "costPerSuccess": 0.00057,
+            "costUSD": 0.02052,
+            "majority": 12,
+            "never": 0,
+            "passed": 36,
+            "stable": 12,
+            "tasks": 12,
+            "variable": 0
+          }
+        },
+        "cacheKnown": 252,
+        "cacheRate": 0.2,
+        "cachedInput": 25200,
+        "duplicateTools": 0,
+        "eligibleInput": 126000,
+        "failures": {},
+        "high": {
+          "attempts": 108,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.07182,
+          "majority": 36,
+          "never": 0,
+          "passed": 108,
+          "stable": 36,
+          "tasks": 36,
+          "variable": 0
+        },
+        "initialModel": {
+          "scripted · DEFAULT": 216
+        },
+        "input": 126000,
+        "issues": {},
+        "kinds": {
+          "CONTEXT": 36,
+          "INITIAL": 216
+        },
+        "latency": {
+          "approval": null,
+          "command": null,
+          "first": 164,
+          "firstCount": 216,
+          "model": 19,
+          "total": 178,
+          "visible": 176
+        },
+        "missingUsage": 0,
+        "output": 15120,
+        "overall": {
+          "attempts": 216,
+          "costPerSuccess": 0.000665,
+          "costUSD": 0.14364,
+          "majority": 72,
+          "never": 0,
+          "passed": 216,
+          "stable": 72,
+          "tasks": 72,
+          "variable": 0
+        },
+        "repairs": 0,
+        "requests": 252,
+        "requestsByModel": {
+          "scripted · DEFAULT": 252
+        },
+        "reusedRequests": 0,
+        "tools": 132,
+        "upgradePasses": 0,
+        "upgrades": 0
+      },
+      "manualSwitches": 0,
+      "measuredGate": null,
+      "paired": {
+        "high_majority": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "high_rate": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "high_stable": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_majority": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_rate": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        },
+        "overall_stable": {
+          "delta": 0.0,
+          "gained": [],
+          "interval95": [
+            0.0,
+            0.0
+          ],
+          "lost": []
+        }
+      },
+      "pairedByLanguage": {
+        "java": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        },
+        "kotlin": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        },
+        "python": {
+          "high_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "high_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_majority": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_rate": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          },
+          "overall_stable": {
+            "delta": 0.0,
+            "gained": [],
+            "interval95": [
+              0.0,
+              0.0
+            ],
+            "lost": []
+          }
+        }
+      },
+      "settledUSD": "0.28728",
+      "switches": {
+        "additionalRequests": 0,
+        "attempts": 0,
+        "details": [],
+        "eligibleFirstErrors": 0,
+        "interval95": null,
+        "keepSuffixUSD": null,
+        "lost": null,
+        "rescued": null,
+        "reusedRequests": null,
+        "switchSuffixUSD": null
+      }
+    }
+  },
+  "fingerprints": [
+    "ad6fff00b10d8f05e868fb7bb62c0bcb3d5a46698bba4d935871a3eb6438dcd3",
+    "5ec35b980019d044fdcf6811d7649b370ee23d440d97031b11160038d3cb20f3",
+    "cbd2b25e2e7a99ba19158552b27172bba02c112067fdd5479ab9c40411cde11f",
+    "63f68c229499463e8bb9b530ea8af808ee215a8d745aa3107a131e92bf22ede8",
+    "136e07777ca5f0c4f297713ab5d6cae542584b0936fb7d3c1ae5ec78d648b99d",
+    "1115fe2d6cf467ed7f34792199bf136b4d7a2c76358212e66e256cfc13e328c3",
+    "07f697c4af175f9c330c74db951a7095271054afb08e5e2fa8d5623cf9bcf65f",
+    "9174cc6c2e1d58b2817df45e30e0480debcdffbdc9ac39ad21a47bdf89afc4b6",
+    "8ffc5d073273820d72b154b54488b402f3082268dd76e5ea1d614aec10a5951e"
+  ],
+  "historicalReuse": 0,
+  "logicalAttempts": 1296,
+  "manifest": "64a9062b37d5a128953ddbb54646cba6b7e8a7f600fd5971a88715050d49b02d",
+  "mode": "offline"
+}

@@ -82,6 +82,7 @@ internal fun showChecks(parent: Component, attempts: List<Attempt>) {
                 appendLine("${i+1}. ${attempt.site.label} · ${result.summary}")
                 appendLine("程序及参数  ${attempt.command.display()}")
                 appendLine("相对目录  ${attempt.command.cwd}")
+                result.scope?.let { appendLine(it.details) }
                 result.version?.let { appendLine("验证版本  ${it.take(14)}") }
                 append("执行 ${result.elapsedMs} ms，授权等待 ${result.approvalMs} ms")
                 if (result.diagnostic.isNotBlank()) append("\n\n${result.diagnostic}")
